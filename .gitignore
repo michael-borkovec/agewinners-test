@@ -13,6 +13,23 @@
 # testing
 /coverage
 
+# local backups and generated working outputs
+/backups/
+/output/
+/tmp/
+
+# editor and local Supabase state
+/.vscode/
+/supabase/.temp/
+/supabase/.temp-before-relink-*/
+
+# local UI experiments and their generated media
+/app/login2/
+/public/ai-revisions/
+
+# private product source documents (local only)
+/_dokumenty/
+
 # next.js
 /.next/
 /out/
