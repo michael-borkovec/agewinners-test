@@ -64,8 +64,8 @@ const CATEGORY_DETAILS = {
 
 const PERSONA_FOCUS = {
   "AI Andrea": ["cestování a nový klid", "komunita a pomoc druhým"],
-  "AI Dominik": ["mladá léta před nehodou", "návrat k běžnému životu a kultuře"],
-  "AI Hana": ["aktivní roky a cestování", "styl, kultura a klidnější tempo"],
+  "AI Dominik": ["mladá léta před nehodou", "první práce, překlady a kultura"],
+  "AI Hana": ["život kolem volejbalu", "první práce, kultura a klidnější tempo"],
   "AI Ivona": ["první samostatné roky v Brně", "škola, kamarádi a hledání vlastního rytmu"],
   "AI Klára": ["příroda mimo obvyklé trasy", "komunita a klidné volné dny"],
   "AI Lukáš": ["studentská léta mimo počítač", "město, kultura a přátelé"],
@@ -88,6 +88,118 @@ const PERSONA_PHOTO_OVERRIDES = {
       { scene: "příprava společného oběda v komunitním centru", comment: "společný oběd jsme tehdy vařili pro celé centrum", tags: ["vaření", "komunita"] },
       { scene: "charitativní plavecký den u venkovního bazénu", comment: "plavecký den, při kterém jsme vybírali na dobrou věc", tags: ["plavání", "charita"] },
       { scene: "příprava na benefiční večer", comment: "před benefičním večerem, který jsme chystali několik týdnů", tags: ["benefice", "styl"] },
+    ],
+  ],
+  "AI Dominik": [
+    [
+      { scene: "nový účes před koncertem", comment: "před koncertem jsem tehdy zkusil trochu jiný styl", tags: ["účes", "koncert"] },
+      { scene: "chůze po lesní cestě s batohem", comment: "víkendová cesta, kdy jsme šli skoro celý den", tags: ["turistika", "příroda"] },
+      { scene: "večer v univerzitním literárním klubu", comment: "po prvním čtení v univerzitním klubu", tags: ["literatura", "společnost"] },
+      { scene: "letní koupání u přehrady", comment: "u přehrady jsme tehdy trávili skoro každý volný víkend", tags: ["plavání", "léto"] },
+      { scene: "cesta na amatérský šachový turnaj", comment: "před jedním z prvních větších šachových turnajů", tags: ["šachy", "cestování"] },
+    ],
+    [
+      { scene: "přirozený portrét po dokončení prvního překladu", comment: "pozdní odpoledne po dokončení prvního většího překladu", tags: ["portrét", "překlad"] },
+      { scene: "rekreační cesta na kole", comment: "na kole jsem tehdy nejraději vypínal od práce", tags: ["kolo", "pohyb"] },
+      { scene: "poznámky k překladu v malé kavárně", comment: "poznámky k překladu jsem často psal v kavárně", tags: ["překlad", "kavárna"] },
+      { scene: "upravený účes a sako před literárním večerem", comment: "před literárním večerem jsem se výjimečně trochu vyparádil", tags: ["styl", "literatura"] },
+      { scene: "pohled zezadu z hradní vyhlídky", comment: "výlet na hrad během volného víkendu", tags: ["výlet", "vyhlídka"] },
+    ],
+  ],
+  "AI Hana": [
+    [
+      { scene: "cesta týmu na turnaj při pohledu zezadu", comment: "cesta na turnaj, kdy jsme vezly víc tašek než míčů", tags: ["volejbal", "cestování"] },
+      { scene: "školní taneční večer", comment: "jeden z prvních večerů, kdy jsem sportovní věci nechala doma", tags: ["tanec", "společnost"] },
+      { scene: "koupání u jezera po tréninku", comment: "po tréninku jsme rovnou skočily do jezera", tags: ["plavání", "volejbal"] },
+      { scene: "nový účes před studentským večírkem", comment: "studentský večírek a můj tehdejší oblíbený účes", tags: ["účes", "studentský život"] },
+      { scene: "protažení na venkovním hřišti", comment: "lehké protažení po víkendovém tréninku", tags: ["volejbal", "regenerace"] },
+    ],
+    [
+      { scene: "přirozený portrét v první marketingové práci", comment: "portrét z první práce, kde jsem se učila všechno za pochodu", tags: ["portrét", "marketing"] },
+      { scene: "cesta městem na pracovní schůzku", comment: "přes město na jednu z prvních samostatných schůzek", tags: ["město", "práce"] },
+      { scene: "čtení pracovních poznámek v kavárně", comment: "v kavárně jsem si často rovnala nápady i úkoly", tags: ["kavárna", "marketing"] },
+      { scene: "odpočinek zády k fotoaparátu u řeky", comment: "chvíle u řeky po náročném týdnu", tags: ["odpočinek", "řeka"] },
+      { scene: "vernisáž malé městské galerie", comment: "vernisáž, na kterou jsem šla po dlouhém pracovním týdnu", tags: ["galerie", "styl"] },
+    ],
+  ],
+  "AI Ivona": [
+    [
+      { scene: "příchod na kolej při pohledu zezadu", comment: "první cesta na kolej se všemi věcmi najednou", tags: ["kolej", "Brno"] },
+      { scene: "plavání v městském bazénu", comment: "bazén mi po prvních týdnech školy pomohl vypnout", tags: ["plavání", "škola"] },
+      { scene: "první univerzitní ples", comment: "můj první univerzitní ples v Brně", tags: ["ples", "škola"] },
+      { scene: "přirozený portrét u okna na koleji", comment: "obyčejné ráno u okna na koleji", tags: ["portrét", "kolej"] },
+      { scene: "venkovní kruhový trénink", comment: "venkovní trénink s holkami ze školy", tags: ["fitness", "kamarádky"] },
+    ],
+    [
+      { scene: "výraznější styl na studentský festival", comment: "na studentský festival jsem zkusila trochu jiný styl", tags: ["festival", "styl"] },
+      { scene: "cesta městem na přednášku", comment: "rychlá cesta přes město na ranní přednášku", tags: ["Brno", "škola"] },
+      { scene: "společné učení v kavárně", comment: "příprava na zkoušku byla ve dvou snesitelnější", tags: ["učení", "kavárna"] },
+      { scene: "odpočinek zády k fotoaparátu u Brněnské přehrady", comment: "chvíle u přehrady po zkouškovém", tags: ["přehrada", "odpočinek"] },
+      { scene: "letní plavání u přehrady", comment: "první volný letní den u přehrady", tags: ["plavání", "léto"] },
+    ],
+  ],
+  "AI Klára": [
+    [
+      { scene: "příprava na malý hudební festival", comment: "před malým letním festivalem jsem poprvé zkusila výraznější líčení", tags: ["festival", "styl"] },
+      { scene: "chůze po lesní cestě při pohledu zezadu", comment: "výlet v Českém ráji, kdy jsme se úmyslně vyhnuli hlavní trase", tags: ["Český ráj", "turistika"] },
+      { scene: "koupání v přírodním lomu", comment: "voda v lomu byla studená, ale ten klid za to stál", tags: ["plavání", "příroda"] },
+      { scene: "celodenní výlet v kopcích", comment: "jeden z výletů, na kterých jsem si začala opravdu čistit hlavu", tags: ["výlet", "příroda"] },
+      { scene: "večer v malém divadle", comment: "do malého divadla jsme tehdy chodili skoro každý měsíc", tags: ["divadlo", "kultura"] },
+    ],
+    [
+      { scene: "přirozený portrét po komunitním setkání", comment: "po prvním sousedském setkání, které jsem pomáhala připravit", tags: ["portrét", "komunita"] },
+      { scene: "rekreační cesta na kole podél řeky", comment: "volné odpoledne na kole podél řeky", tags: ["kolo", "odpočinek"] },
+      { scene: "příprava společného jídla s přáteli", comment: "společné vaření se u nás postupně stalo malou tradicí", tags: ["vaření", "přátelé"] },
+      { scene: "výraznější styl před komunitním koncertem", comment: "před koncertem pro náš sousedský projekt", tags: ["koncert", "styl"] },
+      { scene: "pohled zezadu z klidné říční vyhlídky", comment: "krátká zastávka u řeky po dlouhém týdnu", tags: ["řeka", "odpočinek"] },
+    ],
+  ],
+  "AI Lukáš": [
+    [
+      { scene: "pohled zezadu z vyhlídky při školním výletu", comment: "poslední školní výlet a chvíle nad údolím, kde jsme se zastavili skoro všichni", tags: ["školní výlet", "vyhlídka"] },
+      { scene: "maturitní ples v tmavém obleku", comment: "maturitní ples byl jeden z mála večerů, kdy jsem tehdy vytáhl oblek", tags: ["maturitní ples", "společnost"] },
+      { scene: "letní koupání u jezera", comment: "první prázdniny po maturitě a odpoledne u jezera", tags: ["plavání", "léto"] },
+      { scene: "upravený účes a festivalový styl", comment: "na malý hudební festival jsem tehdy zkusil výraznější účes i oblečení", tags: ["festival", "styl"] },
+      { scene: "přirozený portrét doma u okna", comment: "obyčejný portrét z období, kdy jsme trávili hodně času doma", tags: ["portrét", "doma"] },
+    ],
+    [
+      { scene: "čekání před vernisáží studentského designu", comment: "před vernisáží, kde jsme vystavovali první společný projekt", tags: ["design", "vernisáž"] },
+      { scene: "rekreační jízda na kole městem", comment: "na kole jsem si po práci nejlépe vyčistil hlavu", tags: ["kolo", "město"] },
+      { scene: "poslech nové desky v malé kavárně", comment: "nové desky jsme si pouštěli hned po cestě z obchodu", tags: ["hudba", "kavárna"] },
+      { scene: "odpočinek zády k fotoaparátu u řeky", comment: "krátká zastávka u řeky cestou z města", tags: ["řeka", "odpočinek"] },
+      { scene: "rodinná svatba v letním obleku", comment: "letní rodinná svatba, kde jsem po dlouhé době viděl skoro všechny", tags: ["svatba", "rodina"] },
+    ],
+  ],
+  "AI Marie": [
+    [
+      { scene: "úprava vlasů před knihovnickým večerem", comment: "před prvním větším večerem v knihovně jsem si dala záležet i na účesu", tags: ["knihovna", "styl"] },
+      { scene: "rodinný výlet lesem při pohledu zezadu", comment: "nedělní výlet, při kterém jsme se cestou zastavili na houby", tags: ["rodina", "les"] },
+      { scene: "kulturní večer knihovny", comment: "večer se čtenáři a kolegy, na který jsme se připravovali několik týdnů", tags: ["knihovna", "kultura"] },
+      { scene: "rodinná cesta na kole", comment: "na kole jsme tehdy vyráželi hlavně po klidných cestách za městem", tags: ["kolo", "rodina"] },
+      { scene: "koupání na městském koupališti", comment: "horké odpoledne na koupališti, kdy jsme na chvíli vypnuli od všech povinností", tags: ["koupaliště", "léto"] },
+    ],
+    [
+      { scene: "přirozený portrét na zahradě", comment: "portrét ze zahrady po rodinném obědě", tags: ["portrét", "zahrada"] },
+      { scene: "procházka lázeňským městem", comment: "jeden volný den v lázních, kdy jsem nikam nespěchala", tags: ["lázně", "procházka"] },
+      { scene: "čtení v malé kavárně", comment: "chvíle s knihou a kávou před cestou domů", tags: ["čtení", "kavárna"] },
+      { scene: "upravený vzhled před divadelním večerem", comment: "před divadlem jsem po dlouhé době zkusila výraznější rtěnku", tags: ["divadlo", "styl"] },
+      { scene: "pohled zezadu z říční vyhlídky", comment: "krátká zastávka nad řekou během víkendového výletu", tags: ["řeka", "odpočinek"] },
+    ],
+  ],
+  "AI Matěj": [
+    [
+      { scene: "pohled zezadu z městské vyhlídky", comment: "po prvních týdnech v Brně jsem si šel vyčistit hlavu nad město", tags: ["Brno", "vyhlídka"] },
+      { scene: "nový účes před studentským koncertem", comment: "před studentským koncertem jsem poprvé zkusil jiný účes", tags: ["koncert", "styl"] },
+      { scene: "promítání studentských filmů", comment: "na promítání studentských filmů jsem tehdy vytáhl jediné sako", tags: ["film", "společnost"] },
+      { scene: "letní koupání u přehrady", comment: "u přehrady jsme po zkouškách zůstali až do večera", tags: ["přehrada", "léto"] },
+      { scene: "celodenní výlet s batohem", comment: "první výlet, kdy jsem nechal notebook opravdu doma", tags: ["výlet", "příroda"] },
+    ],
+    [
+      { scene: "přirozený portrét na městské lavičce", comment: "obyčejné odpoledne po práci, bez plánů a bez spěchu", tags: ["portrét", "město"] },
+      { scene: "rekreační cesta na kole podél řeky", comment: "na kole mi to myslí lépe než u další obrazovky", tags: ["kolo", "řeka"] },
+      { scene: "společné vaření s kamarády", comment: "společné vaření po práci se stalo naším malým rituálem", tags: ["vaření", "přátelé"] },
+      { scene: "odpočinek zády k fotoaparátu u vody", comment: "krátká zastávka u vody po náročném týdnu", tags: ["voda", "odpočinek"] },
+      { scene: "výraznější večerní styl před koncertem", comment: "před večerním koncertem jsem si konečně oblékl něco jiného než mikinu", tags: ["koncert", "styl"] },
     ],
   ],
 };
