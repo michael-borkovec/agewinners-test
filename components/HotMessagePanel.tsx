@@ -1,11 +1,7 @@
-﻿/**
- * Motivational sidebar message panel
- * Main responsibilities:
- * - Show one compact, personalized sidebar message
- * - Choose the message from daily/streak/upload/Power score aggregates
- * Related APIs, components, or modules:
- * - lib/api/hotMessages
- * - components/LeftSidebar
+/**
+ * Personalized next-step panel for the desktop sidebar.
+ * Prioritizes one useful action and reveals secondary recommendations on demand.
+ * Related APIs: lib/api/hotMessages and components/LeftSidebar.
  */
 
 "use client";
@@ -15,315 +11,79 @@ import { useEffect, useMemo, useState } from "react";
 import { DAILY_TIP_TARGET, loadHotMessageStats, type HotMessageStats } from "@/lib/api/hotMessages";
 import { useAuth } from "@/components/auth/AuthContext";
 
-type HotMessage = {
-  title: string;
-  body: string;
-  ctaLabel?: string;
-  href?: string;
-};
+type Recommendation = { id: string; title: string; body: string; ctaLabel: string; href: string; detail: string; progress?: number };
 
-const GENERAL_MESSAGES: HotMessage[] = [
-  {
-    title: "Každý dobrý tip se počítá.",
-    body: "Power skóre roste s tvou aktivitou a přesností.",
-    ctaLabel: "Tipovat",
-    href: "/",
-  },
-  {
-    title: "Tvoje aktivita má efekt.",
-    body: "Čím víc tipuješ ostatní, tím větší šanci dostanou tvoje fotky.",
-    ctaLabel: "Tipovat",
-    href: "/",
-  },
-  {
-    title: "30 hlasů znamená stabilní AW výsledek.",
-    body: "80+ hlasů už ukazuje silný konsenzus.",
-    ctaLabel: "Tipovat",
-    href: "/",
-  },
-  {
-    title: "AW věk je dojem ostatních, ne zdravotní ukazatel.",
-    body: "Sleduj hlavně vývoj v čase.",
-    ctaLabel: "Můj vývoj",
-    href: "/stats",
-  },
-  {
-    title: "Fotky s málo hlasy dostávají ve feedu větší šanci.",
-    body: "Pomáháme tak výsledkům rychleji dozrát.",
-    ctaLabel: "Tipovat",
-    href: "/",
-  },
+const GENERAL_RECOMMENDATIONS: Recommendation[] = [
+  { id: "accuracy", title: "Každý dobrý tip se počítá.", body: "Přesné tipování posiluje tvoje Power skóre i kvalitu výsledků ve feedu.", ctaLabel: "Tipovat", href: "/", detail: "Tipuj podle prvního dojmu" },
+  { id: "stability", title: "30 hlasů dává výsledku pevnější základ.", body: "Tvůj tip pomůže fotografii dostat se blíž ke stabilnímu AW výsledku.", ctaLabel: "Tipovat", href: "/", detail: "Pomáháš výsledkům dozrát" },
+  { id: "trend", title: "AW věk je pohled ostatních v čase.", body: "Sleduj hlavně vývoj svých výsledků, ne jediný okamžik.", ctaLabel: "Můj vývoj", href: "/stats", detail: "Podívat se na vývoj" },
 ];
 
 function stableIndex(seed: string, length: number) {
-  if (length <= 1) return 0;
   let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  }
-  return hash % length;
+  for (let index = 0; index < seed.length; index += 1) hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
+  return length ? hash % length : 0;
 }
 
-function getPriorityMessage(stats: HotMessageStats): HotMessage | null {
-  if (stats.revealReadyCount > 0) {
-    return {
-      title: "Máš připravený nový AW výsledek.",
-      body: "Podívej se, jak tvoje fotka působila na ostatní.",
-      ctaLabel: "Moje tipy",
-      href: "/my-tips",
-    };
-  }
+function dailyRecommendation(stats: HotMessageStats): Recommendation {
+  const tips = stats.tipsGivenToday;
+  const remaining = Math.max(0, DAILY_TIP_TARGET - tips);
+  if (tips >= DAILY_TIP_TARGET) return { id: "daily-goal-done", title: "Dnešní dávka je hotová.", body: "Díky — tvoje tipy dnes posunuly výsledky ostatních.", ctaLabel: "Moje tipy", href: "/my-tips", detail: `Cíl splněn · ${tips} tipů dnes`, progress: 100 };
+  return { id: "daily-goal", title: stats.streakDoneToday ? "Jsi blízko dnešní dávce." : "Dnešní série ještě čeká.", body: stats.streakDoneToday ? `Ještě ${remaining} tipů a máš dnes splněno.` : "Jeden tip udrží tvůj AW rytmus. Potom můžeš pokračovat k dennímu cíli.", ctaLabel: "Tipovat", href: "/", detail: stats.streakDoneToday ? `${tips}/${DAILY_TIP_TARGET} tipů dnes` : `1 tip udrží sérii · ${tips}/${DAILY_TIP_TARGET} dnes`, progress: (tips / DAILY_TIP_TARGET) * 100 };
+}
 
-  if (!stats.streakDoneToday) {
-    return {
-      title: "Dnešní série ještě čeká.",
-      body: "Tipni alespoň jednu fotku a udrž svůj AW rytmus.",
-      ctaLabel: "Tipovat",
-      href: "/",
-    };
-  }
-
-  if (stats.tipsGivenToday > 0 && stats.tipsGivenToday < DAILY_TIP_TARGET) {
-    const remaining = DAILY_TIP_TARGET - stats.tipsGivenToday;
-    return {
-      title: "Jsi blízko dnešní dávce.",
-      body: `Ještě ${remaining} tipů a máš splněno ${DAILY_TIP_TARGET}.`,
-      ctaLabel: "Tipovat",
-      href: "/",
-    };
-  }
-
-  if (stats.dailyTipTargetDone) {
-    return {
-      title: "Dnešní dávka hotová.",
-      body: "Díky, tvoje tipy pomohly posunout výsledky ostatních.",
-      ctaLabel: "Moje tipy",
-      href: "/my-tips",
-    };
-  }
-
-  if (stats.tipsReceived30d > stats.tipsGiven30d * 1.5 && stats.tipsReceived30d >= 10) {
-    return {
-      title: "Tvoje fotky by potřebovaly více hlasů.",
-      body: "Dej dnes 10 tipů ostatním a podpoř tím i svoje fotky.",
-      ctaLabel: "Tipovat",
-      href: "/",
-    };
-  }
-
-  if (stats.tipsGiven30d >= 30 && stats.uploads30d <= 1) {
-    return stats.tipsGiven30d >= 60
-      ? {
-          title: "Máš dobrý rytmus.",
-          body: "Přidej vlastní fotku a nech ostatní hádat tvůj AW věk.",
-          ctaLabel: "Nahrát fotku",
-          href: "/my-posts",
-        }
-      : {
-          title: "Skvěle tipuješ ostatní.",
-          body: "Nahraj novou fotku a zjisti, jak dnes působíš ty.",
-          ctaLabel: "Nahrát fotku",
-          href: "/my-posts",
-        };
-  }
-
+function buildRecommendations(stats: HotMessageStats, seed: string): Recommendation[] {
+  const recommendations: Recommendation[] = [];
+  if (stats.revealReadyCount > 0) recommendations.push({ id: "reveal", title: "Máš připravený nový AW výsledek.", body: "Podívej se, jak tvoje fotka působila na ostatní.", ctaLabel: "Zobrazit výsledky", href: "/my-tips", detail: `${stats.revealReadyCount} ${stats.revealReadyCount === 1 ? "výsledek čeká" : "výsledky čekají"}` });
+  if (!stats.streakDoneToday || !stats.dailyTipTargetDone) recommendations.push(dailyRecommendation(stats));
   if (stats.ownPhotosBelow30Tips > 0) {
-    const closeToStable = typeof stats.closestPhotoTipsToStable === "number" && stats.closestPhotoTipsToStable >= 24;
-    return closeToStable
-      ? {
-          title: "Některé tvoje fotky jsou blízko stabilnímu výsledku.",
-          body: "Stačí pár dalších hlasů. Zkus dnes tipnout 10 fotek ostatních.",
-          ctaLabel: "Tipovat",
-          href: "/",
-        }
-      : {
-          title: "Máš hezky našlápnuto.",
-          body: "Tipni dnes pár fotek ostatních a posuň svoje výsledky blíž ke stabilnímu AW věku.",
-          ctaLabel: "Tipovat",
-          href: "/",
-        };
+    const closest = Math.max(0, stats.closestPhotoTipsToStable ?? 0);
+    recommendations.push({ id: "own-photos", title: stats.ownPhotosBelow30Tips === 1 ? "Jedna tvoje fotka potřebuje více hlasů." : `${stats.ownPhotosBelow30Tips} tvoje fotky potřebují více hlasů.`, body: closest >= 24 ? "Nejblíž stabilnímu výsledku jí chybí už jen pár hlasů." : "Tipováním ostatních pomáháš udržet živý a férový koloběh hodnocení.", ctaLabel: "Tipovat", href: "/", detail: closest >= 24 ? `${closest}/30 hlasů na nejbližší fotce` : `${stats.ownPhotosBelow30Tips} ${stats.ownPhotosBelow30Tips === 1 ? "fotka čeká" : "fotky čekají"}`, progress: (closest / 30) * 100 });
   }
-
-  if (stats.referralBonusActive) {
-    return {
-      title: "Pozvi aktivní známé do AW.",
-      body: "30 dní získáš bonus z jejich Power skóre. Jim se nic neodečítá.",
-      ctaLabel: "Pozvat známé",
-      href: "/profile/basic",
-    };
-  }
-
-  return null;
+  if (stats.tipsGiven30d >= 30 && stats.uploads30d <= 1) recommendations.push({ id: "upload", title: "Máš dobrý rytmus tipování.", body: "Přidej novou fotku a zjisti, jak dnes působíš na ostatní.", ctaLabel: "Nahrát fotku", href: "/my-posts", detail: stats.uploads30d ? "1 nová fotka za 30 dní" : "Žádná nová fotka za 30 dní" });
+  if (stats.referralBonusActive) recommendations.push({ id: "referral", title: "Bonus za aktivní známé běží.", body: "Pozvi dalšího člověka, kterého by mohlo bavit společné tipování.", ctaLabel: "Pozvat známé", href: "/profile/basic", detail: "Bonus se počítá 30 dní" });
+  const start = stableIndex(seed, GENERAL_RECOMMENDATIONS.length);
+  recommendations.push(...GENERAL_RECOMMENDATIONS.slice(start), ...GENERAL_RECOMMENDATIONS.slice(0, start));
+  return recommendations.filter((recommendation, index, all) => all.findIndex((item) => item.id === recommendation.id) === index);
 }
 
-function rotateMessages(messages: HotMessage[], seed: string) {
-  if (messages.length <= 1) return messages;
-  const start = stableIndex(seed, messages.length);
-  return [...messages.slice(start), ...messages.slice(0, start)];
-}
+const fallback: Recommendation = { id: "fallback", title: "Máš hezky našlápnuto.", body: "Tipni dnes pár fotek ostatních a podpoř další AW výsledky.", ctaLabel: "Tipovat", href: "/", detail: "Jeden tip udrží sérii" };
 
-function buildMessages(stats: HotMessageStats, refreshSeed: string): HotMessage[] {
-  const priorityMessage = getPriorityMessage(stats);
-  const generalMessages = rotateMessages(GENERAL_MESSAGES, refreshSeed);
-  return priorityMessage ? [priorityMessage, ...generalMessages] : generalMessages;
+function RecommendationCard({ recommendation, compact = false }: { recommendation: Recommendation; compact?: boolean }) {
+  return <div className={compact ? "rounded-xl border border-emerald-100 bg-white p-3" : ""}>
+    <p className={compact ? "text-xs font-bold leading-snug text-slate-900" : "text-sm font-bold leading-snug text-slate-950"}>{recommendation.title}</p>
+    <p className="mt-1 text-xs leading-relaxed text-slate-600">{recommendation.body}</p>
+    {recommendation.progress != null ? <div className="mt-3"><div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#32CD32] transition-all" style={{ width: `${Math.max(0, Math.min(100, recommendation.progress))}%` }} /></div></div> : null}
+    <div className="mt-3 flex items-center justify-between gap-2"><span className="min-w-0 text-[11px] font-semibold leading-tight text-slate-500">{recommendation.detail}</span><Link href={recommendation.href} className="shrink-0 rounded-full bg-[#32CD32] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#28b828] focus:outline-none focus:ring-2 focus:ring-emerald-200">{recommendation.ctaLabel}</Link></div>
+  </div>;
 }
 
 export default function HotMessagePanel() {
   const { userId } = useAuth();
   const [stats, setStats] = useState<HotMessageStats | null>(null);
   const [loading, setLoading] = useState(false);
-  const [activeMessageIndex, setActiveMessageIndex] = useState(0);
-  const [refreshSeed] = useState(() => {
-    if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
-    return `${Date.now()}:${Math.random()}`;
-  });
+  const [showMore, setShowMore] = useState(false);
+  const [refreshSeed] = useState(() => typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}:${Math.random()}`);
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let idleCallbackId: number | null = null;
-    const activeUserId = userId;
-
-    async function load() {
-      setLoading(true);
-      try {
-        const data = await loadHotMessageStats(activeUserId);
-        if (!cancelled) setStats(data);
-      } catch (error) {
-        console.warn("HotMessagePanel load failed", error);
-        if (!cancelled) setStats(null);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    function scheduleInitialLoad() {
-      const idleWindow = window as Window & {
-        requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number;
-        cancelIdleCallback?: (handle: number) => void;
-      };
-
-      if (idleWindow.requestIdleCallback) {
-        idleCallbackId = idleWindow.requestIdleCallback(() => {
-          idleCallbackId = null;
-          void load();
-        }, { timeout: 1500 });
-        return;
-      }
-
-      timeoutId = setTimeout(() => {
-        timeoutId = null;
-        void load();
-      }, 900);
-    }
-
-    scheduleInitialLoad();
-
-    const handler = () => {
-      void load();
-    };
-    window.addEventListener("aw-hot-message-refresh", handler);
-    return () => {
-      cancelled = true;
-      if (timeoutId) clearTimeout(timeoutId);
-      if (idleCallbackId != null) {
-        const idleWindow = window as Window & { cancelIdleCallback?: (handle: number) => void };
-        idleWindow.cancelIdleCallback?.(idleCallbackId);
-      }
-      window.removeEventListener("aw-hot-message-refresh", handler);
-    };
+    const load = async () => { setLoading(true); try { const data = await loadHotMessageStats(userId); if (!cancelled) setStats(data); } catch (error) { console.warn("HotMessagePanel load failed", error); if (!cancelled) setStats(null); } finally { if (!cancelled) setLoading(false); } };
+    const idleWindow = window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number; cancelIdleCallback?: (handle: number) => void; };
+    if (idleWindow.requestIdleCallback) idleCallbackId = idleWindow.requestIdleCallback(() => { idleCallbackId = null; void load(); }, { timeout: 1500 }); else timeoutId = setTimeout(() => { timeoutId = null; void load(); }, 900);
+    const refresh = () => void load(); window.addEventListener("aw-hot-message-refresh", refresh);
+    return () => { cancelled = true; if (timeoutId) clearTimeout(timeoutId); if (idleCallbackId != null) idleWindow.cancelIdleCallback?.(idleCallbackId); window.removeEventListener("aw-hot-message-refresh", refresh); };
   }, [userId]);
 
-  const messages = useMemo(() => (stats ? buildMessages(stats, refreshSeed) : []), [refreshSeed, stats]);
-  const normalizedMessageIndex = messages.length > 0 ? activeMessageIndex % messages.length : 0;
-  const message = messages[normalizedMessageIndex] ?? null;
-  const progress = Math.max(0, Math.min(100, ((stats?.tipsGivenToday ?? 0) / DAILY_TIP_TARGET) * 100));
-
-  useEffect(() => {
-    setActiveMessageIndex(0);
-  }, [stats]);
-
-  function showPreviousMessage() {
-    setActiveMessageIndex((current) => (messages.length <= 1 ? 0 : (current - 1 + messages.length) % messages.length));
-  }
-
-  function showNextMessage() {
-    setActiveMessageIndex((current) => (messages.length <= 1 ? 0 : (current + 1) % messages.length));
-  }
-
+  const recommendations = useMemo(() => stats ? buildRecommendations(stats, refreshSeed) : [fallback], [refreshSeed, stats]);
+  useEffect(() => setShowMore(false), [stats]);
   if (!userId) return null;
-
-  return (
-    <div className="rounded-2xl bg-gradient-to-br from-[#effdef] via-white to-white p-4 shadow-[0_10px_28px_rgba(50,205,50,0.14)]">
-      <div className="flex items-start">
-        <div className="min-w-0 flex-1">
-          {loading && !message ? (
-            <div className="space-y-2">
-              <div className="h-4 w-4/5 animate-pulse rounded bg-slate-100" />
-              <div className="h-3 w-full animate-pulse rounded bg-slate-100" />
-            </div>
-          ) : (
-            <>
-              <p className="text-sm font-bold leading-snug text-slate-950">{message?.title ?? "Máš hezky našlápnuto."}</p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                {message?.body ?? "Tipni dnes pár fotek ostatních a posuň svoje výsledky blíž ke stabilnímu AW věku."}
-              </p>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-3">
-        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-          <div className="h-full rounded-full bg-[#32CD32] transition-all" style={{ width: `${progress}%` }} />
-        </div>
-        <div className="mt-1.5 flex items-center justify-between text-[11px] font-semibold text-slate-500">
-          <span>{stats?.tipsGivenToday ?? 0}/{DAILY_TIP_TARGET} dnes</span>
-          {stats?.currentStreakDays ? <span>Série {stats.currentStreakDays} dny</span> : <span>1 tip udrží sérii</span>}
-        </div>
-      </div>
-
-      {message?.href && message.ctaLabel ? (
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <Link
-            href={message.href}
-            className="inline-flex rounded-full bg-[#32CD32] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#28b828] focus:outline-none focus:ring-2 focus:ring-emerald-200"
-          >
-            {message.ctaLabel}
-          </Link>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={showPreviousMessage}
-              disabled={messages.length <= 1}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-100 text-base font-bold leading-none text-slate-500 transition hover:border-emerald-100 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-default disabled:opacity-30 disabled:hover:border-slate-100 disabled:hover:bg-white disabled:hover:text-slate-500"
-              aria-label="Předchozí hláška"
-              title="Předchozí hláška"
-            >
-              ‹
-            </button>
-            {messages.length > 1 ? (
-              <span className="min-w-7 text-center text-[11px] font-semibold text-slate-400">
-                {normalizedMessageIndex + 1}/{messages.length}
-              </span>
-            ) : null}
-            <button
-              type="button"
-              onClick={showNextMessage}
-              disabled={messages.length <= 1}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-100 text-base font-bold leading-none text-slate-500 transition hover:border-emerald-100 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-default disabled:opacity-30 disabled:hover:border-slate-100 disabled:hover:bg-white disabled:hover:text-slate-500"
-              aria-label="Další hláška"
-              title="Další hláška"
-            >
-              ›
-            </button>
-          </div>
-        </div>
-      ) : null}
-    </div>
-  );
+  const [main, ...more] = recommendations;
+  return <section aria-label="Doporučený další krok" className="rounded-2xl bg-gradient-to-br from-[#effdef] via-white to-white p-4 shadow-[0_10px_28px_rgba(50,205,50,0.14)]">
+    <div className="mb-3 flex items-center justify-between gap-2"><p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-emerald-700">Doporučený další krok</p>{loading ? <span className="text-[11px] font-medium text-slate-400">Aktualizuji…</span> : null}</div>
+    <RecommendationCard recommendation={main} />
+    {more.length > 0 ? <div className="mt-3 border-t border-emerald-100 pt-3"><button type="button" onClick={() => setShowMore((current) => !current)} aria-expanded={showMore} className="inline-flex w-full items-center justify-between rounded-xl px-1 py-1 text-left text-xs font-bold text-emerald-800 transition hover:text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-200"><span>{showMore ? "Skrýt další doporučení" : `Další doporučení (${more.length})`}</span><span aria-hidden="true" className="text-base leading-none">{showMore ? "⌃" : "⌄"}</span></button>{showMore ? <div className="mt-3 space-y-2">{more.map((recommendation) => <RecommendationCard key={recommendation.id} recommendation={recommendation} compact />)}</div> : null}</div> : null}
+  </section>;
 }
-
-
-
