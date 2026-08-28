@@ -1,6 +1,6 @@
 /**
  * Personalized next-step panel for the desktop sidebar.
- * Prioritizes one useful action and reveals secondary recommendations on demand.
+ * Prioritizes one useful action and lets users browse other recommendations in a carousel.
  * Related APIs: lib/api/hotMessages and components/LeftSidebar.
  */
 
@@ -49,9 +49,9 @@ function buildRecommendations(stats: HotMessageStats, seed: string): Recommendat
 
 const fallback: Recommendation = { id: "fallback", title: "Máš hezky našlápnuto.", body: "Tipni dnes pár fotek ostatních a podpoř další AW výsledky.", ctaLabel: "Tipovat", href: "/", detail: "Jeden tip udrží sérii" };
 
-function RecommendationCard({ recommendation, compact = false }: { recommendation: Recommendation; compact?: boolean }) {
-  return <div className={compact ? "rounded-xl border border-emerald-100 bg-white p-3" : ""}>
-    <p className={compact ? "text-xs font-bold leading-snug text-slate-900" : "text-sm font-bold leading-snug text-slate-950"}>{recommendation.title}</p>
+function RecommendationCard({ recommendation }: { recommendation: Recommendation }) {
+  return <div>
+    <p className="text-sm font-bold leading-snug text-slate-950">{recommendation.title}</p>
     <p className="mt-1 text-xs leading-relaxed text-slate-600">{recommendation.body}</p>
     {recommendation.progress != null ? <div className="mt-3"><div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#32CD32] transition-all" style={{ width: `${Math.max(0, Math.min(100, recommendation.progress))}%` }} /></div></div> : null}
     <div className="mt-3 flex items-center justify-between gap-2"><span className="min-w-0 text-[11px] font-semibold leading-tight text-slate-500">{recommendation.detail}</span><Link href={recommendation.href} className="shrink-0 rounded-full bg-[#32CD32] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#28b828] focus:outline-none focus:ring-2 focus:ring-emerald-200">{recommendation.ctaLabel}</Link></div>
@@ -62,7 +62,7 @@ export default function HotMessagePanel() {
   const { userId } = useAuth();
   const [stats, setStats] = useState<HotMessageStats | null>(null);
   const [loading, setLoading] = useState(false);
-  const [showMore, setShowMore] = useState(false);
+  const [activeRecommendationIndex, setActiveRecommendationIndex] = useState(0);
   const [refreshSeed] = useState(() => typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}:${Math.random()}`);
 
   useEffect(() => {
@@ -78,12 +78,19 @@ export default function HotMessagePanel() {
   }, [userId]);
 
   const recommendations = useMemo(() => stats ? buildRecommendations(stats, refreshSeed) : [fallback], [refreshSeed, stats]);
-  useEffect(() => setShowMore(false), [stats]);
+  useEffect(() => setActiveRecommendationIndex(0), [stats]);
   if (!userId) return null;
-  const [main, ...more] = recommendations;
+  const activeIndex = recommendations.length ? activeRecommendationIndex % recommendations.length : 0;
+  const activeRecommendation = recommendations[activeIndex] ?? fallback;
+  const showPrevious = () => setActiveRecommendationIndex((current) => recommendations.length <= 1 ? 0 : (current - 1 + recommendations.length) % recommendations.length);
+  const showNext = () => setActiveRecommendationIndex((current) => recommendations.length <= 1 ? 0 : (current + 1) % recommendations.length);
   return <section aria-label="Doporučený další krok" className="rounded-2xl bg-gradient-to-br from-[#effdef] via-white to-white p-4 shadow-[0_10px_28px_rgba(50,205,50,0.14)]">
     <div className="mb-3 flex items-center justify-between gap-2"><p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-emerald-700">Doporučený další krok</p>{loading ? <span className="text-[11px] font-medium text-slate-400">Aktualizuji…</span> : null}</div>
-    <RecommendationCard recommendation={main} />
-    {more.length > 0 ? <div className="mt-3 border-t border-emerald-100 pt-3"><button type="button" onClick={() => setShowMore((current) => !current)} aria-expanded={showMore} className="inline-flex w-full items-center justify-between rounded-xl px-1 py-1 text-left text-xs font-bold text-emerald-800 transition hover:text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-200"><span>{showMore ? "Skrýt další doporučení" : `Další doporučení (${more.length})`}</span><span aria-hidden="true" className="text-base leading-none">{showMore ? "⌃" : "⌄"}</span></button>{showMore ? <div className="mt-3 space-y-2">{more.map((recommendation) => <RecommendationCard key={recommendation.id} recommendation={recommendation} compact />)}</div> : null}</div> : null}
+    <RecommendationCard recommendation={activeRecommendation} />
+    <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-emerald-100 pt-3">
+      <button type="button" onClick={showPrevious} disabled={recommendations.length <= 1} aria-label="Předchozí doporučení" title="Předchozí doporučení" className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-100 text-base font-bold leading-none text-slate-500 transition hover:border-emerald-100 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-default disabled:opacity-30">‹</button>
+      <span aria-live="polite" className="min-w-8 text-center text-[11px] font-semibold text-slate-400">{activeIndex + 1}/{recommendations.length}</span>
+      <button type="button" onClick={showNext} disabled={recommendations.length <= 1} aria-label="Další doporučení" title="Další doporučení" className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-100 text-base font-bold leading-none text-slate-500 transition hover:border-emerald-100 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-default disabled:opacity-30">›</button>
+    </div>
   </section>;
 }
