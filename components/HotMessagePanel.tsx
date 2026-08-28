@@ -25,6 +25,15 @@ function stableIndex(seed: string, length: number) {
   return length ? hash % length : 0;
 }
 
+function czechCount(count: number, one: string, few: string, many: string) {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  if (lastTwo >= 11 && lastTwo <= 14) return { text: `${count} ${many}`, isSingular: false, isFew: false };
+  if (last === 1) return { text: `${count} ${one}`, isSingular: true, isFew: false };
+  if (last >= 2 && last <= 4) return { text: `${count} ${few}`, isSingular: false, isFew: true };
+  return { text: `${count} ${many}`, isSingular: false, isFew: false };
+}
+
 function dailyRecommendation(stats: HotMessageStats): Recommendation {
   const tips = stats.tipsGivenToday;
   const remaining = Math.max(0, DAILY_TIP_TARGET - tips);
@@ -34,11 +43,15 @@ function dailyRecommendation(stats: HotMessageStats): Recommendation {
 
 function buildRecommendations(stats: HotMessageStats, seed: string): Recommendation[] {
   const recommendations: Recommendation[] = [];
-  if (stats.revealReadyCount > 0) recommendations.push({ id: "reveal", title: "Máš připravený nový AW výsledek.", body: "Podívej se, jak tvoje fotka působila na ostatní.", ctaLabel: "Zobrazit výsledky", href: "/my-tips", detail: `${stats.revealReadyCount} ${stats.revealReadyCount === 1 ? "výsledek čeká" : "výsledky čekají"}` });
+  if (stats.revealReadyCount > 0) {
+    const count = czechCount(stats.revealReadyCount, "výsledek", "výsledky", "výsledků");
+    recommendations.push({ id: "reveal", title: "Máš připravený nový AW výsledek.", body: "Podívej se, jak tvoje fotka působila na ostatní.", ctaLabel: "Zobrazit výsledky", href: "/my-tips", detail: `${count.text} ${count.isFew ? "čekají" : "čeká"}` });
+  }
   if (!stats.streakDoneToday || !stats.dailyTipTargetDone) recommendations.push(dailyRecommendation(stats));
   if (stats.ownPhotosBelow30Tips > 0) {
     const closest = Math.max(0, stats.closestPhotoTipsToStable ?? 0);
-    recommendations.push({ id: "own-photos", title: stats.ownPhotosBelow30Tips === 1 ? "Jedna tvoje fotka potřebuje více hlasů." : `${stats.ownPhotosBelow30Tips} tvoje fotky potřebují více hlasů.`, body: closest >= 24 ? "Nejblíž stabilnímu výsledku jí chybí už jen pár hlasů." : "Tipováním ostatních pomáháš udržet živý a férový koloběh hodnocení.", ctaLabel: "Tipovat", href: "/", detail: closest >= 24 ? `${closest}/30 hlasů na nejbližší fotce` : `${stats.ownPhotosBelow30Tips} ${stats.ownPhotosBelow30Tips === 1 ? "fotka čeká" : "fotky čekají"}`, progress: (closest / 30) * 100 });
+    const count = czechCount(stats.ownPhotosBelow30Tips, "tvoje fotka", "tvoje fotky", "tvých fotek");
+    recommendations.push({ id: "own-photos", title: `${count.text} ${count.isFew ? "potřebují" : "potřebuje"} více hlasů.`, body: closest >= 24 ? "Nejblíž stabilnímu výsledku jí chybí už jen pár hlasů." : "Tipováním ostatních pomáháš udržet živý a férový koloběh hodnocení.", ctaLabel: "Tipovat", href: "/", detail: closest >= 24 ? `${closest}/30 hlasů na nejbližší fotce` : `${count.text.replace("tvoje ", "").replace("tvých ", "")} ${count.isFew ? "čekají" : "čeká"}`, progress: (closest / 30) * 100 });
   }
   if (stats.tipsGiven30d >= 30 && stats.uploads30d <= 1) recommendations.push({ id: "upload", title: "Máš dobrý rytmus tipování.", body: "Přidej novou fotku a zjisti, jak dnes působíš na ostatní.", ctaLabel: "Nahrát fotku", href: "/my-posts", detail: stats.uploads30d ? "1 nová fotka za 30 dní" : "Žádná nová fotka za 30 dní" });
   if (stats.referralBonusActive) recommendations.push({ id: "referral", title: "Bonus za aktivní známé běží.", body: "Pozvi dalšího člověka, kterého by mohlo bavit společné tipování.", ctaLabel: "Pozvat známé", href: "/profile/basic", detail: "Bonus se počítá 30 dní" });
