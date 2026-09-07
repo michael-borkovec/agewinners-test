@@ -14,6 +14,7 @@
     "deploy:vinext": "vinext-cloudflare deploy --config dist/server/wrangler.json",
     "cf:typegen": "wrangler types",
     "cf:auth-env": "node scripts/cloudflare/create-local-auth-env.mjs",
+    "cf:seed-ai-logins": "node scripts/cloudflare/seed-local-ai-credentials.mjs",
     "cf:auth-schema": "auth generate --config cloudflare/auth.config.mjs --adapter kysely --dialect sqlite --output cloudflare/d1/auth-schema.generated.sql --yes"
   },
   "dependencies": {

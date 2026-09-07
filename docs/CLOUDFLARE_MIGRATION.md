@@ -58,7 +58,7 @@ Brána: lokální Next server i Supabase verze stále fungují jako dosud.
 - [x] Odvozovat identitu pouze ze serverové cookie relace a zpřístupnit první chráněný endpoint vlastního profilu.
 - [x] Ve výchozím experimentálním režimu zakázat veřejné vytváření účtů a odmítnout relaci účtu bez aktivního AI profilu.
 - [ ] Přepsat registraci, přihlášení, odhlášení, obnovu hesla a sociální přihlášení.
-- [ ] Pro AI účty vytvořit řízené přihlašovací údaje; heslové hashe Supabase se automaticky nepřenášejí.
+- [x] Pro AI účty vytvořit řízené přihlašovací údaje; heslové hashe Supabase se automaticky nepřenášejí.
 
 Brána: automatické testy pro cizí účet, suspendovaný účet, správce a anonymního návštěvníka.
 
@@ -78,6 +78,8 @@ Aktuální lokální export: 14 AI účtů, 188 příspěvků, 883 fotografií, 
 Kontrola autentizace 6. září 2026: schéma i 7 487 exportovaných řádků prošly v nové místní D1. Aktivní syntetický AI účet se přihlásil a přes chráněný endpoint `/api/cloudflare/profile/me` načetl pouze vlastní profil. Veřejná registrace skončila stavem `400` a v databázi nevytvořila žádný účet. Pozastavený účet nedostal novou relaci (`401`) a jeho dříve vydaná relace už neotevřela profil (`403`). Endpointy jsou oddělené pod `/api/cloudflare-auth` a `/api/cloudflare`, vyžadují výslovný přepínač `CLOUDFLARE_AUTH_ENABLED=true` a nejsou napojené na stávající přihlašovací obrazovku. Vzdálená D1 zůstává prázdná.
 
 Kontrola čistého importu 7. září 2026: nový export před importem vynuluje pouze odvozené profilové a fotografické agregáty. Po aplikaci migrací `0001` a `0002` a vložení 1 771 jednotlivých tipů je D1 znovu sestavila bez zdvojení. Čerstvá místní databáze obsahovala 14 AI účtů, 188 příspěvků, 883 fotografií a všech 1 771 tipů; profilové i fotografické kontroly vrátily nula neshod. Vzdálená D1 nebyla změněna.
+
+Lokální přístupy AI účtů se vytvářejí až po importu příkazem `npm run cf:seed-ai-logins`. Generátor používá stejný hashovací algoritmus jako Better Auth, zapisuje hesla a importní SQL výhradně do ignorované složky `cloudflare/d1/data/` a nikdy nepřenáší ani nemění hesla ze Supabase. Při opakovaném spuštění ponechá již vygenerovaná hesla; pro záměrnou změnu je k dispozici `npm run cf:seed-ai-logins -- --rotate`.
 
 ### 4. Přepis databázové logiky
 
