@@ -134,3 +134,47 @@ export async function hydrateCloudflareFeedCards(
     }];
   });
 }
+
+type OwnPostRow = {
+  post_id: number; created_at: string; title: string | null; text: string;
+  image_id: number | null; public_url: string | null; public_url_medium: string | null;
+  public_url_thumb: string | null; photo_category: string | null; comment: string | null;
+  real_age_years: number | null; aw_age_image: number | null; avg_guessed_age: number | null;
+  guesses_count: number | null;
+};
+
+/** Lists only the authenticated owner’s posts, including owner-only image statistics. */
+export async function listCloudflareOwnPosts(database: D1Database, trustedUserId: string, limit: number, offset: number) {
+  const safeLimit = Math.max(1, Math.min(50, Math.trunc(limit)));
+  const safeOffset = Math.max(0, Math.trunc(offset));
+  const postRows = await database.prepare(
+    `SELECT id FROM posts WHERE author_user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
+  ).bind(trustedUserId, safeLimit, safeOffset).all<{ id: number }>();
+  const postIds = postRows.results.map((row) => row.id);
+  if (postIds.length === 0) return [];
+  const placeholders = postIds.map(() => "?").join(", ");
+  const rows = await database.prepare(
+    `SELECT post.id AS post_id, post.created_at, post.title, post.text,
+      image.id AS image_id, image.public_url, image.public_url_medium, image.public_url_thumb,
+      image.photo_category, image.comment, image.real_age_years, image.aw_age_image,
+      image.avg_guessed_age, image.guesses_count
+     FROM posts post LEFT JOIN post_images membership ON membership.post_id = post.id
+     LEFT JOIN images image ON image.id = membership.image_id
+     WHERE post.author_user_id = ? AND post.id IN (${placeholders})
+     ORDER BY post.created_at DESC, post.id DESC, membership.sort_order ASC, membership.created_at ASC`,
+  ).bind(trustedUserId, ...postIds).all<OwnPostRow>();
+  const imageIds = rows.results.flatMap((row) => row.image_id ? [row.image_id] : []);
+  const tagsByImage = new Map<number, string[]>();
+  if (imageIds.length > 0) {
+    const tagRows = await database.prepare(`SELECT image_id, tag FROM image_tags WHERE image_id IN (${imageIds.map(() => "?").join(", ")})`)
+      .bind(...imageIds).all<{ image_id: number; tag: string }>();
+    for (const row of tagRows.results) tagsByImage.set(row.image_id, [...(tagsByImage.get(row.image_id) ?? []), row.tag]);
+  }
+  const result = new Map<number, Record<string, unknown>>();
+  for (const row of rows.results) {
+    const post = result.get(row.post_id) ?? { id: row.post_id, sourcePostId: row.post_id, authorUserId: trustedUserId, author: "", authorAvatarUrl: null, createdAt: row.created_at, title: row.title ?? "", text: row.text, identityRevealed: true, contentRevealed: true, images: [] };
+    if (row.image_id) (post.images as unknown[]).push({ id: row.image_id, url: row.public_url_thumb ?? row.public_url_medium ?? row.public_url, publicUrl: row.public_url, publicUrlMedium: row.public_url_medium, publicUrlThumb: row.public_url_thumb, photo_category: row.photo_category, comment: row.comment, real_age_years: row.real_age_years, aw_age_image: row.aw_age_image, avg_guessed_age: row.avg_guessed_age, guesses_count: row.guesses_count, tags: [...new Set([...(tagsByImage.get(row.image_id) ?? []), row.photo_category].filter(Boolean))] });
+    result.set(row.post_id, post);
+  }
+  return postIds.flatMap((id) => result.get(id) ? [result.get(id)] : []);
+}
