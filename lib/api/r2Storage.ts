@@ -5,6 +5,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 type StorageBucket = "post-images" | "avatars";
 
@@ -21,15 +22,15 @@ export async function uploadR2File(params: {
   path: string;
   file: File;
 }): Promise<{ storagePath: string; publicUrl: string; r2Key: string }> {
-  const token = await getAccessToken();
   const form = new FormData();
   form.set("bucket", params.bucket);
   form.set("path", params.path);
   form.set("file", params.file);
 
-  const response = await fetch("/api/r2/storage", {
+  const token = isCloudflareBackend ? null : await getAccessToken();
+  const response = await fetch(isCloudflareBackend ? "/api/cloudflare/storage" : "/api/r2/storage", {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     body: form,
   });
 
@@ -40,7 +41,7 @@ export async function uploadR2File(params: {
 
   return {
     storagePath: String(data.storagePath),
-    publicUrl: String(data.publicUrl),
+    publicUrl: String(data.publicUrl ?? ""),
     r2Key: String(data.r2Key),
   };
 }
@@ -49,11 +50,11 @@ export async function deleteR2Files(params: { bucket: StorageBucket; paths: stri
   const paths = params.paths.map((path) => path.trim()).filter(Boolean);
   if (paths.length === 0) return;
 
-  const token = await getAccessToken();
-  const response = await fetch("/api/r2/storage", {
+  const token = isCloudflareBackend ? null : await getAccessToken();
+  const response = await fetch(isCloudflareBackend ? "/api/cloudflare/storage" : "/api/r2/storage", {
     method: "DELETE",
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ bucket: params.bucket, paths }),
