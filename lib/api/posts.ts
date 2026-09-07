@@ -857,6 +857,18 @@ export async function createPostWithImages(params: {
   if (!currentUserId) throw new Error("createPostWithImages: missing currentUserId");
   if (!title?.trim()) throw new Error("Doplň prosím název příspěvku.");
 
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/posts", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: title.trim(), text: text.trim(), imageIds }),
+    });
+    const payload = await response.json().catch(() => null) as { error?: string; postId?: number } | null;
+    if (!response.ok || !payload?.postId) throw new Error(payload?.error ?? "Příspěvek se nepodařilo vytvořit.");
+    return { postId: payload.postId };
+  }
+
   const { data: inserted, error: insErr } = await supabase
     .from("posts")
     .insert({
