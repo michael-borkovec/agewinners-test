@@ -81,6 +81,8 @@ Kontrola čistého importu 7. září 2026: nový export před importem vynuluje
 
 Lokální přístupy AI účtů se vytvářejí až po importu příkazem `npm run cf:seed-ai-logins`. Generátor používá stejný hashovací algoritmus jako Better Auth, zapisuje hesla a importní SQL výhradně do ignorované složky `cloudflare/d1/data/` a nikdy nepřenáší ani nemění hesla ze Supabase. Při opakovaném spuštění ponechá již vygenerovaná hesla; pro záměrnou změnu je k dispozici `npm run cf:seed-ai-logins -- --rotate`.
 
+Kontrola lokálních AI přístupů 7. září 2026: v nové izolované emulaci D1 bylo po importu 14 AI profilů, 14 Better Auth přístupů, 188 příspěvků, 883 fotografií a 1 771 tipů. Přihlášení platného AI účtu v běžícím Workeru vrátilo `200`, vydalo dvě zabezpečené cookie a otevřelo pouze jeho vlastní profil (`200`). Chybné heslo bylo odmítnuto (`401`) a veřejná registrace zůstala zakázaná (`400`). Kontroly odvozených AW agregátů profilů i fotografií vrátily nula neshod. Worker byl po testu vypnut; vzdálená D1 ani Supabase nebyly změněny.
+
 ### 4. Přepis databázové logiky
 
 - [x] Feed a dávkování fotografií na serveru D1; přepojení klienta zůstává v etapě 5.
