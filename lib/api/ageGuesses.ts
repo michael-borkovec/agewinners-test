@@ -8,6 +8,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export type CreateAgeGuessInput = {
   imageId: number;
@@ -165,6 +166,27 @@ export async function createAgeGuess(
 
   if (!imageId || imageId <= 0) return { ok: false, message: "Neplatné imageId." };
   if (guessedAge == null) return { ok: false, message: "Neplatný tipovaný věk." };
+
+  if (isCloudflareBackend) {
+    try {
+      const response = await fetch("/api/cloudflare/guesses", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageId, guessedAge, isAnonymous: input.isAnonymous }),
+      });
+      const payload = await response.json().catch(() => null) as {
+        error?: string;
+        guess?: { id?: number; guessedAge?: number };
+      } | null;
+      if (!response.ok || !payload?.guess?.id) {
+        return { ok: false, message: payload?.error ?? "Nepodařilo se uložit tip." };
+      }
+      return { ok: true, guessId: payload.guess.id, guessedAge: payload.guess.guessedAge ?? guessedAge };
+    } catch {
+      return { ok: false, message: "Nepodařilo se spojit se serverem." };
+    }
+  }
 
   const { data, error } = await supabase.rpc("submit_age_guess", {
     p_image_id: imageId,

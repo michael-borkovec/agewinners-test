@@ -33,6 +33,7 @@
 import { supabase } from "@/lib/supabaseClient";
 import { getStoriesForPosts } from "@/lib/api/postStories";
 import { normalizeAwDirectionKeys } from "@/lib/awDirections";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 /** Legacy predefined tag values, formerly image categories. */
 export type PredefinedPhotoTag =
@@ -673,6 +674,18 @@ export async function getFeedPosts(params: {
   if (!currentUserId) throw new Error("getFeedPosts: missing currentUserId");
   const excludedImageIdSet = new Set(excludeImageIds.map(toInt).filter((id) => id > 0));
 
+  if (isCloudflareBackend) {
+    // D1 performs the access, visibility, hidden-state and already-guessed checks.
+    // Offset is intentionally not used: its selection is randomized and each batch is fresh.
+    const query = new URLSearchParams({ limit: String(Math.max(1, Math.min(50, limit))), hiddenMode });
+    normalizeImageTags(categories).forEach((tag) => query.append("tag", tag));
+    const response = await fetch(`/api/cloudflare/feed/cards?${query}`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; cards?: AnyRow[] } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Feed se nepodařilo načíst.");
+    const cards = Array.isArray(payload?.cards) ? payload.cards : [];
+    return cards.filter((card) => !excludedImageIdSet.has(toInt(card.images?.[0]?.id))).slice(0, limit);
+  }
+
   const gamifiedBatch = await loadGamifiedFeedImageBatch({
     categories,
     limit,
@@ -812,6 +825,14 @@ export async function getMyPosts(params: { currentUserId: string; limit?: number
   const { currentUserId, limit = 50, offset = 0 } = params;
   if (!currentUserId) throw new Error("getMyPosts: missing currentUserId");
 
+  if (isCloudflareBackend) {
+    const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    const response = await fetch(`/api/cloudflare/posts/mine?${query}`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; posts?: unknown[] } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Příspěvky se nepodařilo načíst.");
+    return Array.isArray(payload?.posts) ? payload.posts : [];
+  }
+
   return loadPostsWithImages({
     currentUserId,
     includeSensitiveImageFields: true,
@@ -876,6 +897,18 @@ export async function updateMyPostDetails(params: {
   if (!postId) throw new Error("updateMyPostDetails: invalid postId");
   if (!title) throw new Error("Doplň prosím název příspěvku.");
 
+  if (isCloudflareBackend) {
+    const response = await fetch(`/api/cloudflare/posts/${postId}`, {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, text }),
+    });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Příspěvek se nepodařilo upravit.");
+    return;
+  }
+
   const { error } = await supabase
     .from("posts")
     .update({
@@ -893,6 +926,13 @@ export async function updateMyPostDetails(params: {
 export async function deleteMyPost(postId: number) {
   const pid = toInt(postId);
   if (!pid) throw new Error("deleteMyPost: invalid postId");
+
+  if (isCloudflareBackend) {
+    const response = await fetch(`/api/cloudflare/posts/${pid}`, { method: "DELETE", credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Příspěvek se nepodařilo odstranit.");
+    return;
+  }
 
   const { data: auth, error: authErr } = await supabase.auth.getUser();
   if (authErr) throw authErr;
