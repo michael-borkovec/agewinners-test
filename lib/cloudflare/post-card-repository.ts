@@ -1,0 +1,136 @@
+/**
+ * File purpose
+ * - Hydrate server-authorized D1 feed candidates into privacy-safe post cards.
+ * - Keep author identity and content concealed until the viewer is privileged.
+ * - Related APIs, components, or modules
+ *   - lib/cloudflare/feed-repository.ts
+ *   - app/api/cloudflare/feed/cards/route.ts
+ *   - components/PostCard.tsx
+ */
+
+import type { CloudflareFeedCandidate } from "@/lib/cloudflare/feed-repository";
+
+export type CloudflareFeedCardImage = {
+  id: number;
+  url: string;
+  publicUrl: string;
+  publicUrlMedium: string | null;
+  publicUrlThumb: string | null;
+  comment: null;
+  tags: string[];
+  contentRevealed: boolean;
+  viewerGuessedAge: number | null;
+};
+
+export type CloudflareFeedCard = {
+  id: number;
+  feedCardId: string;
+  sourcePostId: number;
+  sourcePostImageIds: number[];
+  authorUserId: string;
+  author: string;
+  authorAvatarUrl: string | null;
+  identityRevealed: boolean;
+  contentRevealed: boolean;
+  title: string;
+  text: string;
+  createdAt: string;
+  isHiddenByViewer: boolean;
+  images: CloudflareFeedCardImage[];
+};
+
+type CardRow = {
+  post_id: number;
+  image_id: number;
+  author_user_id: string;
+  created_at: string;
+  image_url: string;
+  image_url_medium: string | null;
+  image_url_thumb: string | null;
+  photo_category: string;
+  tag_list: string | null;
+  hidden_by_viewer: number;
+  privileged: number;
+  display_name: string;
+  avatar_url: string | null;
+  title: string | null;
+  text: string;
+};
+
+function tags(row: CardRow): string[] {
+  const fromTable = String(row.tag_list ?? "")
+    .split("\u001f")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+  return [...new Set([...fromTable, row.photo_category].filter(Boolean))].slice(0, 12);
+}
+
+/** Hydrates only candidates created by the authorization-aware feed repository. */
+export async function hydrateCloudflareFeedCards(
+  database: D1Database,
+  trustedUserId: string,
+  candidates: CloudflareFeedCandidate[],
+): Promise<CloudflareFeedCard[]> {
+  if (candidates.length === 0) return [];
+
+  const tupleFilter = candidates.map(() => "(post.id = ? AND image.id = ?)").join(" OR ");
+  const pairBindings: unknown[] = [];
+  for (const candidate of candidates) pairBindings.push(candidate.postId, candidate.imageId);
+
+  const result = await database.prepare(
+    `WITH viewer AS (
+      SELECT CASE WHEN super_user = 1 OR role IN ('moderator', 'admin') THEN 1 ELSE 0 END AS privileged
+      FROM user_profiles WHERE user_id = ? AND account_status = 'active' LIMIT 1
+    )
+    SELECT
+      post.id AS post_id, image.id AS image_id, post.author_user_id, post.created_at,
+      image.public_url AS image_url, image.public_url_medium AS image_url_medium,
+      image.public_url_thumb AS image_url_thumb, image.photo_category,
+      GROUP_CONCAT(image_tag.tag, char(31)) AS tag_list,
+      CASE WHEN hidden_post.post_id IS NOT NULL OR hidden_image.image_id IS NOT NULL THEN 1 ELSE 0 END AS hidden_by_viewer,
+      viewer.privileged, author.display_name, author.avatar_url, post.title, post.text
+    FROM viewer
+    JOIN posts post
+    JOIN post_images membership ON membership.post_id = post.id
+    JOIN images image ON image.id = membership.image_id
+    JOIN user_profiles author ON author.user_id = post.author_user_id
+    LEFT JOIN image_tags image_tag ON image_tag.image_id = image.id
+    LEFT JOIN hidden_posts hidden_post ON hidden_post.user_id = ? AND hidden_post.post_id = post.id
+    LEFT JOIN hidden_images hidden_image ON hidden_image.user_id = ? AND hidden_image.image_id = image.id
+    WHERE ${tupleFilter}
+    GROUP BY post.id, image.id`,
+  ).bind(trustedUserId, trustedUserId, trustedUserId, ...pairBindings).all<CardRow>();
+
+  const byPair = new Map(result.results.map((row) => [`${row.post_id}:${row.image_id}`, row]));
+  return candidates.flatMap((candidate) => {
+    const row = byPair.get(`${candidate.postId}:${candidate.imageId}`);
+    if (!row) return [];
+    const privileged = row.privileged === 1;
+    return [{
+      id: row.post_id,
+      feedCardId: `feed:${row.post_id}:${row.image_id}`,
+      sourcePostId: row.post_id,
+      sourcePostImageIds: [row.image_id],
+      authorUserId: row.author_user_id,
+      author: privileged ? row.display_name : "Anonymní uživatel",
+      authorAvatarUrl: privileged ? row.avatar_url : null,
+      identityRevealed: privileged,
+      contentRevealed: privileged,
+      title: privileged ? row.title ?? "" : "",
+      text: privileged ? row.text : "",
+      createdAt: row.created_at,
+      isHiddenByViewer: row.hidden_by_viewer === 1,
+      images: [{
+        id: row.image_id,
+        url: row.image_url_thumb ?? row.image_url_medium ?? row.image_url,
+        publicUrl: row.image_url,
+        publicUrlMedium: row.image_url_medium,
+        publicUrlThumb: row.image_url_thumb,
+        comment: null,
+        tags: tags(row),
+        contentRevealed: privileged,
+        viewerGuessedAge: null,
+      }],
+    }];
+  });
+}
