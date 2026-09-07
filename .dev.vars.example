@@ -1,0 +1,7 @@
+# Local Cloudflare Worker authentication variables.
+# Generate a real ignored file with: npm run cf:auth-env
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:3001
+CLOUDFLARE_AUTH_ENABLED=true
+BETTER_AUTH_REQUIRE_EMAIL_VERIFICATION=false
+CLOUDFLARE_AUTH_ALLOW_SIGN_UP=false

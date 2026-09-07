@@ -938,7 +938,7 @@ Important notes:
 vyžaduje aplikovat novou Supabase migraci
 
 nová plánovací tabulka má owner-only RLS
-Iterace 40 â€” Pořadové číslo registrace uživatele
+Iterace 40 — Pořadové číslo registrace uživatele
 
 Feature / change: přesné a trvalé pořadí registrace uživatelů od 1 výš
 
@@ -995,3 +995,589 @@ Important notes:
 aktivní album kontext používá `post_albums`, ne legacy `posts.album_id`
 
 dokud není migrace aplikovaná v Supabase, frontend umí spadnout na původní loader
+
+Iterace 42 — Sjednocení AW výpočtů s oficiální specifikací
+
+Feature / change: přesnost tipů, snapshot váhy, AW agregace a přesnostní část Power skóre používají pravidla ze `zakladni logika-5-prehledne.odt`
+
+Files affected:
+
+supabase/migrations/20260622000200_align_aw_calculations_with_spec.sql
+lib/api/stats.ts
+docs/DATABASE.md
+docs/ITERATION_HISTORY.md
+
+Short description:
+
+přidána kanonická DB funkce `aw_guess_accuracy`
+
+nový tip ukládá Bayesovskou váhu vypočtenou před započtením tipu
+
+`weight_at_guess` je po uložení neměnný
+
+agregáty tipaře a fotografie se opravují ze zdrojových tipů
+
+profilové AW metriky váží každou fotku součtem vah jejích tipů a používají pětileté okno podle `taken_at`
+
+Power skóre v aplikaci používá nové RPC `get_my_power_score_v2`
+
+hlavní profilové metriky používají nové RPC `get_my_aw_metrics_v2`
+
+feedová přesnost byla sjednocena s normalizovanou AW přesností
+
+Important notes:
+
+historické hodnoty `age_guesses.weight_at_guess` se záměrně nepřepisují
+
+migrace opraví pouze odvozené, znovu vypočitatelné agregáty
+
+vyžaduje aplikovat novou Supabase migraci
+
+Iterace 43 — Obnovení historie přihlášení
+
+Feature / change: skutečné login události jsou znovu evidované a zobrazené v denní aktivitě
+
+Files affected:
+
+supabase/migrations/20260622000100_login_history.sql
+lib/api/loginHistory.ts
+components/AuthShell.tsx
+lib/api/stats.ts
+app/stats/page.tsx
+docs/DATABASE.md
+docs/FILE_STRUCTURE.md
+docs/ITERATION_HISTORY.md
+
+Short description:
+
+přidána tabulka `user_login_events` s owner-only RLS
+
+jedna Supabase auth session vytvoří nejvýše jednu login událost
+
+reload, více záložek ani refresh tokenu nevytváří duplicitní přihlášení
+
+50denní aktivita znovu obsahuje sloupec Přihlášení
+
+historické dny s prokazatelnou akcí se backfillují jako `historical_activity`
+
+Important notes:
+
+dny, kdy se uživatel pouze přihlásil a neprovedl žádnou akci, nelze zpětně rekonstruovat
+
+budoucí přihlášení se zapisují přesným časem jako `auth_session`
+
+Iterace 44 — Samostatná statistika historie přihlášení
+
+Feature / change: nové menu a tabulka historie přihlášení pod Návštěvností
+
+Files affected:
+
+supabase/migrations/20260624000100_login_history_stats.sql
+lib/api/loginHistory.ts
+components/LeftSidebar.tsx
+app/stats/page.tsx
+app/help/page.tsx
+lib/helpCatalog.ts
+docs/DATABASE.md
+docs/FILE_STRUCTURE.md
+docs/ITERATION_HISTORY.md
+
+Short description:
+
+přidána samostatná sekce `login-history` pod položku Návštěvnost
+
+pohled Posledních 50 dní zobrazuje datum, přesné časy přihlášení a denní aktivitu
+
+pohled Poslední rok agreguje přihlášení, tipy, posty a komentáře po týdnech
+
+pohled Celý život agreguje stejná data po letech
+
+všechny časové hranice a časy používají `Europe/Prague`
+
+Important notes:
+
+v denním pohledu je jeden řádek za den a případná vícenásobná přihlášení jsou uvedena jako seznam časů
+
+týdenní a roční pohled místo přesných časů uvádějí počet přihlášení
+
+Iterace 45 — Sloučení historie přihlášení do Aktivity
+
+Feature / change: samostatná Historie přihlášení nahrazena novou rozšířenou sekcí Aktivita
+
+Files affected:
+
+supabase/migrations/20260624000200_activity_login_stats.sql
+lib/api/loginHistory.ts
+components/LeftSidebar.tsx
+app/stats/page.tsx
+app/help/page.tsx
+lib/helpCatalog.ts
+docs/DATABASE.md
+docs/FILE_STRUCTURE.md
+docs/ITERATION_HISTORY.md
+
+Short description:
+
+odstraněna samostatná menu položka Historie přihlášení
+
+URL `/stats?section=activity` nyní zobrazuje přihlášení a aktivitu v režimech 50 dní, poslední rok a celý život
+
+do nové tabulky vráceny původní sloupce Fotky, Posty, Komentáře, Tipy a dané/získané lajky
+
+denní pohled ukazuje přesné časy přihlášení, týdenní a roční pohled počet přihlášení
+
+Important notes:
+
+sloupce lajků komentářů zůstávají zachované a na prostředí bez tabulky `comment_likes` vracejí nulu
+
+původní samostatná 50denní tabulka Aktivity už se nepoužívá
+
+Iterace 46 — Zrychlení admin upozornění
+
+Feature / change: omezení duplicitních a souběžných požadavků na admin/moderátor upozornění
+
+Files affected:
+
+components/AuthShell.tsx
+lib/api/adminAlerts.ts
+app/api/admin/alerts/route.ts
+docs/FILE_STRUCTURE.md
+docs/ITERATION_HISTORY.md
+
+Short description:
+
+odstraněno druhé identické počáteční načtení upozornění v AuthShell
+
+polling globálního badge změněn z 15 na 60 sekund
+
+událost `aw-notifications-changed` nyní zachovává aktivní session
+
+souběžná klientská volání `/api/admin/alerts` sdílejí jeden probíhající požadavek
+
+účast administrátora v konverzacích se na serveru načítá pouze jednou a jednotlivé skupiny upozornění se zpracují souběžně
+
+Important notes:
+
+význam badge, role, oprávnění a RLS zůstávají beze změny
+
+produkční build Next.js 16.1.6 prošel včetně TypeScript kontroly a generování 55 stránek
+
+Supabase CLI je stále nutné přihlásit účtem s oprávněním k projektu `khcagyptelikhvfcvfdt` a teprve poté auditovat a aplikovat chybějící AW migraci
+
+Iterace 47 — Stabilizace refreshů, výkonu a AW výpočtů
+
+Feature / change: odstranění zbytečných auth refetch řetězců, sjednocení AW škály se specifikací a zrychlení lokálního vývoje
+
+Files affected:
+
+components/AuthShell.tsx
+app/profile/albums/[albumId]/page.tsx
+app/profile/posts/[postId]/page.tsx
+app/profile/photos/page.tsx
+app/profile/photos/[imageId]/page.tsx
+app/profile/photos/albums/[albumId]/page.tsx
+app/profile/photos/posts/[postId]/page.tsx
+lib/api/stats.ts
+lib/aw/score.ts
+app/users/[userId]/page.tsx
+app/profile/as-seen/page.tsx
+app/stats/page.tsx
+components/stats/StatsHistoryModal.tsx
+components/stats/RealVsGuessedScatter.tsx
+components/PostCard.tsx
+components/HelpIconButton.tsx
+components/ImageGalleryModal.tsx
+components/stats/GuessTimelineChart.tsx
+hooks/useGalleryNavigation.ts
+app/my-albums/page.tsx
+app/my-tips/page.tsx
+app/admin/page.tsx
+lib/utils/exif.ts
+app/challenges/[challengeId]/page.tsx
+supabase/migrations/20260622000200_align_aw_calculations_with_spec.sql
+supabase/migrations/20260731000100_fix_aw_score_scale_and_profile_metrics.sql
+package.json
+next.config.ts
+eslint.config.mjs
+docs/DATABASE.md
+docs/FILE_STRUCTURE.md
+PROJECT_CONTEXT.md
+docs/ITERATION_HISTORY.md
+
+Short description:
+
+centrální auth listener už se při každé změně cesty znovu nevytváří
+
+focus a visibility revalidace session jsou deduplikované a změna refresh tokenu nespouští opakované načtení všech badge
+
+profilové detailní stránky používají společný AuthContext místo vlastních listenerů
+
+událost změny zpráv už omylem nenuluje badge nepřečtených zpráv
+
+chybějící AW RPC se po prvním 404 znovu bezdůvodně nevolá a klient použije bezpečný fallback
+
+AW skóre je podle specifikace podepsaná hodnota bez chybného posunu o 100 bodů
+
+staré lokální výpočty AW skóre v kartě postu a detailu bodu grafu nyní používají stejný maximální povolený věkový rozdíl jako databáze
+
+profilové AW metriky používají vážené agregace a backendová pravidla viditelnosti
+
+výchozí `npm run dev` používá Turbopack; Webpack je zachován jako ruční fallback
+
+odstraněny další zbytečné mount/tab efekty a nepoužité pomocné proměnné odhalené celoplošným lint auditem
+
+navigace galerie už při změně úvodního obrázku neprovádí synchronní reset stavu v efektu a nevytváří dodatečný render
+
+Behavior unchanged:
+
+autentizační oprávnění, RLS, význam notifikačních badge, feedová pravidla a struktura obsahu zůstávají beze změny
+
+historické `age_guesses.weight_at_guess` se nepřepisují
+
+Risks / edge cases:
+
+databázová migrace převádí uloženou historii a cíle výzev ze staré škály, proto má být před nasazením vytvořena databázová záloha
+
+migrace zatím není na vzdáleném projektu aplikována, protože lokální Supabase CLI nemá přístup k projektu `khcagyptelikhvfcvfdt`
+
+živá mobilní regrese po restartu narazila na připojení vestavěného prohlížeče; dřívější kontrola veřejných stránek na 320 a 360 px neukázala horizontální přetečení a interní stránky byly zkontrolovány staticky
+
+Validation:
+
+`npx tsc --noEmit` prošlo
+
+`npm run build` prošlo v Next.js 16.1.6 včetně TypeScript kontroly a generování 55 stránek
+
+cílený ESLint audit dotčených souborů: 0 chyb, 9 upozornění na existující `<img>`
+
+Iterace 48 — Nasazení AW oprav a sjednocení historie migrací
+
+Feature / change: bezpečné nasazení AW výpočtů do správného Supabase projektu a vytvoření konzistentní migrační historie
+
+Files affected:
+
+supabase/migrations/*.sql
+supabase/migrations/20260622000200_align_aw_calculations_with_spec.sql
+supabase/migrations/20260731000100_fix_aw_score_scale_and_profile_metrics.sql
+backups/before-aw-migration-20260802.dump
+backups/before-aw-migration-20260802-schema.sql
+PROJECT_CONTEXT.md
+docs/DATABASE.md
+docs/FILE_STRUCTURE.md
+docs/ITERATION_HISTORY.md
+
+Short description:
+
+vytvořena a pomocí `pg_restore --list` ověřena úplná záloha schématu `public` a jeho dat před migrací
+
+na projekt `khcagyptelikhvfcvfdt` přímo aplikována kanonická AW logika, neměnné váhy tipů, nové agregace a v2 RPC
+
+historie 284 AW snapshotů převedena ze staré škály kolem 100 na podepsanou škálu
+
+převedeny baseline a cíle dvou AW výzev; jejich aplikační ochranný trigger byl vypnut pouze uvnitř migrační transakce a následně obnoven
+
+ověřeny funkce `aw_guess_accuracy`, `get_my_power_score_v2`, `get_my_aw_metrics_v2` a `get_profile_aw_metrics_v2`
+
+ověřen rozsah historického skóre `-11.04166330203721` až `11.03033725698635395567` a aktivní stav všech pěti AW triggerů
+
+všech 46 migračních souborů přejmenováno na jedinečné 14místné verze a vzdálená historie označena podle současné databázové reality
+
+Behavior unchanged:
+
+uživatelská neměnnost aktivních výzev, RLS, autentizace a obsah historických tipů zůstávají zachované
+
+`age_guesses.weight_at_guess` nebylo zpětně přepisováno
+
+Important notes:
+
+projekt je na Free tarifu bez automatických záloh; ruční dump je nutné bezpečně uchovat
+
+původní první pokus o převod výzev skončil před `COMMIT` a PostgreSQL jej celý automaticky vrátil zpět; po cílené opravě migrace proběhl úspěšně
+
+po reconciliaci obsahuje `supabase migration list --db-url ...` u všech 46 položek shodné hodnoty `Local` a `Remote`
+
+Iterace 49 — UX sjednocení, mobilní navigace a oprava profilových metrik
+
+Feature / change: zapracování schválených nálezů z uživatelského testování AgeWinners
+
+Files affected:
+
+components/LeftSidebar.tsx
+components/AuthShell.tsx
+components/MyStatsSummary.tsx
+components/NewPostForm.tsx
+components/stats/AwAgeTrajectoryChart.tsx
+app/login/page.tsx
+app/register/page.tsx
+app/onboarding/page.tsx
+app/my-posts/page.tsx
+app/my-tips/page.tsx
+app/messages/page.tsx
+app/stats/page.tsx
+app/users/[userId]/page.tsx
+app/profile/privacy/page.tsx
+app/my-albums/page.tsx
+app/profile/personal/page.tsx
+components/PostCard.tsx
+lib/api/images.ts
+supabase/migrations/20260802000100_ensure_ai_test_profile_flag.sql
+
+Short description:
+
+mobilní profilové, síťové a statistické podmenu je nahrazeno kompaktním rozbalovacím tlačítkem; desktopové podmenu zůstává zachované
+
+nedokončená sekce Chytré doporučení je skryta z běžné navigace a přímá adresa ji označuje jako připravovanou
+
+souhrn profilu nyní preferuje kanonickou v2 hodnotu AW věku stejně jako náhled profilu pro ostatní
+
+období grafu bez dat zůstávají propojena čárkovanou čarou a přístupný popisek už neprezentuje chybějící hodnotu jako AW 0,0
+
+Moje posty načítají po 12 položkách a Moje tipy vykreslují po 10 skupinách; komentáře a reakce se nenačítají pro dosud nezobrazené skupiny
+
+souhlas se zpracováním fotek je před odesílacím tlačítkem, registrace vysvětluje zpracování údajů a onboarding je rozdělen do dvou srozumitelných kroků
+
+doplněny praktické CTA v prázdných stavech, silnější varování u nevratného odtajnění a opravy českých textů
+
+veřejný profil má dočasný kompatibilní fallback, pokud vzdálené DB ještě chybí `user_profiles.is_ai_test_user`; připravena je idempotentní opravná migrace
+
+Behavior unchanged:
+
+RLS, autentizace, pravidla viditelnosti, výpočetní funkce AW a význam uložených statistik zůstávají beze změny
+
+Risks / edge cases:
+
+opravná migrace nebyla z tohoto běhu nasazena, protože Supabase vrátilo pro přihlášený účet chybu oprávnění 403; musí být jednorázově spuštěna přes existující databázové připojení
+
+Validation:
+
+`npx tsc --noEmit` prošlo před závěrečnou kompatibilní úpravou veřejného profilu; následnou chybu typu fallbacku opravila explicitní bezpečná konverze
+
+`npm run build` prošlo v Next.js 16.1.6 včetně TypeScript kontroly a generování 55 stránek
+
+mobilní veřejná kontrola na 360 × 720 px potvrdila čitelný login bez oříznutí a jednosloupcovou registraci
+
+cílený ESLint audit stále hlásí existující dluh ve starších velkých souborech (`any`, synchronní stav v efektu a `<img>`), ne chybu způsobenou touto iterací
+
+---
+
+Iterace 50 — izolovaná Cloudflare autentizace a přesné D1 schéma
+
+Feature / change: příprava Better Auth nad D1 bez přepnutí stávajícího Supabase přihlášení
+
+Files affected:
+
+`lib/cloudflare/auth.ts`
+
+`app/api/cloudflare-auth/[...all]/route.ts`
+
+`cloudflare/auth.config.mjs`
+
+`cloudflare/d1/auth-schema.generated.sql`
+
+`cloudflare/d1/migrations/0001_aw_schema.generated.sql`
+
+`scripts/cloudflare/build-d1-schema.mjs`
+
+`scripts/cloudflare/export-ai-d1-data.mjs`
+
+`scripts/cloudflare/create-local-auth-env.mjs`
+
+`package.json`
+
+Short description:
+
+Better Auth a jeho generátor jsou připnuté na verzi 1.7.2; přesné vygenerované auth schéma je vložené do hlavního návrhu D1
+
+autentizační tabulky používají explicitní názvy, unikátní identitu `(issuer, account_id)`, potřebné indexy a databázový rate limit
+
+experimentální endpoint je oddělený pod `/api/cloudflare-auth` a bez výslovného lokálního přepínače zůstává uzavřený
+
+lokální tajný klíč je vytvořen v ignorovaném `.dev.vars`, není vypsán do konzole ani uložen do Gitu
+
+Behavior unchanged:
+
+localhost na portu 3000, Supabase Auth, přihlašovací UI, RLS, vzdálená D1 a produkční data zůstávají beze změny
+
+Risks / edge cases:
+
+online prostředí musí dostat vlastní URL, tajný klíč a zapnuté ověřování e-mailu; lokální a online D1/R2 se nesmějí sdílet
+
+vzdálená D1 se nesmí naplnit, dokud nebudou přepsané a otestované serverové náhrady PostgreSQL RLS a funkcí
+
+Validation:
+
+připnutý generátor vytvořil schéma úspěšně a čerstvý místní D1 emulátor přijal 118 příkazů schématu a 62 dávek AI dat
+
+kontrola exportu prošla pro 14 AI účtů a 7 487 řádků bez cizí identity
+
+anonymní relace, syntetická registrace a následné načtení cookie relace prošly nad dočasnou D1
+
+cílený ESLint audit a `npm run build:vinext` prošly; běžný Next build dokončil kompilaci, ale jeho celková typová fáze se na tomto počítači neukončila
+
+---
+
+Iterace 51 — první serverově autorizovaný D1 profil
+
+Feature / change: ověření identity a stavu účtu před přístupem k aplikačním datům v D1
+
+Files affected:
+
+`lib/cloudflare/runtime-auth.ts`
+
+`lib/cloudflare/profile-repository.ts`
+
+`lib/cloudflare/auth.ts`
+
+`app/api/cloudflare-auth/[...all]/route.ts`
+
+`app/api/cloudflare/profile/me/route.ts`
+
+`.dev.vars.example`
+
+`scripts/cloudflare/create-local-auth-env.mjs`
+
+Short description:
+
+identita uživatele se odvozuje pouze ze serverově ověřené cookie relace a dotazy do D1 používají parametrizované ID
+
+veřejná registrace je v experimentu výchozím stavem zakázaná a nová relace vznikne jen účtu s aktivním profilem
+
+první chráněný endpoint vrací přihlášenému uživateli pouze jeho vlastní základní profil
+
+Behavior unchanged:
+
+stávající Supabase přihlášení, localhost na portu 3000, uživatelské rozhraní, vzdálená D1 a produkční data zůstávají beze změny
+
+Risks / edge cases:
+
+všechny další D1 endpointy musejí stejnou serverovou kontrolu používat; samotná kontrola ve frontendové části by nebyla dostatečná
+
+při administrativním pozastavení bude později vhodné také okamžitě smazat existující relace, přestože chráněné aplikační endpointy je už nyní odmítnou
+
+lokální požadavek bez `CF-Connecting-IP` používá společný rate-limit klíč; nasazený Worker tuto důvěryhodnou Cloudflare hlavičku dostává automaticky
+
+Validation:
+
+aktivní přihlášení a vlastní profil vrátily `200`; veřejná registrace vrátila `400` a nevložila žádný řádek
+
+pozastavený účet nedostal novou relaci (`401`) a jeho dřívější relace byla na chráněném profilu odmítnuta (`403`)
+
+syntetický testovací účet byl po kontrole vrácen do aktivního stavu
+
+cílený ESLint audit a úplné `npm run build:vinext` prošly
+
+---
+
+Iterace 52 — bezpečný D1 zápis tipů a čistý přepočet agregátů
+
+Feature / change: první chráněný aplikační zápis v D1 podle oficiální AW specifikace
+
+Files affected:
+
+`lib/cloudflare/guess-repository.ts`
+
+`app/api/cloudflare/guesses/route.ts`
+
+`cloudflare/d1/migrations/0002_aw_guess_invariants.sql`
+
+`scripts/cloudflare/export-ai-d1-data.mjs`
+
+`scripts/cloudflare/verify-ai-d1-export.mjs`
+
+`cloudflare/d1/verify.sql`
+
+`PROJECT_CONTEXT.md`
+
+`docs/DATABASE.md`
+
+`docs/FILE_STRUCTURE.md`
+
+`docs/CLOUDFLARE_MIGRATION.md`
+
+Short description:
+
+tipař se odvozuje jen ze serverově ověřené relace a všechny hodnoty dotazu jsou parametrizované
+
+věk se omezuje na 16–116 a Bayesovská váha tipu se počítá ze stavu profilu před vložením
+
+historická váha, věk, fotografie, tipař a čas tipu jsou v D1 neměnné; běžný uživatel nemůže tipovat stejnou fotografii podruhé
+
+zápis kontroluje aktivní účty, vlastnictví fotografie, blokace, moderaci a současnou viditelnost fotografie, postu i všech alb
+
+profilové a fotografické agregáty se aktualizují databázovými triggery ve stejné operaci
+
+export již nekopíruje odvozené agregáty před zdrojovými tipy; nuluje je a nechá je při importu deterministicky znovu sestavit
+
+Behavior unchanged:
+
+stávající Supabase backend, přihlášení, localhost na portu 3000, UI, vzdálená D1 a R2 objekty zůstávají beze změny
+
+Risks / edge cases:
+
+Cloudflare feed, čtení výsledků, profilové metriky a další PostgreSQL/RLS funkce ještě nejsou přepsané, proto zatím nelze provést cutover
+
+současný PostgreSQL feed helper u album/post viditelnosti neodpovídá pravidlu nejpřísnější vrstvy; D1 implementuje zadání a tato odchylka se musí zahrnout do pozdějšího paritního testu
+
+Validation:
+
+cílený ESLint a oba Node syntax checky prošly
+
+nový AI-only export obsahuje 14 AI účtů a 7 487 řádků bez cizí identity nebo předpočítaného tipového agregátu
+
+zcela nová místní D1 přijala obě migrace a 62 importních dávek s 1 771 tipy
+
+počty po importu: 14 profilů, 188 postů, 883 fotografií a 1 771 tipů
+
+profilové i fotografické agregáty vykázaly nula neshod proti nezávislému přepočtu ze zdrojových tipů
+
+runtime testy ověřily omezení věku, váhu 0,6 u prvního tipu, zákaz duplicity, neměnnost váhy a blokaci přes soukromé album
+
+úplné `npm run build:vinext` prošlo před závěrečnou opravou exportu; změna exportu nezasahuje do webového bundle
+
+---
+
+Iterace 53 — serverový D1 feed
+
+Feature / change: serverově autorizovaný návrh dávkování fotografií bez přepnutí klienta
+
+Files affected:
+
+`lib/cloudflare/feed-repository.ts`
+
+`app/api/cloudflare/feed/route.ts`
+
+`PROJECT_CONTEXT.md`
+
+`docs/FILE_STRUCTURE.md`
+
+`docs/CLOUDFLARE_MIGRATION.md`
+
+Short description:
+
+endpoint přijímá pouze omezený počet bezpečně normalizovaných filtrů a identitu získává ze serverové relace
+
+repository vylučuje vlastní a již tipované fotografie, blokace, neaktivní účty a moderátorsky skrytý obsah
+
+viditelnost fotografie, postu a všech alb se vyhodnocuje jako průnik podle oficiální specifikace
+
+návrh zachovává skóre příspěvku, zvýhodnění málo tipovaných a nových fotografií, náhodnou část a nejvýše dvě fotografie jednoho autora
+
+Behavior unchanged:
+
+endpoint není napojený na stávající feed; localhost na portu 3000 a Supabase zůstávají jedinou aktivní uživatelskou cestou
+
+Risks / edge cases:
+
+náhodná část feedu záměrně neumožňuje porovnat přesná ID řádek po řádku s PostgreSQL; před cutoverem je ještě potřeba společný end-to-end test všech klientských stavů
+
+Validation:
+
+cílený ESLint prošel
+
+úplné `npm run build:vinext` prošlo a zahrnulo trasu `/api/cloudflare/feed`
+
+živý Worker test vrátil anonymnímu požadavku `401` a přihlášenému účtu 10 unikátních kandidátů v poměru 7 doporučených a 3 náhodné, nejvýše dva od autora
+
+uložený tip byl okamžitě vyřazen z další dávky a režimy `exclude`/`only` správně rozdělily dočasně skrytou fotografii
+
+dočasný tip i skrytí byly odstraněny, profilové agregáty syntetického účtu se vrátily na nulu a testovací Worker byl vypnut

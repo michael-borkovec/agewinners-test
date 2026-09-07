@@ -68,7 +68,7 @@ app/
 
 &#x20;     - privileged viewer bypass (super\_user / moderator / admin)
 
-&#x20;     - používá loadMyTipPosts()
+&#x20;     - používá postové serverové stránkování přes loadMyTipPostPage()
 
 &#x20;     - filtrace:
 
@@ -261,6 +261,10 @@ components/
 &#x20;   - načtení profilu pro session
 
 &#x20;   - předávání dat do sidebaru
+
+&#x20;   - zapisuje jednu login událost pro každou novou Supabase auth session přes recordCurrentLoginSession()
+
+&#x20;   - načítá admin/moderátor upozornění bez duplicitního startu a s intervalem 60 sekund
 
 &#x20;   - layout s levým sidebar menu
 
@@ -470,6 +474,8 @@ lib/
 
 &#x20; api/
 
+&#x20;   loginHistory.ts — bezpečný zápis aktuální přihlašovací session a načítání sloučené denní/týdenní/roční Aktivity
+
 &#x20;   comments.ts — API pro komentáře:
 
 &#x20;     - getImageComments
@@ -499,6 +505,10 @@ lib/
 &#x20;     - loadMyTipPhotos
 
 &#x20;     - loadMyTipPosts
+
+&#x20;     - loadMyTipPostPage / loadMyTipPostForImage
+
+&#x20;     - načítání dokončených tipovaných postů po serverových dávkách
 
 &#x20;     - seskupení podle postů
 
@@ -955,6 +965,8 @@ database (Supabase)
 
 &#x20;   aw\_user\_activity\_50\_days — aktivita uživatele
 
+&#x20;   get\_my\_tipped\_post\_ids\_page — stránkovaná ID dokončených postů pro Moje tipy
+
 
 
 docs/
@@ -1057,12 +1069,57 @@ Důležité constraints
 
 Album model notes (current implementation)
 
-&#x20; - `post_albums` = jedinÃ½ source of truth pro zaÅ™azenÃ­ postu do alba
+&#x20; - `post_albums` = jediný source of truth pro zařazení postu do alba
 
-&#x20; - `posts.album_id` = legacy, nepouÅ¾Ã­vat v aktivnÃ­ logice
+&#x20; - `posts.album_id` = legacy, nepoužívat v aktivní logice
 
-&#x20; - `album_images` = nepouÅ¾Ã­vat v aktivnÃ­ logice
+&#x20; - `album_images` = nepoužívat v aktivní logice
 
-&#x20; - album mÅ¯Å¾e bÃ½t prÃ¡zdnÃ©
+&#x20; - album může být prázdné
 
-&#x20; - post bez fotek nenÃ­ validnÃ­ a mÃ¡ se odstranit
+&#x20; - post bez fotek není validní a má se odstranit
+
+AW and authentication audit additions (iteration 47)
+
+&#x20; - `components/AuthShell.tsx` = single central auth subscription, deduplicated focus/visibility revalidation, stable unread polling by user id
+
+&#x20; - profile photo/post/album detail routes consume `useAuth()` and do not create their own duplicate auth listeners
+
+&#x20; - `lib/api/stats.ts` = AW RPC capability fallback, missing-RPC 404 suppression, and in-flight request deduplication
+
+&#x20; - `lib/aw/score.ts` = canonical client-side AW normalization and signed formatting helpers
+
+&#x20; - `supabase/migrations/20260731000100_fix_aw_score_scale_and_profile_metrics.sql` = signed AW scale conversion and privacy-aware weighted profile metrics
+
+Development scripts
+
+&#x20; - `npm run dev` = Next.js default Turbopack development server
+
+&#x20; - `npm run dev:webpack` = compatibility fallback only
+
+Cloudflare migration (in progress)
+
+ - `vite.config.ts` = vinext/Vite configuration for the Worker-compatible build
+ - `wrangler.jsonc` = isolated `agewinners-local` Worker bindings for D1 and R2
+ - `cloudflare/wrangler.online.example.jsonc` = deliberately incomplete public-environment template requiring separate online D1/R2 IDs
+ - `worker-configuration.d.ts` = generated Cloudflare binding types
+ - `lib/cloudflare/auth.ts` = one pinned Better Auth configuration and explicit D1 table/column mapping
+ - `lib/cloudflare/runtime-auth.ts` = fail-closed Worker binding validation and request-scoped authenticated session lookup
+ - `lib/cloudflare/profile-repository.ts` = parameterized D1 access for a trusted server-derived user identity and active-account checks
+ - `lib/cloudflare/guess-repository.ts` = server-authorized D1 guess write, official Bayesian weight snapshot and current visibility checks
+ - `lib/cloudflare/feed-repository.ts` = bounded D1 feed candidate query with privacy, hidden-content, scoring and author-diversity rules
+ - `app/api/cloudflare-auth/[...all]/route.ts` = disabled-by-default experimental D1 authentication endpoint; the Supabase login does not call it
+ - `app/api/cloudflare/profile/me/route.ts` = first protected D1 application endpoint; returns only the signed-in active user's own core profile
+ - `app/api/cloudflare/guesses/route.ts` = protected D1 tip submission endpoint; never accepts a browser-supplied user identity
+ - `app/api/cloudflare/feed/route.ts` = protected experimental D1 feed endpoint; currently not connected to the existing UI
+ - `cloudflare/auth.config.mjs` = schema-only configuration used by the matching Better Auth CLI
+ - `cloudflare/d1/auth-schema.generated.sql` = exact generated authentication schema included in the larger D1 draft
+ - `cloudflare/d1/migrations/0001_aw_schema.generated.sql` = review-only D1 schema draft; not yet deployed remotely
+ - `cloudflare/d1/migrations/0002_aw_guess_invariants.sql` = immutable guess snapshots plus transactional profile/image aggregate maintenance
+ - `cloudflare/d1/schema-conversion-report.json` = PostgreSQL features that require a manual server-side rewrite
+ - `cloudflare/d1/verify.sql` = read-only local D1 row-count and aggregate-consistency checks
+ - `scripts/cloudflare/build-d1-schema.mjs` = repeatable PostgreSQL-to-D1 structural conversion
+ - `scripts/cloudflare/export-ai-d1-data.mjs` = private AI-only export with relationship filtering, anonymization and reset of reproducible AW aggregates
+ - `scripts/cloudflare/verify-ai-d1-export.mjs` = identity-isolation and precomputed-aggregate check for the private export
+ - `scripts/cloudflare/create-local-auth-env.mjs` = creates an ignored local secret and explicit experimental auth switches without printing the secret
+ - `cloudflare/d1/data/` = private generated snapshots/imports; always excluded from Git

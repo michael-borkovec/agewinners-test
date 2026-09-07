@@ -1,0 +1,23 @@
+{
+  // Local/experimental environment only. Copy to wrangler.local.jsonc after
+  // Cloudflare resources are created; do not commit account secrets.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "agewinners-local",
+  "compatibility_date": "2026-09-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "agewinners-local",
+      "database_id": "6247fc38-4e3f-4176-a4a3-9ada93862937",
+      "migrations_dir": "d1/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PHOTOS",
+      "bucket_name": "aw-local"
+    }
+  ]
+}

@@ -46,11 +46,51 @@ Core concepts:
 
 
 
+\### AI test profiles
+
+`public.user_profiles.is_ai_test_user` is a non-null boolean flag (default `false`) for internal AI/test accounts.
+
+It enables the read-only test-profile preview from Network search. Existing AI personas are backfilled by
+`20260712000100_add_ai_test_profile_flag.sql`; future AI personas must set it to `true` when created.
+
+
+
 ---
 
 
 
 \# Tables
+
+\## user_login_events
+
+Stores authenticated login history with one row per Supabase auth session.
+
+Important fields:
+
+| column | type | description |
+|------|------|-------------|
+| user_id | uuid | authenticated user |
+| session_id | text | stable Supabase JWT session identifier; unique per user |
+| source | text | `auth_session` or reconstructed `historical_activity` |
+| logged_in_at | timestamptz | login/session start timestamp |
+
+Rules:
+
+- `record_my_login_event()` takes identity and `session_id` only from the authenticated JWT
+- reloads, token refreshes and multiple tabs cannot duplicate the same login session
+- users can read only their own rows through RLS
+- historical action days are backfilled as the minimum provable login history
+- historical login-only days without an action cannot be reconstructed
+- `aw_user_activity_50_days()` exposes a daily `login` flag from this table
+- `get_my_login_history_stats(view)` returns owner-only login/activity aggregates:
+  - `50d` = daily rows with exact `HH:mm` login times
+  - `1y` = ISO-week rows with login counts
+  - `life` = yearly rows with login counts
+- all login-history buckets use the `Europe/Prague` timezone
+- every row also contains photos, tips, posts, non-deleted comments, given image likes and received image likes in the same bucket
+- comment-like columns remain present and return `0` on environments where `comment_likes` is not installed
+
+---
 
 \## notifications
 
@@ -116,6 +156,48 @@ Visibility:
 
 ---
 
+\## comments
+
+Stores threaded comments attached to posts, images, or post stories.
+
+Primary key:
+
+- `id` (bigint)
+
+Important fields:
+
+| column | type | description |
+|------|------|-------------|
+| author_user_id | uuid | user who wrote the comment |
+| post_id | bigint | related post; present for post, image, and story comments |
+| image_id | bigint | related image for image comments |
+| story_id | bigint | related post story for story comments |
+| parent_comment_id | bigint | optional parent comment for replies |
+| target_type | text | `post`, `image`, or `story` |
+| body | text | comment body |
+| is_deleted | boolean | soft-delete flag |
+| is_hidden_by_moderation | boolean | moderation hide flag |
+| hidden_by_suspension | boolean | suspension hide flag |
+| author_snapshot_display_name | text | display name snapshot |
+| author_snapshot_avatar_url | text | avatar snapshot |
+| created_at | timestamptz | creation time |
+| updated_at | timestamptz | last update time |
+
+Security:
+
+- RLS enabled by migration `20260630000100_comments_rls.sql`
+- authenticated users can select only non-deleted, non-hidden comments for content they can view
+- comment visibility follows the target content:
+  - post comment -> post visibility, with album visibility override when the post is in an album
+  - image comment -> image visibility plus effective post/album visibility
+  - story comment -> parent story visibility plus effective post/album visibility
+- privileged viewers (`super_user`, `moderator`, `admin`) bypass visibility checks
+- authenticated users can insert comments only as themselves and only for visible targets
+- replies must reference a visible, non-deleted parent comment on the same target
+- direct client updates/deletes are intentionally not allowed by RLS; comment deletion uses a server API route with service role after explicit permission checks
+
+---
+
 \## aw\_user\_stats\_history
 
 Stores daily snapshots of selected profile statistics for historical charts.
@@ -146,6 +228,19 @@ Security:
 
 - RLS enabled
 - user can read/write only own rows
+
+AW calculation rules (aligned by migration `20260622000200_align_aw_calculations_with_spec.sql`):
+
+- `aw_max_err_for_age(real_age) = max(real_age - 16, 116 - real_age)`
+- `aw_guess_accuracy(guess, real) = clamp(100 * (1 - abs(guess - real) / maxErr), 0, 100)`
+- a new guess stores a Bayesian weight snapshot calculated before that guess:
+  `(5 * 60 + aw_accuracy_sum) / (5 + aw_guesses_count) / 100`
+- `age_guesses.weight_at_guess` is immutable after insert
+- image AW age uses the weighted mean of normalized signed deviations with `weight_at_guess`
+- profile AW age and AW score weight each eligible image by the sum of its stored guess weights
+- current profile AW aggregation includes only `include_in_global_aw = true` images taken in the last 5 years
+- mutable profile/image aggregates are recomputed from source rows; historical stored guess weights are never rewritten
+- `get_my_aw_metrics_v2`, `get_my_power_score_v2` and the gamified feed use the canonical normalized accuracy
 
 ---
 
@@ -540,7 +635,7 @@ Primary key:
 
 
 
-\- `user\_id` (uuid) â€” references `auth.users.id`
+\- `user\_id` (uuid) — references `auth.users.id`
 
 
 
@@ -698,3 +793,80 @@ Purpose:
 \- computes `feed_score` from contribution, Power score, under-tipped, recency, and diversity signals
 
 \- returns up to 10 images as 7 preferred + 3 random candidates, with max 2 photos from the same author
+
+---
+
+\## AW score scale and profile metrics (2026-07-31)
+
+Canonical AW score follows `zakladni logika-5-prehledne.odt`:
+
+\- `max_error = max(real_age - 16, 116 - real_age)`
+
+\- `aw_score_norm = (guessed_age - real_age) / max_error`
+
+\- `aw_score_norm_pct = aw_score_norm * 100`
+
+\- the displayed and stored percentage is signed, normally from `-100` to `+100`; no `+100` display baseline is used
+
+\- aggregates must use the immutable `age_guesses.weight_at_guess`
+
+Migration `20260731000100_fix_aw_score_scale_and_profile_metrics.sql`:
+
+\- converts already stored history and challenge targets from the former base-100 display scale to the signed scale
+
+\- recreates current-user AW metric RPCs on the signed scale
+
+\- adds `get_profile_aw_metrics_v2(p_user_id)` with weighted photo aggregation
+
+\- enforces profile-age visibility, photo visibility, contacts, privileged-viewer rules, and moderation-hidden flags in the backend
+
+Deployment status:
+
+\- migrations `20260622000200_align_aw_calculations_with_spec.sql` and `20260731000100_fix_aw_score_scale_and_profile_metrics.sql` were applied to project `khcagyptelikhvfcvfdt` on 2026-08-02
+
+\- deployment was verified by existence of all four v2/canonical RPCs, signed history range, converted challenge targets, and enabled protection triggers
+
+\- all 46 local migration versions were normalized to unique 14-digit timestamps and reconciled with `supabase_migrations.schema_migrations`; `Local` and `Remote` are aligned
+\- all 47 deployed migration versions were normalized to unique 14-digit timestamps and reconciled with `supabase_migrations.schema_migrations`; `Local` and `Remote` were aligned before the next local pagination migration
+
+\- pre-migration backup: `backups/before-aw-migration-20260802.dump` with readable schema export `backups/before-aw-migration-20260802-schema.sql`
+
+---
+
+\## RPC: get\_my\_tipped\_post\_ids\_page
+
+Returns a post-level page for the authenticated user's `Moje tipy` history.
+
+Purpose:
+
+\- avoids downloading a fixed block of up to 200 guesses on every page load
+
+\- includes only posts whose currently active photos were all guessed by `auth.uid()`
+
+\- orders completed posts by the user's latest guess in the post
+
+\- returns only post IDs and timestamps; content visibility remains enforced by RLS and `loadMyTipPosts`
+
+---
+
+## Cloudflare D1 migration draft (not active)
+
+The running application still uses the Supabase/PostgreSQL structure above. The remote D1 database is intentionally empty and is not yet a source of truth for application behavior.
+
+The review-only D1 draft is generated at `cloudflare/d1/migrations/0001_aw_schema.generated.sql`. Its authentication portion must come directly from `cloudflare/d1/auth-schema.generated.sql`, generated by the pinned Better Auth 1.7.2 configuration in `cloudflare/auth.config.mjs`.
+
+Dedicated D1 authentication tables:
+
+- `auth_users`: Better Auth identity plus `legacy_supabase_id` and `must_reset_password` migration fields.
+- `auth_sessions`: secure session token, expiry, client metadata and user relation.
+- `auth_accounts`: credential/provider data with a unique `(issuer, account_id)` identity.
+- `auth_verifications`: hashed verification identifiers and expiring values.
+- `auth_rate_limits`: database-backed distributed authentication rate limits.
+
+Cloudflare authorization currently requires a server-validated Better Auth session and a matching `user_profiles.account_status = 'active'` row. Public account creation is disabled by default. The first protected application query, `/api/cloudflare/profile/me`, binds the session user ID as a SQL parameter and never accepts an identity supplied by the browser.
+
+D1 guess writes are implemented by `/api/cloudflare/guesses` and `lib/cloudflare/guess-repository.ts`. The server derives the guesser from the verified session, clamps the submitted age to 16–116, calculates the Bayesian `weight_at_guess` from the profile state before insertion, rejects non-privileged duplicate guesses and checks blocks, account/moderation state and current image, post and album visibility. Unlike the current PostgreSQL feed helper mismatch, the D1 rule follows the official specification: every applicable visibility layer must permit access, so the most restrictive image/post/album setting wins.
+
+Migration `0002_aw_guess_invariants.sql` protects stored identity, age, timestamp and weight snapshots from later changes and updates `user_profiles` and `images` aggregates inside the same database statement. AI export files deliberately set mutable guess aggregates to zero or null before importing `age_guesses`; D1 triggers rebuild them from source rows. The clean local import verification must report zero `profile_guess_aggregate_mismatches` and zero `image_guess_aggregate_mismatches` before any remote import.
+
+Local/experimental and online/public deployments must never share writable data. They use separate Workers, D1 databases, R2 buckets and authentication secrets under one Cloudflare account.
