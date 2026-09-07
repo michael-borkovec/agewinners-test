@@ -30,7 +30,8 @@ export async function POST(request: Request) {
     const file = form.get("file");
     if (!buckets.has(bucket) || !path || !(file instanceof File)) return error("Nahrávaný soubor není platný.", 400);
     if (file.size > MAX_UPLOAD_BYTES) return error("Soubor je příliš velký.", 413);
-    await env.PHOTOS.put(`${bucket}/${path}`, file.stream(), { httpMetadata: { contentType: file.type || "application/octet-stream" } });
+    // The bounded ArrayBuffer avoids a multipart stream incompatibility in the local R2 emulator.
+    await env.PHOTOS.put(`${bucket}/${path}`, await file.arrayBuffer(), { httpMetadata: { contentType: file.type || "application/octet-stream" } });
     return Response.json({ storagePath: path, r2Key: `${bucket}/${path}` });
   } catch (cause) {
     if (cause instanceof CloudflareAuthUnavailableError) return error(cause.message, 503);
