@@ -53,12 +53,27 @@ async function getList(me: string, kind: string) {
   return rows.results.map(user);
 }
 
+async function getInsights(me: string, targetId: string) {
+  const target = await activeTarget(targetId); if (!target) throw new Response("Uživatel není dostupný.", { status: 404 });
+  const counts = await env.DB.prepare(`SELECT
+    (SELECT COUNT(*) FROM connections WHERE status='accepted' AND (user_id_a=? OR user_id_b=?)) connections_count,
+    (SELECT COUNT(*) FROM follows WHERE follower_id=?) following_count,
+    (SELECT COUNT(*) FROM follows WHERE following_id=?) followers_count,
+    (SELECT COUNT(*) FROM connections c WHERE c.status='accepted' AND (c.user_id_a=? OR c.user_id_b=?) AND (CASE WHEN c.user_id_a=? THEN c.user_id_b ELSE c.user_id_a END) IN (SELECT CASE WHEN user_id_a=? THEN user_id_b ELSE user_id_a END FROM connections WHERE status='accepted' AND (user_id_a=? OR user_id_b=?))) mutual_connections_count,
+    (SELECT COUNT(*) FROM follows WHERE follower_id=? AND following_id IN (SELECT following_id FROM follows WHERE follower_id=?)) common_following_count`).bind(targetId,targetId,targetId,targetId,targetId,targetId,targetId,me,me,me,targetId,me).first<Record<string,number>>();
+  const sharedConnections = await env.DB.prepare(`SELECT p.* FROM user_profiles p WHERE p.account_status='active' AND p.user_id IN (SELECT CASE WHEN user_id_a=? THEN user_id_b ELSE user_id_a END FROM connections WHERE status='accepted' AND (user_id_a=? OR user_id_b=?)) AND p.user_id IN (SELECT CASE WHEN user_id_a=? THEN user_id_b ELSE user_id_a END FROM connections WHERE status='accepted' AND (user_id_a=? OR user_id_b=?)) ORDER BY p.display_name COLLATE NOCASE LIMIT 8`).bind(me,me,me,targetId,targetId,targetId).all<Profile & Record<string,unknown>>();
+  const commonFollowing = await env.DB.prepare("SELECT p.* FROM user_profiles p JOIN follows f ON f.following_id=p.user_id WHERE p.account_status='active' AND f.follower_id=? AND p.user_id IN (SELECT following_id FROM follows WHERE follower_id=?) ORDER BY p.display_name COLLATE NOCASE LIMIT 8").bind(targetId,me).all<Profile & Record<string,unknown>>();
+  const blockedRow = await env.DB.prepare("SELECT reason FROM blocked_users WHERE blocker_user_id=? AND blocked_user_id=? LIMIT 1").bind(me,targetId).first<{reason:string|null}>();
+  return { connections_count:Number(counts?.connections_count??0), following_count:Number(counts?.following_count??0), followers_count:Number(counts?.followers_count??0), mutual_connections_count:Number(counts?.mutual_connections_count??0), common_following_count:Number(counts?.common_following_count??0), mutual_connections:sharedConnections.results.map(user), common_following:commonFollowing.results.map(user), is_blocked_by_me:Boolean(blockedRow), blocked_reason:blockedRow?.reason??null };
+}
+
 export async function GET(request: Request) {
   try {
     const session = await getCloudflareSession(request); if (!session) return fail("Přihlášení je vyžadováno.",401);
     const url = new URL(request.url); const action=url.searchParams.get("action") ?? "counts"; const me=session.user.id;
     if (action === "counts") return Response.json({ counts:await getCounts(me) });
     if (["connections","following","followers","blocked"].includes(action)) return Response.json({ users:await getList(me,action) });
+    if (action === "insights") { const targetId=url.searchParams.get("userId")??""; if (!targetId || targetId===me) return fail("Uživatel není platný.",400); return Response.json({ insights:await getInsights(me,targetId) }); }
     if (action === "requests") {
       const rows = await env.DB.prepare(`SELECT r.id,r.requester_id,r.target_id,r.status,r.created_at,r.responded_at,t.last_message_preview request_message,
         rp.user_id requester_id_profile,rp.display_name requester_display_name,rp.avatar_url requester_avatar,rp.bio requester_bio,rp.account_status requester_status,
