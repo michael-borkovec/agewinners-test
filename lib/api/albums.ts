@@ -445,6 +445,13 @@ export async function deleteMyAlbum(
   if (!Number.isFinite(albumId) || albumId <= 0) {
     throw new Error("Neplatné ID alba.");
   }
+  if (isCloudflareBackend) {
+    if (deletePosts) throw new Error("Cloudová verze zatím umí odstranit album, nikoli hromadně smazat jeho posty.");
+    const response = await fetch("/api/cloudflare/albums", { method: "DELETE", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ albumId }) });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se smazat album.");
+    return;
+  }
 
   const { data: rels, error: relError } = await supabase
     .from("post_albums")

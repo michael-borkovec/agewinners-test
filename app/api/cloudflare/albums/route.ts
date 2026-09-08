@@ -35,3 +35,8 @@ export async function PATCH(request: Request) {
     return Response.json({ ok: true });
   } catch (e) { return fail(e instanceof CloudflareAuthUnavailableError ? e.message : "Přiřazení se nepodařilo uložit.", e instanceof CloudflareAuthUnavailableError ? 503 : 500); }
 }
+export async function DELETE(request: Request) {
+  try { const s=await getCloudflareSession(request); if(!s) return fail("Přihlášení je vyžadováno.",401); const b=await request.json() as { albumId?:unknown }; const id=Number(b.albumId); if(!Number.isSafeInteger(id)||id<1)return fail("Album není platné.",400);
+    const result=await env.DB.prepare("DELETE FROM albums WHERE id=? AND owner_user_id=?").bind(id,s.user.id).run(); if((result.meta.changes??0)!==1)return fail("Album nebylo nalezeno.",404); return Response.json({ok:true});
+  } catch(e){return fail(e instanceof CloudflareAuthUnavailableError?e.message:"Album se nepodařilo odstranit.",e instanceof CloudflareAuthUnavailableError?503:500);}
+}
