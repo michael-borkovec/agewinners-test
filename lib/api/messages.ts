@@ -16,6 +16,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export type MessageThreadKind =
   | "connected_dm"
@@ -120,6 +121,21 @@ const MESSAGE_RPC_STORAGE_KEY = "aw-unavailable-message-rpcs";
 function toInt(v: unknown): number {
   const n = Number(v);
   return Number.isFinite(n) ? Math.trunc(n) : 0;
+}
+
+async function cloudflareMessagesRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, { credentials: "include", ...init });
+  const payload = await response.json().catch(() => null) as ({ error?: string } & T) | null;
+  if (!response.ok) throw new Error(payload?.error ?? "Zprávy se nepodařilo načíst.");
+  return payload as T;
+}
+
+async function cloudflareMessagesAction<T>(action: string, values: Record<string, unknown>) {
+  return cloudflareMessagesRequest<T>("/api/cloudflare/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, ...values }),
+  });
 }
 
 function asMessageThreadKind(value: unknown): MessageThreadKind {
@@ -991,6 +1007,10 @@ async function touchMyPresenceDirect() {
 }
 
 export async function getMyUnreadMessageCount(): Promise<number> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareMessagesRequest<{ count?: number }>("/api/cloudflare/messages?action=unread");
+    return toInt(payload.count);
+  }
   try {
     const { data, error } = await supabase.rpc("get_my_unread_message_count");
     if (error) throw error;
@@ -1012,6 +1032,10 @@ export async function getMyUnreadMessageCount(): Promise<number> {
 }
 
 export async function listMyMessageThreads(): Promise<MessageThreadListItem[]> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareMessagesRequest<{ threads?: MessageThreadListItem[] }>("/api/cloudflare/messages?action=threads");
+    return sortMessageThreads(payload.threads ?? []);
+  }
   try {
     const { data, error } = await supabase.rpc("list_my_message_threads");
     if (error) throw error;
@@ -1031,6 +1055,10 @@ export async function listMyMessageThreads(): Promise<MessageThreadListItem[]> {
 }
 
 export async function listThreadMessages(threadId: number, limit = 100): Promise<ThreadMessage[]> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareMessagesRequest<{ messages?: ThreadMessage[] }>(`/api/cloudflare/messages?action=messages&threadId=${encodeURIComponent(threadId)}&limit=${encodeURIComponent(limit)}`);
+    return payload.messages ?? [];
+  }
   try {
     const { data, error } = await supabase.rpc("list_thread_messages", {
       p_thread_id: threadId,
@@ -1076,6 +1104,10 @@ export async function sendThreadMessage(params: {
   body: string;
   replyToMessageId?: number | null;
 }): Promise<number> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareMessagesAction<{ messageId?: number }>("send", params);
+    return toInt(payload.messageId);
+  }
   if (isMessageRpcUnavailable("send_thread_message")) {
     return sendThreadMessageDirect(params.threadId, params.body, params.replyToMessageId);
   }
@@ -1105,6 +1137,10 @@ export async function sendThreadMessage(params: {
 }
 
 export async function markThreadRead(threadId: number): Promise<void> {
+  if (isCloudflareBackend) {
+    await cloudflareMessagesAction("read", { threadId });
+    return;
+  }
   try {
     const { error } = await supabase.rpc("mark_thread_read", {
       p_thread_id: threadId,
@@ -1188,6 +1224,10 @@ export async function upgradeRequestThreadToConnected(requestId: string): Promis
 }
 
 export async function getOrCreateConnectedMessageThread(otherUserId: string): Promise<number> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareMessagesAction<{ threadId?: number }>("createConnected", { otherUserId });
+    return toInt(payload.threadId);
+  }
   try {
     const { data, error } = await supabase.rpc("get_or_create_connected_message_thread", {
       p_other_user_id: otherUserId,
@@ -1215,6 +1255,10 @@ export async function setMessageThreadPreferences(params: {
   isStarred?: boolean;
   threadFolder?: MessageThreadFolder;
 }) {
+  if (isCloudflareBackend) {
+    await cloudflareMessagesAction("preferences", params);
+    return;
+  }
   try {
     const { error } = await supabase.rpc("set_message_thread_preferences", {
       p_thread_id: params.threadId,
@@ -1237,6 +1281,10 @@ export async function blockUserInThread(params: {
   otherUserId: string;
   reason?: string;
 }) {
+  if (isCloudflareBackend) {
+    await cloudflareMessagesAction("block", params);
+    return;
+  }
   try {
     const { error } = await supabase.rpc("block_message_thread_user", {
       p_thread_id: params.threadId,
@@ -1254,6 +1302,10 @@ export async function blockUserInThread(params: {
 }
 
 export async function unblockUserInThread(params: { threadId: number; otherUserId: string }) {
+  if (isCloudflareBackend) {
+    await cloudflareMessagesAction("unblock", params);
+    return;
+  }
   try {
     const { error } = await supabase.rpc("unblock_message_thread_user", {
       p_thread_id: params.threadId,
@@ -1270,6 +1322,10 @@ export async function unblockUserInThread(params: { threadId: number; otherUserI
 }
 
 export async function toggleMessageReaction(params: { messageId: number; emoji: string }) {
+  if (isCloudflareBackend) {
+    await cloudflareMessagesAction("reaction", params);
+    return;
+  }
   if (isMessageRpcUnavailable("toggle_message_reaction")) {
     try {
       await toggleMessageReactionDirect(params.messageId, params.emoji);
@@ -1313,6 +1369,10 @@ export async function reportMessageThread(params: {
   reason: MessageThreadReportReason;
   details?: string;
 }) {
+  if (isCloudflareBackend) {
+    await cloudflareMessagesAction("report", params);
+    return;
+  }
   const res = await fetch("/api/message-thread-reports", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -1330,6 +1390,10 @@ export async function reportMessageThread(params: {
 }
 
 export async function touchMyPresence() {
+  if (isCloudflareBackend) {
+    await cloudflareMessagesAction("presence", {});
+    return;
+  }
   try {
     const { error } = await supabase.rpc("touch_my_presence");
     if (error) throw error;
