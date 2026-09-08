@@ -7,6 +7,8 @@
  *   - app/api/settings/reveal-delay/route.ts
  */
 
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
+
 export const DEFAULT_POST_REVEAL_DELAY_DAYS = 10;
 
 type RevealDelayResponse = {
@@ -15,7 +17,7 @@ type RevealDelayResponse = {
 
 export async function getPostRevealDelayDays(): Promise<number> {
   try {
-    const res = await fetch("/api/settings/reveal-delay", {
+    const res = await fetch(isCloudflareBackend ? "/api/cloudflare/settings/reveal-delay" : "/api/settings/reveal-delay", {
       method: "GET",
       cache: "no-store",
     });
