@@ -12,6 +12,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export type NetworkNotificationType =
   | "connection_request_received"
@@ -57,6 +58,12 @@ async function getAuthUserId(): Promise<string> {
 }
 
 export async function getMyUnreadNotificationCount(): Promise<number> {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/notifications?countOnly=1", { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { count?: number; error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Upozornění se nepodařilo načíst.");
+    return Number(payload?.count ?? 0);
+  }
   const userId = await getAuthUserId();
 
   const { count, error } = await supabase
@@ -70,6 +77,12 @@ export async function getMyUnreadNotificationCount(): Promise<number> {
 }
 
 export async function listMyNotifications(limit = 50): Promise<AppNotification[]> {
+  if (isCloudflareBackend) {
+    const response = await fetch(`/api/cloudflare/notifications?limit=${encodeURIComponent(Math.max(1, Math.min(Math.trunc(limit), 100)))}`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { notifications?: AppNotification[]; error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Upozornění se nepodařilo načíst.");
+    return payload?.notifications ?? [];
+  }
   const userId = await getAuthUserId();
 
   const { data, error } = await supabase
@@ -184,6 +197,17 @@ export async function listMyNotifications(limit = 50): Promise<AppNotification[]
 }
 
 export async function markMyNotificationsRead(notificationIds?: number[]): Promise<void> {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/notifications", {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notificationIds: notificationIds ?? null }),
+    });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Upozornění se nepodařilo označit jako přečtená.");
+    return;
+  }
   const userId = await getAuthUserId();
 
   let query = supabase
@@ -206,6 +230,9 @@ export async function createNetworkNotification(params: {
   entityId?: string | null;
   entityBigintId?: number | null;
 }): Promise<number> {
+  if (isCloudflareBackend) {
+    throw new Error("Upozornění v Cloudflare variantě vytváří pouze serverová akce.");
+  }
   const { data, error } = await supabase.rpc("create_app_notification", {
     p_target_user_id: params.targetUserId,
     p_notification_type: params.type,
