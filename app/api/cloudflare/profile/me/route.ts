@@ -49,3 +49,28 @@ export async function GET(request: Request) {
     return Response.json({ error: "Profil se nepodařilo načíst." }, { status: 500 });
   }
 }
+
+const profileColumns = new Set([
+  "display_name", "bio", "avatar_url", "gender", "city", "country",
+  "default_post_visibility", "default_album_visibility", "default_image_visibility",
+  "default_age_reveal_mode", "default_age_reveal_delay_days", "allow_age_visible",
+  "allow_connection_requests", "allow_following", "anonymous_guesses_default",
+]);
+
+export async function PATCH(request: Request) {
+  try {
+    const session = await getCloudflareSession(request);
+    if (!session) return Response.json({ error: "Přihlášení je vyžadováno." }, { status: 401 });
+    const body = await request.json() as Record<string, unknown>;
+    const update = Object.entries(body).filter(([key, value]) => profileColumns.has(key) && ["string", "number", "boolean"].includes(typeof value));
+    if (update.length === 0) return Response.json({ error: "Není co uložit." }, { status: 400 });
+    const assignments = update.map(([key]) => `${key} = ?`).join(", ");
+    const values = update.map(([, value]) => typeof value === "boolean" ? (value ? 1 : 0) : value);
+    await env.DB.prepare(`UPDATE user_profiles SET ${assignments}, updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND account_status = 'active'`).bind(...values, session.user.id).run();
+    return Response.json({ ok: true });
+  } catch (error) {
+    if (error instanceof CloudflareAuthUnavailableError) return Response.json({ error: error.message }, { status: 503 });
+    if (error instanceof SyntaxError) return Response.json({ error: "Požadavek nemá platný formát." }, { status: 400 });
+    return Response.json({ error: "Profil se nepodařilo uložit." }, { status: 500 });
+  }
+}
