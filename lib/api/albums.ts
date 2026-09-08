@@ -11,6 +11,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import type { DbAlbum } from "@/types/db";
 
 type AlbumVisibility = DbAlbum["visibility"];
@@ -40,6 +41,12 @@ export async function createAlbum(params: {
   if (!cleanTitle) {
     throw new Error("Název alba je povinný.");
   }
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/albums", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: cleanTitle, description, visibility }) });
+    const payload = await response.json().catch(() => null) as { error?: string; album?: DbAlbum } | null;
+    if (!response.ok || !payload?.album) throw new Error(payload?.error ?? "Nepodařilo se vytvořit album.");
+    return payload.album;
+  }
 
   const { data, error } = await supabase
     .from("albums")
@@ -63,6 +70,12 @@ export async function createAlbum(params: {
 export async function getAlbumsByOwner(ownerUserId: string): Promise<DbAlbum[]> {
   if (!ownerUserId) {
     throw new Error("Chybí ownerUserId.");
+  }
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/albums", { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; albums?: DbAlbum[] } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se načíst alba.");
+    return payload?.albums ?? [];
   }
 
   const { data, error } = await supabase
@@ -96,6 +109,12 @@ export async function addPostToAlbum(params: {
   }
   if (!Number.isFinite(albumId) || albumId <= 0) {
     throw new Error("Neplatné ID alba.");
+  }
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/albums", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ albumId, postId, sortOrder, action: "add" }) });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se přidat post do alba.");
+    return;
   }
 
   const { error: deleteError } = await supabase
@@ -133,6 +152,12 @@ export async function removePostFromAlbum(params: {
   }
   if (!Number.isFinite(albumId) || albumId <= 0) {
     throw new Error("Neplatné ID alba.");
+  }
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/albums", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ albumId, postId, action: "remove" }) });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se odebrat post z alba.");
+    return;
   }
 
   const { error } = await supabase
