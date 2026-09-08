@@ -233,6 +233,12 @@ export async function getAlbumsWithPosts(ownerUserId: string): Promise<any[]> {
   if (!ownerUserId) {
     throw new Error("Chybí ownerUserId.");
   }
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/albums?includePosts=1", { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; albums?: any[] } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se načíst alba.");
+    return payload?.albums ?? [];
+  }
 
   // 1) alba vlastníka
   const { data: albums, error: albumsError } = await supabase
