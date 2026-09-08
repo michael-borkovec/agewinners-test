@@ -19,6 +19,7 @@
  */
 
 import { createNetworkNotification } from "@/lib/api/notifications";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import { supabase } from "@/lib/supabaseClient";
 import type { ContentVisibility } from "@/types/db";
 
@@ -55,6 +56,13 @@ function toMsg(err: any) {
 
 function normalizeBody(body: string) {
   return String(body ?? "").trim();
+}
+
+async function cloudflareCommentsRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, { credentials: "include", ...init });
+  const payload = await response.json().catch(() => null) as ({ error?: string } & T) | null;
+  if (!response.ok) throw new Error(payload?.error ?? "Komentáře se nepodařilo načíst.");
+  return payload as T;
 }
 
 function isPrivilegedViewer(profile: ViewerProfile | null | undefined) {
@@ -312,6 +320,10 @@ function asDeniedReason(reason: "allowed" | "not_authenticated" | "target_not_fo
 }
 
 export async function getImageComments(imageId: number): Promise<CommentRow[]> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareCommentsRequest<{ comments?: CommentRow[] }>(`/api/cloudflare/comments?targetType=image&targetId=${encodeURIComponent(imageId)}`);
+    return payload.comments ?? [];
+  }
   const viewerUserId = await getAuthUserId();
   const access = await canViewImage(viewerUserId, imageId);
   if (!access.allowed) {
@@ -348,6 +360,10 @@ export async function getImageComments(imageId: number): Promise<CommentRow[]> {
 }
 
 export async function getPostComments(postId: number): Promise<CommentRow[]> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareCommentsRequest<{ comments?: CommentRow[] }>(`/api/cloudflare/comments?targetType=post&targetId=${encodeURIComponent(postId)}`);
+    return payload.comments ?? [];
+  }
   const viewerUserId = await getAuthUserId();
   const access = await canViewPost(viewerUserId, postId);
   if (!access.allowed) {
@@ -384,6 +400,10 @@ export async function getPostComments(postId: number): Promise<CommentRow[]> {
 }
 
 export async function getStoryComments(storyId: number): Promise<CommentRow[]> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareCommentsRequest<{ comments?: CommentRow[] }>(`/api/cloudflare/comments?targetType=story&targetId=${encodeURIComponent(storyId)}`);
+    return payload.comments ?? [];
+  }
   const viewerUserId = await getAuthUserId();
   const access = await canViewStory(viewerUserId, storyId);
   if (!access.allowed) {
@@ -635,6 +655,36 @@ export async function createStoryComment(params: {
 }): Promise<CommentRow> {
   const cleanBody = normalizeBody(params.body);
 
+  if (isCloudflareBackend) {
+    const payload = await cloudflareCommentsRequest<{ comment?: CommentRow }>("/api/cloudflare/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetType: "story", targetId: params.storyId, body: cleanBody, parentCommentId: params.parentCommentId ?? null }),
+    });
+    if (!payload.comment) throw new Error("Komentář se nepodařilo uložit.");
+    return payload.comment;
+  }
+
+  if (isCloudflareBackend) {
+    const payload = await cloudflareCommentsRequest<{ comment?: CommentRow }>("/api/cloudflare/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetType: "post", targetId: params.postId, body: cleanBody, parentCommentId: params.parentCommentId ?? null }),
+    });
+    if (!payload.comment) throw new Error("Komentář se nepodařilo uložit.");
+    return payload.comment;
+  }
+
+  if (isCloudflareBackend) {
+    const payload = await cloudflareCommentsRequest<{ comment?: CommentRow }>("/api/cloudflare/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetType: "image", targetId: params.imageId, body: cleanBody, parentCommentId: params.parentCommentId ?? null }),
+    });
+    if (!payload.comment) throw new Error("Komentář se nepodařilo uložit.");
+    return payload.comment;
+  }
+
   if (!params.storyId) {
     throw new Error("Chybí storyId.");
   }
@@ -725,7 +775,14 @@ export async function deleteComment(commentId: number): Promise<void> {
     throw new Error("Neplatné ID komentáře.");
   }
 
-  const res = await fetch(`/api/comments/${commentId}`, { method: "DELETE" });
+  const res = isCloudflareBackend
+    ? await fetch("/api/cloudflare/comments", {
+        method: "DELETE",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commentId }),
+      })
+    : await fetch(`/api/comments/${commentId}`, { method: "DELETE" });
   if (!res.ok) {
     const txt = await res.text().catch(() => "");
     throw new Error(txt || "Komentář se nepodařilo smazat.");
