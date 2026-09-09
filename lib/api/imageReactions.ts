@@ -10,6 +10,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export type ImageReactionKey = "like" | "clap" | "care" | "love" | "insight" | "fun";
 
@@ -30,6 +31,13 @@ export type ImageReactionDetail = {
 };
 
 const IMAGE_REACTION_SCHEMA_STORAGE_KEY = "aw:image-reactions:reaction-column-unavailable";
+
+async function cloudflareReactions<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, { credentials: "include", ...init });
+  const payload = await response.json().catch(() => null) as ({ error?: string } & T) | null;
+  if (!response.ok) throw new Error(payload?.error ?? "Reakce se nepodařilo načíst.");
+  return payload as T;
+}
 
 async function getAuthUserId(): Promise<string> {
   const {
@@ -148,6 +156,11 @@ export async function getImageReactionSummary(imageIds: number[]): Promise<Recor
   const ids = toImageIds(imageIds);
   if (ids.length === 0) return {};
 
+  if (isCloudflareBackend) {
+    const payload = await cloudflareReactions<{ summaries?: Record<string, ImageReactionSummary> }>(`/api/cloudflare/image-reactions?imageIds=${encodeURIComponent(ids.join(","))}`);
+    return Object.fromEntries(Object.entries(payload.summaries ?? {}).map(([imageId, summary]) => [Number(imageId), summary]));
+  }
+
   const data = await loadReactionRows(ids);
 
   const userIds = Array.from(
@@ -193,6 +206,11 @@ export async function getImageReactionSummary(imageIds: number[]): Promise<Recor
 export async function getImageReactionDetails(imageId: number): Promise<ImageReactionDetail[]> {
   const normalizedImageId = Math.trunc(Number(imageId));
   if (!Number.isFinite(normalizedImageId) || normalizedImageId <= 0) return [];
+
+  if (isCloudflareBackend) {
+    const payload = await cloudflareReactions<{ details?: ImageReactionDetail[] }>(`/api/cloudflare/image-reactions?action=details&imageId=${encodeURIComponent(normalizedImageId)}`);
+    return payload.details ?? [];
+  }
 
   const currentUserId = await getAuthUserId();
   const rows = await loadReactionRows([normalizedImageId]);
@@ -286,6 +304,11 @@ export async function getMyImageReactions(imageIds: number[]): Promise<Record<nu
   const ids = toImageIds(imageIds);
   if (ids.length === 0) return {};
 
+  if (isCloudflareBackend) {
+    const payload = await cloudflareReactions<{ reactions?: Record<string, ImageReactionKey> }>(`/api/cloudflare/image-reactions?action=my&imageIds=${encodeURIComponent(ids.join(","))}`);
+    return Object.fromEntries(Object.entries(payload.reactions ?? {}).map(([imageId, reaction]) => [Number(imageId), reaction]));
+  }
+
   const userId = await getAuthUserId();
   const data = await loadMyReactionRows(ids, userId);
 
@@ -304,6 +327,11 @@ export async function toggleImageReaction(imageId: number, reaction: ImageReacti
   const normalizedImageId = Math.trunc(Number(imageId));
   if (!Number.isFinite(normalizedImageId) || normalizedImageId <= 0) {
     throw new Error("Neplatné imageId.");
+  }
+
+  if (isCloudflareBackend) {
+    const payload = await cloudflareReactions<{ reaction?: ImageReactionKey | null }>("/api/cloudflare/image-reactions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ imageId: normalizedImageId, reaction }) });
+    return { reaction: payload.reaction ?? null };
   }
 
   const userId = await getAuthUserId();
