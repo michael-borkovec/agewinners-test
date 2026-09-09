@@ -8,12 +8,21 @@
  *   - app/reset-password/page.tsx
  */
 
+import type { Provider } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend, signInWithCloudflareEmail, signOutCloudflare } from "@/lib/cloudflare/client-auth";
 
 const EMAIL_CONFIRM_REDIRECT =
   process.env.NEXT_PUBLIC_EMAIL_CONFIRM_REDIRECT ?? "http://localhost:3000/auth/callback";
 const PASSWORD_RESET_REDIRECT =
   process.env.NEXT_PUBLIC_PASSWORD_RESET_REDIRECT ?? "http://localhost:3000/reset-password";
+
+type SocialAuthProvider = Extract<Provider, "google" | "azure">;
+
+function getBrowserRedirect(pathname: "/auth/callback" | "/reset-password") {
+  if (typeof window !== "undefined") return `${window.location.origin}${pathname}`;
+  return pathname === "/auth/callback" ? EMAIL_CONFIRM_REDIRECT : PASSWORD_RESET_REDIRECT;
+}
 
 /**
  * Sign up with email + password + mandatory DOB.
@@ -31,7 +40,7 @@ export async function signUpWithEmail(params: {
     email,
     password,
     options: {
-      emailRedirectTo: EMAIL_CONFIRM_REDIRECT,
+      emailRedirectTo: getBrowserRedirect("/auth/callback"),
       data: {
         date_of_birth: dateOfBirth,
         referral_slug: referralSlug || undefined,
@@ -47,6 +56,10 @@ export async function signUpWithEmail(params: {
 }
 
 export async function signInWithEmail(params: { email: string; password: string }): Promise<void> {
+  if (isCloudflareBackend) {
+    await signInWithCloudflareEmail(params.email, params.password);
+    return;
+  }
   const { error } = await supabase.auth.signInWithPassword({
     email: params.email,
     password: params.password,
@@ -57,9 +70,32 @@ export async function signInWithEmail(params: { email: string; password: string 
   }
 }
 
+/** Start a Google or Microsoft OAuth login. The callback completes the PKCE exchange. */
+export async function signInWithSocialProvider(provider: SocialAuthProvider): Promise<void> {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: getBrowserRedirect("/auth/callback"),
+      scopes: provider === "azure" ? "email" : "openid email profile",
+    },
+  });
+
+  if (error) throw new Error(error.message);
+}
+
+/** Send a passwordless login link to an existing user's email address. */
+export async function sendMagicLink(email: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: getBrowserRedirect("/auth/callback") },
+  });
+
+  if (error) throw new Error(error.message);
+}
+
 export async function requestPasswordReset(email: string): Promise<void> {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: PASSWORD_RESET_REDIRECT,
+    redirectTo: getBrowserRedirect("/reset-password"),
   });
 
   if (error) {
@@ -76,6 +112,10 @@ export async function updatePassword(newPassword: string): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
+  if (isCloudflareBackend) {
+    await signOutCloudflare();
+    return;
+  }
   const { error } = await supabase.auth.signOut();
 
   if (error) {
