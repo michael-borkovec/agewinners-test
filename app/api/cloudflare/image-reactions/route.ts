@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     const url = new URL(request.url); const action = url.searchParams.get("action") ?? "summary";
     if (action === "details") {
       const imageId = Number(url.searchParams.get("imageId")); if (!Number.isInteger(imageId) || imageId <= 0) return Response.json({ details: [] });
-      const rows = await env.DB.prepare("SELECT l.image_id,l.user_id,l.reaction,l.created_at,p.display_name,p.avatar_url,p.bio,p.bio_contacts,p.bio_contacts_hidden FROM image_likes l LEFT JOIN user_profiles p ON p.user_id=l.user_id WHERE l.image_id=? ORDER BY l.created_at DESC").bind(imageId).all<Record<string, unknown>>();
+      const rows = await env.DB.prepare("SELECT l.image_id,l.user_id,l.reaction,l.created_at,p.display_name,p.avatar_url,p.bio,pp.bio_contacts,pp.bio_contacts_hidden FROM image_likes l LEFT JOIN user_profiles p ON p.user_id=l.user_id LEFT JOIN user_profile_personal pp ON pp.user_id=l.user_id WHERE l.image_id=? ORDER BY l.created_at DESC").bind(imageId).all<Record<string, unknown>>();
       const details = [] as Record<string, unknown>[];
       for (const row of rows.results) { const userId=String(row.user_id); const useContacts=Boolean(row.bio_contacts) && !Boolean(row.bio_contacts_hidden) && await connected(me,userId); details.push({ imageId:Number(row.image_id), userId, displayName:row.display_name??null, avatarUrl:row.avatar_url??null, bio:useContacts?row.bio_contacts??null:row.bio??null, reaction:reactionKeys.has(String(row.reaction))?row.reaction:"like", createdAt:row.created_at??null }); }
       return Response.json({ details });
