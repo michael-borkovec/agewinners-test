@@ -7,6 +7,7 @@
  * - app/api/post-reports/route.ts
  * - components/ReportPostModal.tsx
  */
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export const POST_REPORT_REASONS = [
   "Spam / reklama",
@@ -23,11 +24,11 @@ export async function reportPost(params: {
   reason: PostReportReason;
   details?: string;
 }): Promise<void> {
-  const res = await fetch("/api/post-reports", {
+  const res = await fetch(isCloudflareBackend ? "/api/cloudflare/reports" : "/api/post-reports", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      postId: params.postId,
+      ...(isCloudflareBackend ? { type: "post", id: params.postId } : { postId: params.postId }),
       reason: params.reason,
       details: params.details ?? "",
     }),

@@ -4,6 +4,7 @@
  * Purpose:
  * - Client helper for reporting an image (creates image_reports row through Next API route).
  */
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export const REPORT_REASONS = [
   "Nelze tipovat věk - více osob",
@@ -21,11 +22,11 @@ export async function reportImage(params: {
   reason: ReportReason;
   details?: string;
 }): Promise<void> {
-  const res = await fetch("/api/image-reports", {
+  const res = await fetch(isCloudflareBackend ? "/api/cloudflare/reports" : "/api/image-reports", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      imageId: params.imageId,
+      ...(isCloudflareBackend ? { type: "image", id: params.imageId } : { imageId: params.imageId }),
       reason: params.reason,
       details: params.details ?? "",
     }),

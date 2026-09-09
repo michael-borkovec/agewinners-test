@@ -7,6 +7,7 @@
  * - app/api/comment-reports/route.ts
  * - components/ReportCommentModal.tsx
  */
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export const COMMENT_REPORT_REASONS = [
   "Spam / reklama",
@@ -23,11 +24,11 @@ export async function reportComment(params: {
   reason: CommentReportReason;
   details?: string;
 }): Promise<void> {
-  const res = await fetch("/api/comment-reports", {
+  const res = await fetch(isCloudflareBackend ? "/api/cloudflare/reports" : "/api/comment-reports", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      commentId: params.commentId,
+      ...(isCloudflareBackend ? { type: "comment", id: params.commentId } : { commentId: params.commentId }),
       reason: params.reason,
       details: params.details ?? "",
     }),
