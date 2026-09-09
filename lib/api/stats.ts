@@ -8,6 +8,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import { getMyReferralBonusScore } from "@/lib/api/referrals";
 
 export type CategoryFilter =
@@ -70,6 +71,11 @@ export type MyStats = {
   [key: string]: unknown;
 };
 
+export type ProfileAwMetrics = {
+  awAgeUser: number | null;
+  awScoreNormPct: number | null;
+};
+
 export type CreditsBreakdown = {
   p_score: number | null;
   a_score: number | null;
@@ -118,14 +124,113 @@ export type SafeResult<T> = {
   errorMessage: string | null;
 };
 
-export async function getMyStats(): Promise<MyStats> {
-  const { data, error } = await supabase.rpc("get_my_stats");
+type RpcErrorLike = {
+  code?: string;
+  message?: string;
+  details?: string;
+};
+
+let awMetricsV2Unavailable = false;
+let awMetricsV2InFlight: Promise<{ data: unknown; error: RpcErrorLike | null }> | null = null;
+let powerScoreV2Unavailable = false;
+let powerScoreV2InFlight: Promise<{ data: unknown; error: RpcErrorLike | null }> | null = null;
+let profileAwMetricsV2Unavailable = false;
+
+function isMissingRpcError(error: RpcErrorLike | null | undefined) {
+  const message = `${error?.message ?? ""} ${error?.details ?? ""}`.toLowerCase();
+  return error?.code === "PGRST202" || message.includes("could not find the function") || message.includes("schema cache");
+}
+
+function legacyAwScoreToSigned(value: unknown) {
+  const numeric = typeof value === "number" ? value : value == null ? Number.NaN : Number(value);
+  return Number.isFinite(numeric) ? numeric - 100 : value;
+}
+
+function normalizeLegacyAwStats(stats: MyStats): MyStats {
+  return { ...stats, awScoreNormPct: legacyAwScoreToSigned(stats.awScoreNormPct) as number | null | undefined };
+}
+
+async function getCanonicalAwMetrics() {
+  if (awMetricsV2Unavailable) return { data: null, error: null };
+  if (awMetricsV2InFlight) return awMetricsV2InFlight;
+
+  const request = (async () => {
+    const result = await supabase.rpc("get_my_aw_metrics_v2");
+    if (isMissingRpcError(result.error)) awMetricsV2Unavailable = true;
+    return { data: result.data, error: result.error as RpcErrorLike | null };
+  })();
+
+  awMetricsV2InFlight = request;
+  try {
+    return await request;
+  } finally {
+    if (awMetricsV2InFlight === request) awMetricsV2InFlight = null;
+  }
+}
+
+async function getPowerScoreRpc() {
+  if (!powerScoreV2Unavailable) {
+    if (!powerScoreV2InFlight) {
+      const request = (async () => {
+        const result = await supabase.rpc("get_my_power_score_v2");
+        if (isMissingRpcError(result.error)) powerScoreV2Unavailable = true;
+        return { data: result.data, error: result.error as RpcErrorLike | null };
+      })();
+      powerScoreV2InFlight = request;
+      void request.finally(() => {
+        if (powerScoreV2InFlight === request) powerScoreV2InFlight = null;
+      });
+    }
+
+    const canonical = await powerScoreV2InFlight;
+    if (!canonical.error || !powerScoreV2Unavailable) return canonical;
+  }
+
+  const legacy = await supabase.rpc("get_my_power_score");
+  return { data: legacy.data, error: legacy.error as RpcErrorLike | null };
+}
+
+export async function getProfileAwMetrics(userId: string): Promise<ProfileAwMetrics | null> {
+  if (profileAwMetricsV2Unavailable) return null;
+  const { data, error } = await supabase.rpc("get_profile_aw_metrics_v2", { p_user_id: userId });
+  if (isMissingRpcError(error)) {
+    profileAwMetricsV2Unavailable = true;
+    return null;
+  }
   if (error) throw new Error(error.message);
-  return (data ?? {}) as MyStats;
+  if (!data || typeof data !== "object") return null;
+
+  const row = data as Record<string, unknown>;
+  const awAge = toFiniteNumber(row.awAgeUser);
+  const awScore = toFiniteNumber(row.awScoreNormPct);
+  return { awAgeUser: awAge, awScoreNormPct: awScore };
+}
+
+export async function getMyStats(): Promise<MyStats> {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/stats", { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; stats?: MyStats } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Statistiky se nepodařilo načíst.");
+    return payload?.stats ?? {};
+  }
+  const [{ data, error }, canonicalRes] = await Promise.all([
+    supabase.rpc("get_my_stats"),
+    getCanonicalAwMetrics(),
+  ]);
+  if (error) throw new Error(error.message);
+  const legacy = normalizeLegacyAwStats((data ?? {}) as MyStats);
+  if (canonicalRes.error || !canonicalRes.data || typeof canonicalRes.data !== "object") return legacy;
+  return { ...legacy, ...(canonicalRes.data as Partial<MyStats>) };
 }
 
 export async function getMyStatsFiltered(params: { category: CategoryFilter; includeExperimental: boolean }): Promise<MyStats> {
   const { category, includeExperimental } = params;
+
+  if (isCloudflareBackend) {
+    const all = await getMyStats();
+    const rows = await getMyRealVsGuessedRows({ category, includeExperimental });
+    return { ...all, imagesCount: rows.length };
+  }
 
   const { data, error } = await supabase.rpc("get_my_stats_filtered", {
     p_photo_category: category === "all" ? null : category,
@@ -133,7 +238,7 @@ export async function getMyStatsFiltered(params: { category: CategoryFilter; inc
   });
 
   if (error) throw new Error(error.message);
-  return (data ?? {}) as MyStats;
+  return normalizeLegacyAwStats((data ?? {}) as MyStats);
 }
 
 export async function getMyStatsSafe(): Promise<SafeResult<MyStats>> {
@@ -165,13 +270,13 @@ export type MyCredits = {
 export async function getMyCreditsSafe(): Promise<SafeResult<MyCredits>> {
   try {
     const [{ data, error }, referralBonusResult] = await Promise.all([
-      supabase.rpc("get_my_power_score"),
+      getPowerScoreRpc(),
       getMyReferralBonusScore().then(
         (value) => ({ value, error: null as string | null }),
         (err: unknown) => ({ value: 0, error: err instanceof Error ? err.message : "Referral bonus unavailable" })
       ),
     ]);
-    if (error) return { data: null, errorMessage: error.message };
+    if (error) return { data: null, errorMessage: error.message ?? "RPC error" };
 
     const normalized = Array.isArray(data) ? (data[0] ?? null) : (data ?? null);
     const baseBreakdown = normalized as CreditsBreakdown | null;
@@ -471,6 +576,19 @@ export async function getMyRealVsGuessedRows(params: {
 }): Promise<RealVsGuessedRawRow[]> {
   const { category = "all", tags = [], includeExperimental } = params;
   const wantedTags = normalizeStatsTags([...tags, category === "all" ? null : category]);
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/stats?action=images", { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; images?: Array<Record<string, unknown>> } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Statistiky se nepodařilo načíst.");
+    const rows = (payload?.images ?? [])
+      .filter((row) => includeExperimental || row.include_in_global_aw === true)
+      .filter((row) => row.avg_guessed_age != null)
+      .map((row) => ({ id: Number(row.id), public_url: row.public_url ? String(row.public_url) : null, real_age_years: Number(row.real_age_years), avg_guessed_age: Number(row.avg_guessed_age), aw_age_image: toFiniteNumber(row.aw_age_image), taken_at: row.taken_at ? String(row.taken_at) : null, photo_category: row.photo_category ? String(row.photo_category) : null, include_in_global_aw: row.include_in_global_aw === true, tags: normalizeStatsTags([...(Array.isArray(row.tags) ? row.tags : []), row.photo_category]) }))
+      .filter((row) => Number.isFinite(row.id) && Number.isFinite(row.real_age_years) && Number.isFinite(row.avg_guessed_age));
+    if (wantedTags.length === 0) return rows;
+    const wanted = new Set(wantedTags);
+    return rows.filter((row) => row.tags.some((tag) => wanted.has(tag)));
+  }
   const {
     data: { user },
     error: authError,
@@ -535,6 +653,17 @@ async function loadImageTagsByImageId(imageIds: number[]): Promise<Map<number, s
 }
 
 export async function getMyImageTagOptions(): Promise<ImageTagOption[]> {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/stats?action=tag-options", { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; images?: Array<Record<string, unknown>>; tags?: Array<Record<string, unknown>>; challenges?: Array<Record<string, unknown>> } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Štítky se nepodařilo načíst.");
+    const counts = new Map<string, number>();
+    for (const row of payload?.images ?? []) { const tag = normalizeStatsTag(row.photo_category); if (tag && tag !== "bezna") counts.set(tag, (counts.get(tag) ?? 0) + 1); }
+    for (const row of payload?.tags ?? []) { const tag = normalizeStatsTag(row.tag); if (tag) counts.set(tag, (counts.get(tag) ?? 0) + 1); }
+    const challengeTags = new Map<string, string>();
+    for (const row of payload?.challenges ?? []) { const tag = normalizeStatsTag(row.challenge_tag); if (tag) { challengeTags.set(tag, String(row.title ?? "Výzva")); if (!counts.has(tag)) counts.set(tag, 0); } }
+    return Array.from(counts.entries()).map(([tag, count]) => ({ tag, count, predefined: Object.prototype.hasOwnProperty.call(PREDEFINED_TAG_LABELS, tag), label: PREDEFINED_TAG_LABELS[tag as Exclude<CategoryFilter, "all" | "bezna">] ?? (challengeTags.has(tag) ? `#${tag} (výzva)` : tag) })).sort((a, b) => Number(b.predefined) - Number(a.predefined) || b.count - a.count || a.label.localeCompare(b.label, "cs"));
+  }
   const {
     data: { user },
     error: authError,
@@ -595,41 +724,6 @@ export async function getMyImageTagOptions(): Promise<ImageTagOption[]> {
         (challengeTags.has(tag) ? `#${tag} (výzva)` : tag),
     }))
     .sort((a, b) => Number(b.predefined) - Number(a.predefined) || b.count - a.count || a.label.localeCompare(b.label, "cs"));
-}
-
-export type DailyActivityRow = {
-  day: string;
-  login?: boolean;
-  photos: number;
-  albums?: number;
-  comments: number;
-  posts: number;
-  ratings: number;
-  imageLikesGiven: number;
-  commentLikesGiven: number;
-  imageLikesReceived: number;
-  commentLikesReceived: number;
-};
-
-export async function getMyActivity50Days(): Promise<DailyActivityRow[]> {
-  const { data, error } = await supabase.rpc("aw_user_activity_50_days");
-
-  if (error) {
-    console.error("aw_user_activity_50_days error:", error);
-    throw new Error(error.message);
-  }
-
-  return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
-    day: String(r.day ?? ""),
-    photos: Number(r.photos ?? 0),
-    comments: Number(r.comments ?? 0),
-    posts: Number(r.posts ?? 0),
-    ratings: Number(r.ratings ?? 0),
-    imageLikesGiven: Number(r.image_likes_given ?? 0),
-    commentLikesGiven: Number(r.comment_likes_given ?? 0),
-    imageLikesReceived: Number(r.image_likes_received ?? 0),
-    commentLikesReceived: Number(r.comment_likes_received ?? 0),
-  }));
 }
 
 export type MyAwAgeCurrent = {
@@ -706,6 +800,7 @@ export type TopPostStatsRow = {
 };
 
 export async function getMyAwAgeCurrent(): Promise<MyAwAgeCurrent | null> {
+  if (isCloudflareBackend) { const response = await fetch("/api/cloudflare/stats?action=aw-current", { credentials: "include" }); const payload = await response.json().catch(() => null) as { error?: string; current?: MyAwAgeCurrent } | null; if (!response.ok) throw new Error(payload?.error ?? "Statistiky se nepodařilo načíst."); return payload?.current ?? null; }
   const { data, error } = await supabase.rpc("get_my_aw_age_current");
 
   if (error) {
@@ -743,6 +838,7 @@ export type AwAgeTrajectoryRow = {
 };
 
 export async function getMyAwAgeTrajectory(view: AwAgeTrajectoryView): Promise<AwAgeTrajectoryRow[]> {
+  if (isCloudflareBackend) { const response = await fetch(`/api/cloudflare/stats?action=trajectory&view=${encodeURIComponent(view)}`, { credentials: "include" }); const payload = await response.json().catch(() => null) as { error?: string; rows?: Array<Record<string, unknown>> } | null; if (!response.ok) throw new Error(payload?.error ?? "Historii se nepodařilo načíst."); return (payload?.rows ?? []).map((row) => ({ point_date: String(row.point_date ?? ""), real_age_at_point: toFiniteNumber(row.real_age_at_point), aw_age_at_point: toFiniteNumber(row.aw_age_at_point), images_used: Number(row.images_used ?? 0) })); }
   const { data, error } = await supabase.rpc("get_my_aw_age_trajectory", {
     p_view: view,
   });
@@ -874,6 +970,12 @@ export async function upsertMyStatsHistorySnapshot(input: {
 }
 
 export async function getMyStatsHistory(view: StatsHistoryView): Promise<StatsHistoryRow[]> {
+  if (isCloudflareBackend) {
+    const response = await fetch(`/api/cloudflare/stats?action=history&view=${encodeURIComponent(view)}`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; rows?: Array<Record<string, unknown>> } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Historii se nepodařilo načíst.");
+    return (payload?.rows ?? []).map((row) => ({ snapshot_date: String(row.snapshot_date ?? ""), aw_age: toFiniteNumber(row.aw_age), aw_score_norm_pct: toFiniteNumber(row.aw_score_norm_pct), avg_accuracy_pct: toFiniteNumber(row.avg_accuracy_pct), power_score: toFiniteNumber(row.power_score) }));
+  }
   const {
     data: { user },
     error: authError,
