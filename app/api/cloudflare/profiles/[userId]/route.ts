@@ -69,6 +69,11 @@ function toPublicProfile(row: Row, isSelf: boolean, isConnected: boolean, isPriv
   delete profile.super_user;
   return profile;
 }
+function publicChallenge(row: Row, canReadPrivate: boolean) {
+  const challenge = { ...row };
+  if (!canReadPrivate && challenge.private_goal_visibility !== "everyone") challenge.private_goal = null;
+  return challenge;
+}
 
 export async function GET(request: Request, context: { params: Promise<{ userId: string }> }) {
   try {
@@ -104,7 +109,7 @@ export async function GET(request: Request, context: { params: Promise<{ userId:
       profile: toPublicProfile(profile, isSelf, isConnected, isPrivileged),
       relationship,
       isFollowing: Boolean(following),
-      challenges: challenges.results,
+      challenges: challenges.results.map((row) => publicChallenge(row, isSelf || isPrivileged)),
       metrics: { awAge: typeof metrics?.aw_age === "number" ? metrics.aw_age : null, awScoreNormPct: typeof metrics?.aw_score_norm_pct === "number" ? metrics.aw_score_norm_pct : null },
       coverImages: coverRows.results.map((row) => `/api/cloudflare/media/${Number(row.id)}?size=thumb`),
     });

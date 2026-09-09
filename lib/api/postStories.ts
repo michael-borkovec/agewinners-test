@@ -151,11 +151,31 @@ export async function createPostStory(params: {
   if (body.length > 3000) throw new Error("Příběh je příliš dlouhý (max 3000 znaků).");
 
   if (isCloudflareBackend) {
-    if (imageFiles.length > 0) throw new Error("Obrázkové příběhy se právě převádějí do chráněného úložiště. Zatím můžeš uložit text příběhu.");
-    const response = await fetch("/api/cloudflare/stories", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId, body }) });
-    const payload = await response.json().catch(() => null) as { error?: string; storyId?: number } | null;
-    if (!response.ok || !payload?.storyId) throw new Error(payload?.error ?? "Příběh se nepodařilo uložit.");
-    return { storyId: payload.storyId };
+    const uploadedImages: Array<Awaited<ReturnType<typeof uploadStoryImageFile>>> = [];
+    try {
+      for (const file of imageFiles) uploadedImages.push(await uploadStoryImageFile(currentUserId, file));
+      const response = await fetch("/api/cloudflare/stories", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          postId,
+          body,
+          images: uploadedImages.map((image) => ({
+            storagePath: image.storagePath,
+            storagePathMedium: image.storagePathMedium,
+            storagePathThumb: image.storagePathThumb,
+          })),
+        }),
+      });
+      const payload = await response.json().catch(() => null) as { error?: string; storyId?: number } | null;
+      if (!response.ok || !payload?.storyId) throw new Error(payload?.error ?? "Příběh se nepodařilo uložit.");
+      return { storyId: payload.storyId };
+    } catch (error) {
+      const paths = uploadedImages.flatMap((image) => [image.storagePath, image.storagePathMedium, image.storagePathThumb]).filter((path): path is string => typeof path === "string" && path.length > 0);
+      await deleteR2Files({ bucket: BUCKET, paths }).catch((removeError) => console.warn("createPostStory: Cloudflare upload rollback failed", removeError));
+      throw error;
+    }
   }
 
   const { data: inserted, error } = await supabase
