@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { signOut } from "@/lib/api/auth";
+import { getCloudflareBrowserSession, isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export function AuthBar() {
   const router = useRouter();
@@ -23,12 +24,20 @@ export function AuthBar() {
     let alive = true;
 
     const sync = async () => {
+      if (isCloudflareBackend) {
+        const session = await getCloudflareBrowserSession();
+        if (!alive) return;
+        setEmail(session?.user.email ?? null);
+        return;
+      }
       const { data } = await supabase.auth.getUser();
       if (!alive) return;
       setEmail(data.user?.email ?? null);
     };
 
     sync();
+
+    if (isCloudflareBackend) return () => { alive = false; };
 
     const { data: sub } = supabase.auth.onAuthStateChange(() => sync());
 
