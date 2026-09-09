@@ -122,6 +122,12 @@ async function assertMyChallengeTagIsUnique(tag: string, exceptChallengeId?: str
 }
 
 export async function createAwChallenge(input: CreateAwChallengeInput): Promise<AwChallenge> {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/challenges", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+    const payload = await response.json().catch(() => null) as { error?: string; challenge?: AwChallenge } | null;
+    if (!response.ok || !payload?.challenge) throw new Error(payload?.error ?? "Výzvu se nepodařilo uložit.");
+    return payload.challenge;
+  }
   const {
     data: { user },
     error: authError,
@@ -309,6 +315,13 @@ export async function updateAwChallenge(input: UpdateAwChallengeInput): Promise<
   const title = input.title.trim();
   if (!title) throw new Error("Doplň název výzvy.");
   if (!input.targetDateCurrent) throw new Error("Doplň termín výzvy.");
+
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/challenges", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+    const payload = await response.json().catch(() => null) as { error?: string; challenge?: AwChallenge } | null;
+    if (!response.ok || !payload?.challenge) throw new Error(payload?.error ?? "Výzvu se nepodařilo uložit.");
+    return payload.challenge;
+  }
 
   const { data, error } = await supabase
     .from("aw_challenges")
