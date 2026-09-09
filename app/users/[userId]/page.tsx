@@ -13,9 +13,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { awAlert, awPrompt } from "@/components/AwDialog";
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import {
   acceptConnectionRequest,
   cancelConnectionRequest,
@@ -28,6 +29,8 @@ import {
 } from "@/lib/api/network";
 import type { AwChallenge } from "@/lib/api/challenges";
 import { recordProfileVisit } from "@/lib/api/profileVisits";
+import { getProfileAwMetrics } from "@/lib/api/stats";
+import { computeAwScoreNormPct, formatAwScore } from "@/lib/aw/score";
 
 type PublicProfile = {
   user_id: string;
@@ -37,6 +40,7 @@ type PublicProfile = {
   bio: string | null;
   created_at: string | null;
   account_status: string | null;
+  is_ai_test_user: boolean | null;
 
   allow_age_visible: boolean | null;
   allow_connections: boolean | null;
@@ -153,7 +157,7 @@ type SharedNetworkSummary = {
 const CURRENT_AW_WINDOW_YEARS = 5;
 const PROFILE_VISIT_THROTTLE_MS = 30 * 60 * 1000;
 const BASE_PUBLIC_PROFILE_COLUMNS = `
-  user_id, display_name, avatar_url, date_of_birth, bio, created_at, account_status,
+  user_id, display_name, avatar_url, date_of_birth, bio, created_at, account_status, is_ai_test_user,
   allow_age_visible, allow_connections, allow_following,
   social_links_visibility,
   profile_age_visibility,
@@ -183,6 +187,7 @@ const BASE_PUBLIC_PROFILE_COLUMNS = `
   mindset, mindset_hidden,
   life_pace, life_pace_hidden
 `;
+const COMPAT_PUBLIC_PROFILE_COLUMNS = BASE_PUBLIC_PROFILE_COLUMNS.replace(", is_ai_test_user", "");
 const CONTACT_PUBLIC_PROFILE_COLUMNS = `
   website_url, website_url_hidden,
   public_email, public_email_hidden,
@@ -242,26 +247,6 @@ function formatDateCZ(value: string | null | undefined) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
   return date.toLocaleDateString("cs-CZ");
-}
-
-function maxErr(realAge: number) {
-  return Math.max(realAge - 16, 116 - realAge);
-}
-
-function computeAwScoreNormPct(realAgeRaw: unknown, awAgeRaw: unknown) {
-  const realAge = Number(realAgeRaw);
-  const awAge = Number(awAgeRaw);
-  if (!Number.isFinite(realAge) || !Number.isFinite(awAge)) return null;
-  const me = maxErr(realAge);
-  if (!Number.isFinite(me) || me <= 0) return null;
-  return 100 + ((awAge - realAge) / me) * 100;
-}
-
-function formatAwScoreForUi(rawAwScoreNormPct: number | null) {
-  if (rawAwScoreNormPct == null || !Number.isFinite(rawAwScoreNormPct)) return "—";
-  if (rawAwScoreNormPct === 100) return "0.0 %";
-  if (rawAwScoreNormPct > 100) return `+${(rawAwScoreNormPct - 100).toFixed(1)} %`;
-  return `-${(100 - rawAwScoreNormPct).toFixed(1)} %`;
 }
 
 function average(values: number[]) {
@@ -411,6 +396,8 @@ export default function OtherUserProfilePage() {
   const params = useParams<{ userId: string }>();
   const userId = params.userId;
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const wantsTestProfilePreview = searchParams.get("testPreview") === "1";
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -434,23 +421,87 @@ export default function OtherUserProfilePage() {
   const initial = displayName.charAt(0).toUpperCase();
   const isConnected = rel.kind === "connected";
   const isSelf = rel.kind === "self";
+  // Preview is a Supabase-only administrative aid. In the Cloudflare variant,
+  // the server is the sole authority for whether a field may be returned.
+  const isTestProfilePreview = !isCloudflareBackend && wantsTestProfilePreview && Boolean(profile?.is_ai_test_user);
+  const canViewAsProfileOwner = isSelf || isTestProfilePreview;
 
   async function loadAll() {
     setLoading(true);
     try {
+      if (isCloudflareBackend) {
+        const response = await fetch(`/api/cloudflare/profiles/${encodeURIComponent(userId)}`, { credentials: "include" });
+        const payload = await response.json().catch(() => null) as {
+          error?: string;
+          profile?: PublicProfile | null;
+          relationship?: RelationshipState;
+          isFollowing?: boolean;
+          challenges?: AwChallenge[];
+          metrics?: ProfileStatsSummary;
+          coverImages?: string[];
+        } | null;
+        if (!response.ok) throw new Error(payload?.error ?? "Profil se nepodařilo načíst.");
+        const cloudProfile = payload?.profile ?? null;
+        setProfile(cloudProfile);
+        if (!cloudProfile) return;
+        setRel(payload?.relationship ?? { kind: "none" });
+        setIsFollowing(Boolean(payload?.isFollowing));
+        setProfileChallenges(payload?.challenges ?? []);
+        setStatsSummary(payload?.metrics ?? { awAge: null, awScoreNormPct: null });
+        setCoverImages(Array.isArray(payload?.coverImages) ? payload.coverImages : []);
+        if (cloudProfile.user_id !== userId) return;
+        if (cloudProfile.user_id !== "" && payload?.relationship?.kind !== "self" && shouldRecordProfileVisit(userId)) {
+          recordProfileVisit(userId).catch((visitError) => console.warn("users/[userId]: profile visit tracking failed", visitError));
+        }
+        try {
+          const insights = await getNetworkProfileInsights(userId);
+          setNetworkSummary({
+            connections_count: insights.connections_count,
+            following_count: insights.following_count,
+            followers_count: insights.followers_count,
+            mutual_connections_count: insights.mutual_connections_count,
+            common_following_count: insights.common_following_count,
+            mutual_connections: insights.mutual_connections,
+            common_following: insights.common_following,
+          });
+        } catch (networkError) {
+          console.warn("users/[userId]: network summary load failed", networkError);
+          setNetworkSummary({ connections_count: 0, following_count: 0, followers_count: 0, mutual_connections_count: 0, common_following_count: 0, mutual_connections: [], common_following: [] });
+        }
+        return;
+      }
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
 
       const me = auth.user?.id;
       if (!me) throw new Error("Nejsi přihlášen/a.");
 
-      const { data: p, error: profileError } = await supabase
+      let { data: p, error: profileError } = await supabase
         .from("user_profiles")
         .select(BASE_PUBLIC_PROFILE_COLUMNS)
         .eq("user_id", userId)
         .single();
 
+      // Keep ordinary public profiles usable while an older remote database is
+      // waiting for the additive is_ai_test_user repair migration.
+      if (profileError && String(profileError.message ?? "").includes("is_ai_test_user")) {
+        const fallback = await supabase
+          .from("user_profiles")
+          .select(COMPAT_PUBLIC_PROFILE_COLUMNS)
+          .eq("user_id", userId)
+          .single();
+        p = fallback.data
+          ? ({ ...(fallback.data as unknown as Record<string, unknown>), is_ai_test_user: false } as typeof p)
+          : null;
+        profileError = fallback.error;
+      }
+
       if (profileError) throw profileError;
+
+      if (wantsTestProfilePreview && !(p as PublicProfile).is_ai_test_user) {
+        router.replace(`/users/${userId}`);
+        return;
+      }
 
       const { data: contactData, error: contactError } = await supabase
         .from("user_profiles")
@@ -481,7 +532,7 @@ export default function OtherUserProfilePage() {
         return;
       }
 
-      if (me !== userId && shouldRecordProfileVisit(userId)) {
+      if (!wantsTestProfilePreview && me !== userId && shouldRecordProfileVisit(userId)) {
         recordProfileVisit(userId).catch((visitError) => {
           console.warn("users/[userId]: profile visit tracking failed", visitError);
         });
@@ -526,20 +577,24 @@ export default function OtherUserProfilePage() {
         });
       }
 
-      const currentWindowStart = new Date();
-      currentWindowStart.setFullYear(currentWindowStart.getFullYear() - CURRENT_AW_WINDOW_YEARS);
-
-      const { data: images, error: imagesError } = await supabase
-        .from("images")
-        .select("taken_at, real_age_years, aw_age_image, include_in_global_aw")
-        .eq("uploader_user_id", userId)
-        .eq("include_in_global_aw", true)
-        .not("aw_age_image", "is", null);
-
-      if (imagesError) {
-        console.warn("users/[userId]: image stats load failed", imagesError);
-        setStatsSummary({ awAge: null, awScoreNormPct: null });
+      const canonicalMetrics = await getProfileAwMetrics(userId);
+      if (canonicalMetrics) {
+        setStatsSummary({ awAge: canonicalMetrics.awAgeUser, awScoreNormPct: canonicalMetrics.awScoreNormPct });
       } else {
+        // Temporary compatibility path until the signed, weighted profile RPC is deployed.
+        const currentWindowStart = new Date();
+        currentWindowStart.setFullYear(currentWindowStart.getFullYear() - CURRENT_AW_WINDOW_YEARS);
+        const { data: images, error: imagesError } = await supabase
+          .from("images")
+          .select("taken_at, real_age_years, aw_age_image, include_in_global_aw")
+          .eq("uploader_user_id", userId)
+          .eq("include_in_global_aw", true)
+          .not("aw_age_image", "is", null);
+
+        if (imagesError) {
+          console.warn("users/[userId]: image stats load failed", imagesError);
+          setStatsSummary({ awAge: null, awScoreNormPct: null });
+        } else {
         const filtered = (images ?? []).filter((row: any) => {
           const takenAt = row?.taken_at ? new Date(String(row.taken_at)) : null;
           if (!takenAt || Number.isNaN(takenAt.getTime())) return false;
@@ -554,7 +609,8 @@ export default function OtherUserProfilePage() {
           .map((row: any) => computeAwScoreNormPct(row?.real_age_years, row?.aw_age_image))
           .filter((value: number | null): value is number => value != null && Number.isFinite(value));
 
-        setStatsSummary({ awAge: average(awAges), awScoreNormPct: average(awScores) });
+          setStatsSummary({ awAge: average(awAges), awScoreNormPct: average(awScores) });
+        }
       }
 
       const { data: coverRows, error: coverError } = await supabase
@@ -574,6 +630,12 @@ export default function OtherUserProfilePage() {
             .map((row: any) => row.public_url_thumb ?? row.public_url_medium ?? row.public_url)
             .filter((url: unknown): url is string => typeof url === "string" && url.trim().length > 0)
         );
+      }
+
+      if (wantsTestProfilePreview) {
+        setIsFollowing(false);
+        setRel({ kind: "none" });
+        return;
       }
 
       const { data: followingRow, error: followingError } = await supabase
@@ -645,7 +707,7 @@ export default function OtherUserProfilePage() {
   useEffect(() => {
     loadAll().catch((e: any) => void awAlert(e?.message ?? "Profil se nepodařilo načíst."));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, wantsTestProfilePreview]);
 
   async function runBusy(key: string, action: () => Promise<void>) {
     setBusy(key);
@@ -658,22 +720,26 @@ export default function OtherUserProfilePage() {
   }
 
   async function onRequestConnection() {
+    if (isTestProfilePreview) return;
     const message = await promptOptionalMessage("Chceš přidat zprávu k žádosti o spojení? Můžeš nechat prázdné.");
     if (message === null) return;
     await runBusy("request", () => requestConnection(userId, message));
   }
 
   async function onCancelRequest() {
+    if (isTestProfilePreview) return;
     if (rel.kind !== "outgoing_request") return;
     await runBusy("cancel-request", () => cancelConnectionRequest(rel.requestId));
   }
 
   async function onAccept() {
+    if (isTestProfilePreview) return;
     if (rel.kind !== "incoming_request") return;
     await runBusy("accept-request", () => acceptConnectionRequest(rel.requestId));
   }
 
   async function onDecline() {
+    if (isTestProfilePreview) return;
     if (rel.kind !== "incoming_request") return;
     const message = await promptOptionalMessage("Chceš přidat zprávu k zamítnutí žádosti? Můžeš nechat prázdné.");
     if (message === null) return;
@@ -681,18 +747,19 @@ export default function OtherUserProfilePage() {
   }
 
   async function onRemoveConnection() {
+    if (isTestProfilePreview) return;
     if (rel.kind !== "connected") return;
     await runBusy("remove-connection", () => removeConnection(userId));
   }
 
   async function onFollowToggle() {
-    if (isSelf) return;
+    if (isSelf || isTestProfilePreview) return;
     await runBusy("toggle-follow", () => (isFollowing ? unfollowUser(userId) : followUser(userId)));
   }
 
   function visibleValue(hiddenFlag: boolean | null | undefined, value: unknown): React.ReactNode | null {
-    if (!(isConnected || isSelf)) return null;
-    if (Boolean(hiddenFlag)) return null;
+    if (!(isConnected || canViewAsProfileOwner)) return null;
+    if (!isTestProfilePreview && Boolean(hiddenFlag)) return null;
     if (value === null || value === undefined) return null;
     if (typeof value === "string") return value.trim() ? value : null;
     if (typeof value === "number") return Number.isFinite(value) ? String(value) : null;
@@ -701,15 +768,15 @@ export default function OtherUserProfilePage() {
   }
 
   function visibleList(hiddenFlag: boolean | null | undefined, values: string[] | null | undefined): React.ReactNode | null {
-    if (!(isConnected || isSelf)) return null;
-    if (Boolean(hiddenFlag)) return null;
+    if (!(isConnected || canViewAsProfileOwner)) return null;
+    if (!isTestProfilePreview && Boolean(hiddenFlag)) return null;
     const items = Array.isArray(values) ? values.filter((value) => safeText(value)) : [];
     return items.length ? <BadgeList items={items} /> : null;
   }
 
   function visibleContact(hiddenFlag: boolean | null | undefined, value: string | null | undefined, isEmail = false): React.ReactNode | null {
     if (!canSeeGroup(profile?.social_links_visibility ?? (hiddenFlag ? "private" : "contacts"))) return null;
-    if (Boolean(hiddenFlag)) return null;
+    if (!isTestProfilePreview && Boolean(hiddenFlag)) return null;
     const clean = safeText(value);
     if (!clean) return null;
     const href = isEmail ? `mailto:${clean}` : clean;
@@ -721,7 +788,7 @@ export default function OtherUserProfilePage() {
   }
 
   function canSeeGroup(visibility: "everyone" | "contacts" | "private" | null | undefined) {
-    if (isSelf) return true;
+    if (canViewAsProfileOwner) return true;
     if (visibility === "everyone") return true;
     if (visibility === "private") return false;
     return isConnected;
@@ -729,7 +796,7 @@ export default function OtherUserProfilePage() {
 
   function groupedValue(visibility: "everyone" | "contacts" | "private" | null | undefined, hiddenFlag: boolean | null | undefined, value: unknown) {
     if (!canSeeGroup(visibility ?? (hiddenFlag ? "private" : "contacts"))) return null;
-    if (Boolean(hiddenFlag)) return null;
+    if (!isTestProfilePreview && Boolean(hiddenFlag)) return null;
     if (value === null || value === undefined) return null;
     if (typeof value === "string") return value.trim() ? value : null;
     if (typeof value === "number") return Number.isFinite(value) ? String(value) : null;
@@ -739,7 +806,7 @@ export default function OtherUserProfilePage() {
 
   function groupedList(visibility: "everyone" | "contacts" | "private" | null | undefined, hiddenFlag: boolean | null | undefined, values: string[] | null | undefined) {
     if (!canSeeGroup(visibility ?? (hiddenFlag ? "private" : "contacts"))) return null;
-    if (Boolean(hiddenFlag)) return null;
+    if (!isTestProfilePreview && Boolean(hiddenFlag)) return null;
     const items = Array.isArray(values) ? values.filter((value) => safeText(value)) : [];
     return items.length ? <BadgeList items={items} /> : null;
   }
@@ -799,7 +866,7 @@ export default function OtherUserProfilePage() {
   const combinedAreas = joinList(profile.improvement_areas, profile.improvement_areas_custom);
   const combinedActivities = joinList(profile.activities, profile.activities_custom);
   const connectionArea = (() => {
-    if (isSelf) return null;
+    if (isSelf || isTestProfilePreview) return null;
 
     if (rel.kind === "connected") {
       return (
@@ -905,7 +972,7 @@ export default function OtherUserProfilePage() {
   const awItems: IntroItemData[] = canShowAgeInfo
     ? [
         { icon: "chart", text: <>AW věk {statsSummary.awAge !== null ? `${statsSummary.awAge.toFixed(1)} let` : "zatím není dostupný"}</> },
-        { icon: "chart", text: <>AW skóre {formatAwScoreForUi(statsSummary.awScoreNormPct)}</> },
+        { icon: "chart", text: <>AW skóre {formatAwScore(statsSummary.awScoreNormPct)}</> },
       ]
     : [];
 
@@ -930,7 +997,7 @@ export default function OtherUserProfilePage() {
     visibleValue(profile.diet_preference_hidden, profile.diet_preference) ? { icon: "activity", text: <>Strava: {visibleValue(profile.diet_preference_hidden, profile.diet_preference)}</> } : null,
     visibleValue(profile.alcohol_use_hidden, profile.alcohol_use) ? { icon: "activity", text: <>Alkohol: {visibleValue(profile.alcohol_use_hidden, profile.alcohol_use)}</> } : null,
     visibleValue(profile.smoking_hidden, profile.smoking) ? { icon: "activity", text: <>Kouření: {visibleValue(profile.smoking_hidden, profile.smoking)}</> } : null,
-    !profile.drugs_hidden && (profile.drug_light !== null || profile.drug_hard !== null)
+    (isTestProfilePreview || !profile.drugs_hidden) && (profile.drug_light !== null || profile.drug_hard !== null)
       ? {
           icon: "activity",
           text: (
@@ -984,6 +1051,7 @@ export default function OtherUserProfilePage() {
 
               <div className="min-w-0 pt-0 sm:pt-2">
                 <h1 className="truncate text-3xl font-black leading-tight text-slate-950 sm:text-4xl">{displayName}</h1>
+                {isTestProfilePreview ? <div className="mt-1 text-sm font-semibold text-amber-700">Náhled testovacího profilu</div> : null}
                 <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-slate-600">
                   {networkLine.map((item, index) => (
                     <span key={item} className="inline-flex items-center gap-2">
@@ -998,7 +1066,7 @@ export default function OtherUserProfilePage() {
 
             <div className="flex flex-wrap items-center gap-2 lg:justify-end">
               {connectionArea}
-              {!isSelf && rel.kind !== "connected" ? (
+              {!isSelf && !isTestProfilePreview && rel.kind !== "connected" ? (
                 <button
                   onClick={() => onFollowToggle().catch((e: any) => void awAlert(e?.message ?? "Chyba"))}
                   disabled={(!canFollow && !isFollowing) || busy === "toggle-follow"}
@@ -1013,7 +1081,7 @@ export default function OtherUserProfilePage() {
                   {isFollowing ? "Sleduješ" : canFollow ? "Sledovat" : "Sledování zakázáno"}
                 </button>
               ) : null}
-              {!isSelf ? (
+              {!isSelf && !isTestProfilePreview ? (
                 <details className="relative">
                   <summary
                     className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white text-slate-700 hover:bg-slate-50"
@@ -1076,7 +1144,7 @@ export default function OtherUserProfilePage() {
                 profile.created_at ? { icon: "calendar", text: <>Členem od {formatDateCZ(profile.created_at)}</> } : null,
               ].filter((item): item is IntroItemData => Boolean(item))}
               emptyText={
-                isConnected || isSelf
+                isConnected || canViewAsProfileOwner
                   ? "Uživatel zatím nevyplnil další osobní údaje."
                   : "Další osobní údaje se zobrazí až po navázání spojení."
               }
@@ -1114,7 +1182,7 @@ export default function OtherUserProfilePage() {
                   >
                     {challenge.title}
                     <span className="ml-2 text-xs font-normal text-slate-500">
-                      {formatAwScoreForUi(challenge.baseline_aw_score_norm_pct)} → {formatAwScoreForUi(challenge.target_aw_score_norm_pct)}
+                      {formatAwScore(challenge.baseline_aw_score_norm_pct)} → {formatAwScore(challenge.target_aw_score_norm_pct)}
                     </span>
                   </Link>
                 ))}
