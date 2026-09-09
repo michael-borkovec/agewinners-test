@@ -9,6 +9,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export type ProfileVisitTrendPoint = {
   date: string;
@@ -65,6 +66,13 @@ export async function recordProfileVisit(viewedUserId: string): Promise<void> {
   const targetUserId = String(viewedUserId ?? "").trim();
   if (!targetUserId) return;
 
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/profile-visits", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ viewedUserId: targetUserId }) });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Návštěvu profilu se nepodařilo uložit.");
+    return;
+  }
+
   const {
     data: { user },
     error: authError,
@@ -83,6 +91,12 @@ export async function recordProfileVisit(viewedUserId: string): Promise<void> {
 
 export async function getMyProfileTraffic(days = 30): Promise<ProfileTrafficSummary> {
   const safeDays = Math.max(1, Math.min(90, Math.round(days)));
+  if (isCloudflareBackend) {
+    const response = await fetch(`/api/cloudflare/profile-visits?days=${encodeURIComponent(safeDays)}`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as (ProfileTrafficSummary & { error?: string }) | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Návštěvnost profilu se nepodařilo načíst.");
+    return payload as ProfileTrafficSummary;
+  }
   const {
     data: { user },
     error: authError,
