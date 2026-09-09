@@ -61,6 +61,21 @@ export async function getMyLatestGuessAgesForImages(
 
   if (!currentUserId || cleanedIds.length === 0) return {};
 
+  if (isCloudflareBackend) {
+    try {
+      const response = await fetch(`/api/cloudflare/guesses?action=mine&imageIds=${encodeURIComponent(cleanedIds.join(","))}`, { credentials: "include" });
+      const payload = await response.json().catch(() => null) as { guesses?: Record<string, unknown> } | null;
+      if (!response.ok || !payload?.guesses) return {};
+      return Object.fromEntries(
+        Object.entries(payload.guesses)
+          .map(([imageId, guessedAge]) => [toInt(imageId), toInt(guessedAge)] as const)
+          .filter((entry): entry is readonly [number, number] => entry[0] != null && entry[1] != null)
+      );
+    } catch {
+      return {};
+    }
+  }
+
   const { data, error } = await supabase
     .from("age_guesses")
     .select("id, image_id, guessed_age, created_at")
@@ -99,6 +114,24 @@ function toInt(v: unknown): number | null {
 export async function getPublicAgeGuessDetails(imageId: number): Promise<PublicAgeGuessDetail[]> {
   const normalizedImageId = toInt(imageId);
   if (!normalizedImageId || normalizedImageId <= 0) return [];
+
+  if (isCloudflareBackend) {
+    const response = await fetch(`/api/cloudflare/guesses?action=details&imageId=${encodeURIComponent(String(normalizedImageId))}`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; guesses?: Array<Record<string, unknown>> } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Tipy se nepodařilo načíst.");
+    return (payload?.guesses ?? [])
+      .map((row) => ({
+        imageId: toInt(row.imageId) ?? normalizedImageId,
+        userId: row.userId ? String(row.userId) : null,
+        isAnonymous: Boolean(row.isAnonymous),
+        displayName: row.displayName ? String(row.displayName) : null,
+        avatarUrl: row.avatarUrl ? String(row.avatarUrl) : null,
+        bio: row.bio ? String(row.bio) : null,
+        guessedAge: toInt(row.guessedAge) ?? 0,
+        createdAt: row.createdAt ? String(row.createdAt) : null,
+      }))
+      .filter((row) => (row.isAnonymous || row.userId) && row.guessedAge > 0);
+  }
 
   const { data: rows, error } = await supabase
     .from("age_guesses")
