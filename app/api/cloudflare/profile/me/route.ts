@@ -36,8 +36,13 @@ function parseProfileRow(row: Record<string, unknown>) {
 }
 
 async function loadProfile(database: D1Database, userId: string) {
-  const row = await database.prepare("SELECT p.*,pp.*,pc.*,pref.* FROM user_profiles p LEFT JOIN user_profile_personal pp ON pp.user_id=p.user_id LEFT JOIN user_profile_contacts pc ON pc.user_id=p.user_id LEFT JOIN user_profile_preferences pref ON pref.user_id=p.user_id WHERE p.user_id=? LIMIT 1").bind(userId).first<Record<string,unknown>>();
-  return row ? parseProfileRow(row) : null;
+  const [core, personal, contacts, preferences] = await Promise.all([
+    database.prepare("SELECT * FROM user_profiles WHERE user_id=? LIMIT 1").bind(userId).first<Record<string,unknown>>(),
+    database.prepare("SELECT * FROM user_profile_personal WHERE user_id=? LIMIT 1").bind(userId).first<Record<string,unknown>>(),
+    database.prepare("SELECT * FROM user_profile_contacts WHERE user_id=? LIMIT 1").bind(userId).first<Record<string,unknown>>(),
+    database.prepare("SELECT * FROM user_profile_preferences WHERE user_id=? LIMIT 1").bind(userId).first<Record<string,unknown>>(),
+  ]);
+  return core ? parseProfileRow({ ...core, ...personal, ...contacts, ...preferences }) : null;
 }
 
 export async function GET(request: Request) {
