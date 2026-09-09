@@ -10,6 +10,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export type ReferralStatus = "pending" | "active" | "expired";
 
@@ -77,12 +78,26 @@ export function buildDefaultInviteText(referralUrl: string) {
 }
 
 export async function ensureMyReferralSlug(): Promise<string> {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/referrals", { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { slug?: string; error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Pozvánkový odkaz se nepodařilo načíst.");
+    return String(payload?.slug ?? "");
+  }
   const { data, error } = await supabase.rpc("ensure_referral_code_for_user", {});
   if (error) throw new Error(error.message);
   return String(data ?? "");
 }
 
 export async function getMyReferralOverview(): Promise<ReferralOverview> {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/referrals", { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { slug?: string; rows?: ReferralSummaryRow[]; activeBonusScore?: number; error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Pozvánky se nepodařilo načíst.");
+    const rows = payload?.rows ?? [];
+    const activeRows = rows.filter((row) => row.referredUserId && row.status === "active");
+    return { slug: String(payload?.slug ?? ""), rows: rows.filter((row) => row.referredUserId), activeCount: activeRows.length, pendingCount: rows.filter((row) => row.referredUserId && row.status === "pending").length, expiredCount: rows.filter((row) => row.referredUserId && row.status === "expired").length, totalUsedCount: rows.filter((row) => row.referredUserId).length, activeBonusScore: toNumber(payload?.activeBonusScore) };
+  }
   const slug = await ensureMyReferralSlug();
   const { data, error } = await supabase.rpc("get_my_referral_summary");
   if (error) throw new Error(error.message);
@@ -109,6 +124,7 @@ export async function getMyReferralOverview(): Promise<ReferralOverview> {
 }
 
 export async function getMyReferralBonusScore(): Promise<number> {
+  if (isCloudflareBackend) return (await getMyReferralOverview()).activeBonusScore;
   const {
     data: { user },
     error: authError,
