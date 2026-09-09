@@ -17,6 +17,8 @@
 import { supabase } from "@/lib/supabaseClient";
 import { prepareImageUploadVariants } from "@/lib/image/clientImage";
 import type { ImageReactionKey } from "@/lib/api/imageReactions";
+import { deleteR2Files, uploadR2File } from "@/lib/api/r2Storage";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 const BUCKET = "post-images";
 
@@ -95,16 +97,8 @@ async function getAuthUserId(): Promise<string> {
 }
 
 async function uploadPreparedVariant(path: string, file: File) {
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
-    upsert: false,
-    contentType: file.type || "image/webp",
-  });
-  if (error) throw new Error(toMsg(error));
-
-  const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-  const publicUrl = data?.publicUrl ?? null;
-  if (!publicUrl) throw new Error("Nepodařilo se získat URL obrázku.");
-  return publicUrl;
+  const uploaded = await uploadR2File({ bucket: BUCKET, path, file });
+  return uploaded.publicUrl;
 }
 
 async function uploadStoryImageFile(userId: string, file: File) {
@@ -132,7 +126,9 @@ async function uploadStoryImageFile(userId: string, file: File) {
     };
   } catch (error) {
     if (uploadedPaths.length > 0) {
-      await supabase.storage.from(BUCKET).remove(uploadedPaths);
+      await deleteR2Files({ bucket: BUCKET, paths: uploadedPaths }).catch((removeError) => {
+        console.warn("uploadStoryImageFile: R2 rollback failed:", removeError);
+      });
     }
     throw error;
   }
@@ -153,6 +149,14 @@ export async function createPostStory(params: {
   if (!currentUserId) throw new Error("Chybí přihlášený uživatel.");
   if (!body && imageFiles.length === 0) return null;
   if (body.length > 3000) throw new Error("Příběh je příliš dlouhý (max 3000 znaků).");
+
+  if (isCloudflareBackend) {
+    if (imageFiles.length > 0) throw new Error("Obrázkové příběhy se právě převádějí do chráněného úložiště. Zatím můžeš uložit text příběhu.");
+    const response = await fetch("/api/cloudflare/stories", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId, body }) });
+    const payload = await response.json().catch(() => null) as { error?: string; storyId?: number } | null;
+    if (!response.ok || !payload?.storyId) throw new Error(payload?.error ?? "Příběh se nepodařilo uložit.");
+    return { storyId: payload.storyId };
+  }
 
   const { data: inserted, error } = await supabase
     .from("post_stories")
@@ -196,6 +200,13 @@ export async function createPostStory(params: {
 export async function getStoriesForPosts(postIds: number[]): Promise<Record<number, PostStory>> {
   const ids = uniq(postIds.map(toInt).filter((id) => id > 0));
   if (ids.length === 0) return {};
+
+  if (isCloudflareBackend) {
+    const response = await fetch(`/api/cloudflare/stories?postIds=${encodeURIComponent(ids.join(","))}`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; stories?: Record<string, PostStory> } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Příběhy se nepodařilo načíst.");
+    return payload?.stories ?? {};
+  }
 
   const { data: storyRows, error } = await supabase
     .from("post_stories")
@@ -318,6 +329,13 @@ export async function toggleStoryReaction(storyId: number, reaction: ImageReacti
   const normalizedReaction = asReactionKey(reaction);
   if (!normalizedStoryId) throw new Error("Neplatné storyId.");
   if (!normalizedReaction) throw new Error("Neplatná reakce.");
+
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/stories", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ storyId: normalizedStoryId, reaction: normalizedReaction }) });
+    const payload = await response.json().catch(() => null) as { error?: string; reaction?: ImageReactionKey | null } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Reakci se nepodařilo uložit.");
+    return { reaction: payload?.reaction ?? null };
+  }
 
   const userId = await getAuthUserId();
   const { data: existing, error: existingError } = await supabase
