@@ -210,6 +210,12 @@ function diffDays(from: string | null | undefined, to: string | null | undefined
 }
 
 export async function listMyAwChallengeStats(): Promise<AwChallengeStatsRow[]> {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/challenges?action=stats", { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; rows?: AwChallengeStatsRow[] } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Statistiky výzev se nepodařilo načíst.");
+    return payload?.rows ?? [];
+  }
   const {
     data: { user },
     error: authError,
@@ -386,6 +392,12 @@ export async function applyAwChallengeTagToPostImages(input: {
   challengeId: string;
   postId: number;
 }): Promise<number> {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/challenges", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "applyTag", challengeId: input.challengeId, postId: input.postId }) });
+    const payload = await response.json().catch(() => null) as { error?: string; count?: number } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Tag se nepodařilo použít.");
+    return Number(payload?.count ?? 0);
+  }
   const {
     data: { user },
     error: authError,
@@ -449,6 +461,13 @@ export async function applyAwChallengeTagToPostImages(input: {
 export async function createAwChallengeTag(input: CreateAwChallengeTagInput): Promise<AwChallenge> {
   const tag = normalizeAwChallengeTag(input.challengeTag);
   if (!tag) throw new Error("Tag výzvy nemůže být prázdný.");
+
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/challenges", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "createTag", challengeId: input.challengeId, challengeTag: tag, switchToChallengeTagScope: Boolean(input.switchToChallengeTagScope) }) });
+    const payload = await response.json().catch(() => null) as { error?: string; challenge?: AwChallenge } | null;
+    if (!response.ok || !payload?.challenge) throw new Error(payload?.error ?? "Tag výzvy se nepodařilo uložit.");
+    return payload.challenge;
+  }
 
   const { data, error } = await supabase
     .from("aw_challenges")
