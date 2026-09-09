@@ -19,6 +19,8 @@ import { supabase } from "@/lib/supabaseClient";
 import { getLegacyPhotoCategoryFromTags, normalizeImageTags } from "@/lib/api/posts";
 import { normalizeAwDirectionKeys, type AwDirectionKey } from "@/lib/awDirections";
 import { prepareImageUploadVariants } from "@/lib/image/clientImage";
+import { deleteR2Files, uploadR2File } from "@/lib/api/r2Storage";
+import { getCloudflareBrowserSession, isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 const BUCKET = "post-images";
 
@@ -75,9 +77,9 @@ function uniqueVariantNameFromFullPath(fullPath: string, variant: "thumb" | "fee
 }
 
 function toMessage(err: any): string {
-  if (!err) return "Nezn�m� chyba.";
+  if (!err) return "Neznámá chyba.";
   if (typeof err === "string") return err;
-  return err?.message || err?.error_description || err?.details || "Nezn�m� chyba.";
+  return err?.message || err?.error_description || err?.details || "Neznámá chyba.";
 }
 
 function isMissingImageTagsTable(err: any): boolean {
@@ -88,17 +90,20 @@ function isMissingImageAwDirectionsTable(err: any): boolean {
   return Boolean(err?.message?.includes("Could not find the table 'public.image_aw_directions'"));
 }
 
-async function uploadPreparedVariant(path: string, file: File) {
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
-    upsert: false,
-    contentType: file.type || "image/webp",
+async function cloudflareImageRequest(path: string, init?: RequestInit) {
+  const response = await fetch(`/api/cloudflare/images${path}`, {
+    credentials: "include",
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
-  if (error) throw new Error(toMessage(error));
+  const payload = await response.json().catch(() => null) as { error?: string; image?: any } | null;
+  if (!response.ok) throw new Error(payload?.error ?? "Fotku se nepodařilo uložit.");
+  return payload?.image;
+}
 
-  const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-  const publicUrl = data?.publicUrl ?? null;
-  if (!publicUrl) throw new Error("Nepodařilo se získat URL fotky.");
-  return publicUrl;
+async function uploadPreparedVariant(path: string, file: File) {
+  const uploaded = await uploadR2File({ bucket: BUCKET, path, file });
+  return uploaded.publicUrl;
 }
 
 async function prepareAndUploadImageVariants(params: {
@@ -140,7 +145,9 @@ async function prepareAndUploadImageVariants(params: {
     };
   } catch (error) {
     if (uploadedPaths.length > 0) {
-      await supabase.storage.from(BUCKET).remove(uploadedPaths);
+      await deleteR2Files({ bucket: BUCKET, paths: uploadedPaths }).catch((removeError) => {
+        console.warn("prepareAndUploadImageVariants: R2 rollback failed:", removeError);
+      });
     }
     throw error;
   }
@@ -159,6 +166,35 @@ export async function uploadAndCreateImage(params: UploadAndCreateImageParams) {
   const takenISO = normalizeDateISO(takenAt);
   if (!takenISO || !/^\d{4}-\d{2}-\d{2}$/.test(takenISO)) {
     throw new Error("Chybi nebo je neplatne datum porizeni fotky. Vyber prosim datum porizeni.");
+  }
+
+  if (isCloudflareBackend) {
+    const session = await getCloudflareBrowserSession();
+    const userId = session?.user.id;
+    if (!userId) throw new Error("Nejsi přihlášen.");
+    const uploaded = await prepareAndUploadImageVariants({ userId, file, onProgress: reportProgress });
+    try {
+      reportProgress(90, "Ukládám fotku");
+      const image = await cloudflareImageRequest("", {
+        method: "POST",
+        body: JSON.stringify({
+          storagePath: uploaded.detailPath,
+          storagePathMedium: uploaded.feedPath,
+          storagePathThumb: uploaded.thumbPath,
+          takenAt: takenISO,
+          photoCategory: legacyPhotoCategory,
+          tags: finalTags,
+          awDirections: finalDirections,
+          includeInGlobalAw: !!includeInGlobalAw,
+          comment: comment?.trim() ? comment.trim().slice(0, 50) : null,
+        }),
+      });
+      reportProgress(100, "Fotka je nahraná");
+      return image;
+    } catch (error) {
+      await deleteR2Files({ bucket: BUCKET, paths: [uploaded.detailPath, uploaded.feedPath, uploaded.thumbPath] }).catch(() => undefined);
+      throw error;
+    }
   }
 
   const { data: auth, error: authErr } = await supabase.auth.getUser();
@@ -215,7 +251,9 @@ export async function uploadAndCreateImage(params: UploadAndCreateImageParams) {
     .single();
 
   if (insErr) {
-    await supabase.storage.from(BUCKET).remove([uploaded.detailPath, uploaded.feedPath, uploaded.thumbPath]);
+    await deleteR2Files({ bucket: BUCKET, paths: [uploaded.detailPath, uploaded.feedPath, uploaded.thumbPath] }).catch((removeError) => {
+      console.warn("uploadAndCreateImage: R2 rollback failed:", removeError);
+    });
     throw new Error(toMessage(insErr));
   }
 
@@ -248,6 +286,10 @@ export async function uploadAndCreateImage(params: UploadAndCreateImageParams) {
   return inserted as any;
 }
 export async function getMyImageForEdit(imageId: number) {
+  if (isCloudflareBackend) {
+    return cloudflareImageRequest(`?imageId=${encodeURIComponent(String(imageId))}`);
+  }
+
   const { data, error } = await supabase
     .from("images")
     .select("id, public_url, public_url_medium, public_url_thumb, storage_path, storage_path_medium, storage_path_thumb, taken_at, photo_category, include_in_global_aw, comment")
@@ -294,6 +336,35 @@ export async function updateMyImageFile(params: {
   const { imageId, file, onProgress } = params;
   const reportProgress = (percent: number, label: string) => onProgress?.({ percent, label });
 
+  if (isCloudflareBackend) {
+    const session = await getCloudflareBrowserSession();
+    const userId = session?.user.id;
+    if (!userId) throw new Error("Nejsi přihlášen.");
+    const current = await getMyImageForEdit(imageId);
+    const uploaded = await prepareAndUploadImageVariants({ userId, file, onProgress: reportProgress });
+    try {
+      reportProgress(90, "Ukládám upravenou fotku");
+      const image = await cloudflareImageRequest("", {
+        method: "PATCH",
+        body: JSON.stringify({
+          action: "file",
+          imageId,
+          storagePath: uploaded.detailPath,
+          storagePathMedium: uploaded.feedPath,
+          storagePathThumb: uploaded.thumbPath,
+        }),
+      });
+      const oldPaths = [current?.storage_path, current?.storage_path_medium, current?.storage_path_thumb]
+        .filter((path): path is string => typeof path === "string" && path.length > 0);
+      if (oldPaths.length > 0) await deleteR2Files({ bucket: BUCKET, paths: oldPaths }).catch(() => undefined);
+      reportProgress(100, "Upravená fotka je uložená");
+      return image;
+    } catch (error) {
+      await deleteR2Files({ bucket: BUCKET, paths: [uploaded.detailPath, uploaded.feedPath, uploaded.thumbPath] }).catch(() => undefined);
+      throw error;
+    }
+  }
+
   const { data: auth, error: authErr } = await supabase.auth.getUser();
   if (authErr) throw new Error(toMessage(authErr));
   const userId = auth?.user?.id;
@@ -334,14 +405,17 @@ export async function updateMyImageFile(params: {
     .single();
 
   if (error) {
-    await supabase.storage.from(BUCKET).remove([uploaded.detailPath, uploaded.feedPath, uploaded.thumbPath]);
+    await deleteR2Files({ bucket: BUCKET, paths: [uploaded.detailPath, uploaded.feedPath, uploaded.thumbPath] }).catch((removeError) => {
+      console.warn("updateMyImageFile: R2 rollback failed:", removeError);
+    });
     throw new Error(toMessage(error));
   }
 
   const oldPaths = [oldStoragePath, oldMediumPath, oldThumbPath].filter(Boolean) as string[];
   if (oldPaths.length > 0) {
-    const { error: removeErr } = await supabase.storage.from(BUCKET).remove(oldPaths);
-    if (removeErr) console.warn("updateMyImageFile: old storage remove failed:", removeErr.message);
+    await deleteR2Files({ bucket: BUCKET, paths: oldPaths }).catch((removeErr) => {
+      console.warn("updateMyImageFile: old R2 remove failed:", removeErr);
+    });
   }
 
   reportProgress(100, "Upravena fotka je ulozena");
@@ -364,7 +438,23 @@ export async function updateMyImageMetadata(params: {
   const legacyPhotoCategory = getLegacyPhotoCategoryFromTags(finalTags);
 
   if (!takenISO || !/^\d{4}-\d{2}-\d{2}$/.test(takenISO)) {
-    throw new Error("Chyb� nebo je neplatn� datum por�zen� (taken_at).");
+    throw new Error("Chybí nebo je neplatné datum pořízení (taken_at).");
+  }
+
+  if (isCloudflareBackend) {
+    return cloudflareImageRequest("", {
+      method: "PATCH",
+      body: JSON.stringify({
+        action: "metadata",
+        imageId,
+        takenAt: takenISO,
+        photoCategory: legacyPhotoCategory,
+        tags: finalTags,
+        awDirections: finalDirections,
+        includeInGlobalAw: !!includeInGlobalAw,
+        comment: comment?.trim() ? comment.trim().slice(0, 50) : null,
+      }),
+    });
   }
 
   const safeComment = comment?.trim() ? comment.trim().slice(0, 50) : null;
@@ -424,6 +514,18 @@ async function countRowsClient(table: string, column: string, value: any) {
 }
 
 export async function deleteMyImageCompletely(imageId: number) {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/images", {
+      method: "DELETE",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imageId }),
+    });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Fotku se nepodařilo skrýt.");
+    return;
+  }
+
   const { data: auth, error: authErr } = await supabase.auth.getUser();
   if (authErr) throw new Error(toMessage(authErr));
   const userId = auth?.user?.id ?? null;
