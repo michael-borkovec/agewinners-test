@@ -6,6 +6,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export type AwChallengeVisibility = "private" | "contacts" | "everyone";
 export type AwChallengePrivateGoalVisibility = "private" | "everyone";
@@ -170,6 +171,12 @@ export async function createAwChallenge(input: CreateAwChallengeInput): Promise<
 }
 
 export async function listMyAwChallenges(): Promise<AwChallenge[]> {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/challenges", { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; challenges?: AwChallenge[] } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Výzvy se nepodařilo načíst.");
+    return payload?.challenges ?? [];
+  }
   const {
     data: { user },
     error: authError,
@@ -333,6 +340,13 @@ export async function updateAwChallenge(input: UpdateAwChallengeInput): Promise<
 export async function getAwChallengeById(challengeId: string): Promise<PublicAwChallenge | null> {
   const id = challengeId.trim();
   if (!id) return null;
+
+  if (isCloudflareBackend) {
+    const response = await fetch(`/api/cloudflare/challenges?id=${encodeURIComponent(id)}`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; challenge?: PublicAwChallenge | null } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Výzvu se nepodařilo načíst.");
+    return payload?.challenge ?? null;
+  }
 
   const { data, error } = await supabase
     .from("aw_challenges")
