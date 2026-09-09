@@ -8,6 +8,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import type { ContentVisibility } from "@/types/db";
 
 export type WellbeingMood = "lehka" | "klid" | "radost" | "unava" | "napeti";
@@ -136,11 +137,23 @@ async function getCurrentUserId() {
   return user.id;
 }
 
+async function cloudflareWellbeing<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, { credentials: "include", ...init });
+  const payload = await response.json().catch(() => null) as ({ error?: string } & T) | null;
+  if (!response.ok) throw new Error(payload?.error ?? "Wellbeing se nepodařilo načíst.");
+  return payload as T;
+}
+
 export function getTodayWellbeingDate() {
   return formatLocalDate();
 }
 
 export async function getMyWellbeingEntries(days = 30): Promise<WellbeingDailyEntry[]> {
+  if (isCloudflareBackend) {
+    const start = new Date(); start.setDate(start.getDate() - Math.max(0, days - 1));
+    const payload = await cloudflareWellbeing<{ entries?: WellbeingDailyEntry[] }>(`/api/cloudflare/wellbeing?action=daily&start=${encodeURIComponent(formatLocalDate(start))}&end=${encodeURIComponent(formatLocalDate())}`);
+    return payload.entries ?? [];
+  }
   const userId = await getCurrentUserId();
   const start = new Date();
   start.setDate(start.getDate() - Math.max(0, days - 1));
@@ -157,6 +170,11 @@ export async function getMyWellbeingEntries(days = 30): Promise<WellbeingDailyEn
 }
 
 export async function getMyTodayWellbeingEntry(): Promise<WellbeingDailyEntry | null> {
+  if (isCloudflareBackend) {
+    const current = formatLocalDate();
+    const payload = await cloudflareWellbeing<{ entries?: WellbeingDailyEntry[] }>(`/api/cloudflare/wellbeing?action=daily&start=${encodeURIComponent(current)}&end=${encodeURIComponent(current)}`);
+    return payload.entries?.[0] ?? null;
+  }
   const userId = await getCurrentUserId();
   const today = formatLocalDate();
 
@@ -172,6 +190,11 @@ export async function getMyTodayWellbeingEntry(): Promise<WellbeingDailyEntry | 
 }
 
 export async function upsertMyTodayWellbeingEntry(input: WellbeingDailyEntryInput): Promise<WellbeingDailyEntry> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareWellbeing<{ entry?: WellbeingDailyEntry }>("/api/cloudflare/wellbeing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "daily", ...input }) });
+    if (!payload.entry) throw new Error("Wellbeing se nepodařilo uložit.");
+    return payload.entry;
+  }
   const userId = await getCurrentUserId();
 
   const payload = {
@@ -201,6 +224,11 @@ export async function upsertMyTodayWellbeingEntry(input: WellbeingDailyEntryInpu
 }
 
 export async function getMyWellbeingEntriesForMonth(year: number, monthIndex: number): Promise<WellbeingDailyEntry[]> {
+  if (isCloudflareBackend) {
+    const start = formatLocalDate(new Date(year, monthIndex, 1)); const end = formatLocalDate(new Date(year, monthIndex + 1, 0));
+    const payload = await cloudflareWellbeing<{ entries?: WellbeingDailyEntry[] }>(`/api/cloudflare/wellbeing?action=daily&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`);
+    return payload.entries ?? [];
+  }
   const userId = await getCurrentUserId();
   const start = formatLocalDate(new Date(year, monthIndex, 1));
   const end = formatLocalDate(new Date(year, monthIndex + 1, 0));
@@ -218,6 +246,10 @@ export async function getMyWellbeingEntriesForMonth(year: number, monthIndex: nu
 }
 
 export async function getMyWellbeingVisibilityDefaults(): Promise<WellbeingVisibilityDefaults> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareWellbeing<{ entryVisibility?: ContentVisibility }>("/api/cloudflare/wellbeing?action=defaults");
+    return { entryVisibility: toVisibility(payload.entryVisibility) };
+  }
   const userId = await getCurrentUserId();
   const { data, error } = await supabase
     .from("user_profiles")
@@ -233,6 +265,11 @@ export async function getMyWellbeingVisibilityDefaults(): Promise<WellbeingVisib
 }
 
 export async function getMyWellbeingPlansForMonth(year: number, monthIndex: number): Promise<WellbeingPlanEntry[]> {
+  if (isCloudflareBackend) {
+    const start = formatLocalDate(new Date(year, monthIndex, 1)); const end = formatLocalDate(new Date(year, monthIndex + 1, 0));
+    const payload = await cloudflareWellbeing<{ plans?: WellbeingPlanEntry[] }>(`/api/cloudflare/wellbeing?action=plan&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`);
+    return payload.plans ?? [];
+  }
   const userId = await getCurrentUserId();
   const start = formatLocalDate(new Date(year, monthIndex, 1));
   const end = formatLocalDate(new Date(year, monthIndex + 1, 0));
@@ -250,6 +287,11 @@ export async function getMyWellbeingPlansForMonth(year: number, monthIndex: numb
 }
 
 export async function upsertMyWellbeingPlan(input: WellbeingPlanEntryInput): Promise<WellbeingPlanEntry> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareWellbeing<{ plan?: WellbeingPlanEntry }>("/api/cloudflare/wellbeing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "plan", ...input }) });
+    if (!payload.plan) throw new Error("Wellbeing plán se nepodařilo uložit.");
+    return payload.plan;
+  }
   const userId = await getCurrentUserId();
   const payload = {
     user_id: userId,
