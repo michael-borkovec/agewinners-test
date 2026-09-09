@@ -405,6 +405,13 @@ export async function reportPostStory(params: { storyId: number; reason: string;
   if (!storyId) throw new Error("Neplatné storyId.");
   if (reason.length < 2) throw new Error("Doplň důvod nahlášení.");
 
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/reports", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "story", id: storyId, reason, details }) });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Nahlášení se nepodařilo uložit.");
+    return;
+  }
+
   const userId = await getAuthUserId();
   const { error } = await supabase.from("post_story_reports").insert({
     story_id: storyId,
