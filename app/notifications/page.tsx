@@ -10,6 +10,7 @@
 
 "use client";
 
+import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -214,7 +215,7 @@ export default function NotificationsPage() {
       <div className="space-y-4">
         <SoftSectionIntro
           title="Upozornění"
-          iconPath="/ui/Menu-upozorneni.ico"
+          iconPath={NAVIGATION_ICONS.notifications}
           sizeClassName="text-[1.95rem]"
           actions={
             <>

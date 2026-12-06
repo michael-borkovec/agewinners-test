@@ -1581,3 +1581,94 @@ cílený ESLint prošel
 uložený tip byl okamžitě vyřazen z další dávky a režimy `exclude`/`only` správně rozdělily dočasně skrytou fotografii
 
 dočasný tip i skrytí byly odstraněny, profilové agregáty syntetického účtu se vrátily na nulu a testovací Worker byl vypnut
+
+---
+
+Iterace 54 — plný časový rozsah grafu AW věku (4. 10. 2026)
+
+Příčina: online endpoint používal i pro roční, desetiletý a celoživotní pohled
+jen krátkou historii `aw_user_stats_history`. Uživatel proto ve všech dlouhých
+intervalech viděl přibližně věk 42,5–42,8 roku.
+
+Dotčené soubory: `lib/aw/trajectory.ts`, `lib/cloudflare/aw-trajectory-repository.ts`,
+`app/api/cloudflare/stats/route.ts`, `lib/api/stats.ts`,
+`components/stats/AwAgeTrajectoryChart.tsx`, `scripts/verify-aw-trajectory.mjs`
+a projektová dokumentace.
+
+Delší pohledy rekonstruují AW z data pořízení fotografií v pětiletém okně a vah
+`weight_at_guess` podle specifikace 9.2–9.4. Roční pohled má týdenní body,
+desetiletý měsíční a celoživotní roční od 16 let. Osa zahrnuje i prázdná období;
+chybějící AW hodnota zůstává null. Skutečný věk vychází z data narození.
+
+Beze změny: dotaz denní historie pro nefiltrovaných 50 dní, schéma databáze,
+uložené hodnoty, přihlášení, rozptylový graf po fotografiích a Supabase cesta.
+
+Okrajové případy: žádné fotografie, nulová váha, přestupné datum, hranice pětiletého
+okna, budoucí fotografie, souběh tagů a experimentálních fotografií. Rekonstrukce
+využívá současné hodnocení historických fotografií, nikoli stav tipů známý tehdy.
+
+Ověření: regresní skript s nezávislými očekávanými hodnotami, skutečným SQL nad
+izolovanou SQLite a vykreslením komponenty pro všechny čtyři intervaly prošel.
+Cílený ESLint, vinext build a kontrola Worker bundle prošly. Celoprojektové `tsc`
+hlásí chyby mimo tuto opravu (legacy admin API, auth bindingy a generované Next typy).
+
+Stav: celý ověřený build byl 5. 10. 2026 nasazen na veřejný Worker jako verze
+`c52c76a1-2b61-41d5-a03b-707a8c4eb7fa`. Předchozí verze pro návrat je
+`8efa2677-e2a8-4cb6-93b7-50cd252295c9`.
+
+Produkční ověření po nasazení: veřejné auth stránky, přihlášení, profil, feed a
+privátní média prošly. Trajectory API vrací roční osu 5. 10. 2025–5. 10. 2026,
+desetiletou osu 5. 10. 2016–5. 10. 2026 a celoživotní osu od věku 16 let.
+Anonymní přístup ke statistikám zůstává odmítnutý.
+
+---
+
+Iterace 55 — přirozenější doporučené kroky
+
+Dotčený soubor: `components/HotMessagePanel.tsx`.
+Každá karta má jeden akční odkaz přes celou šířku spodního řádku.
+Průběžné počty zůstávají samostatně nad odkazem. Texty používají přímé výzvy
+„Ohodnoť věk ostatních“, „Tipuj ostatní fotky“ a „Podívej se na svůj vývoj“.
+Skloňování používá jednotné číslo pouze pro 1, tvar pro několik pouze pro 2–4;
+například 83 se nyní zobrazuje jako „83 tvých fotek“.
+Na přání uživatele byl upraven text o 10 tipech a doporučení nahrát více různě
+starých fotografií. Výpočty, hranice stability, cílové stránky a výběr karet
+zůstávají beze změny. Dlouhé odkazy se mohou zalomit; celá plocha je aktivní
+a přístupná z klávesnice. Cílený ESLint prošel.
+
+Nasazeno na `agewinners.cz` a `www.agewinners.cz` ve verzi
+`ba584494-f2f7-4033-b6c4-3b6768cbb278`. Build, kontrola bundle a dry-run prošly.
+Produkční asset obsahuje nové texty i odkaz přes celou šířku. Produkční smoke
+test ověřil přihlášení, profil, feed, privátní média a odmítnutí anonymního feedu.
+Návratová verze je `c52c76a1-2b61-41d5-a03b-707a8c4eb7fa`.
+
+---
+
+Iterace 56 — doporučení fotek z chybějících období
+
+Změna: sidebar nabídne nejdelší chybějící období věku a odkaz na celoživotní
+graf AW. Pod grafem jsou vypsaná všechna chybějící období, důvod pro doplnění
+a odkaz k nahrání. Fotky bez tipů mají samostatné vysvětlení.
+
+Dotčené soubory: `lib/aw/photo-gaps.ts`, `lib/cloudflare/photo-gaps-repository.ts`,
+`app/api/cloudflare/stats/route.ts`, `lib/api/hotMessages.ts`,
+`components/HotMessagePanel.tsx`, `components/stats/PhotoGapNote.tsx`,
+`app/stats/page.tsx`, `scripts/verify-photo-gaps.mjs` a projektová dokumentace.
+
+Souhrn je vlastnický, bez změny databázového schématu. Používá datované fotky
+od 16 let a celé ukončené roky věku. Soukromé, experimentální i nehodnocené fotky
+se počítají jako přítomné. Přehled nezávisí na filtrech grafu; samotná mezera
+v AW křivce není důkaz chybějících fotek. Současný rok věku je vynechán.
+Neznámé datum, budoucí a moderované/suspendované snímky nejsou podkladem souhrnu.
+
+Beze změny: výpočty AW, viditelnost, několikadenní odklad výsledků a Supabase cesta.
+Při nedostupnosti dat se doporučení nezobrazuje. Legacy Supabase tuto novou kartu nemá.
+Ověření: cílený ESLint a testy mezer, 36–39 let, nehodnocených snímků, izolace
+vlastníka, moderace, budoucích dat a přestupného narození prošly. Regrese AW grafu prošla.
+Produkční vinext build rovněž prošel.
+Stav: nasazeno na `agewinners.cz` a `www.agewinners.cz` ve verzi
+`7fbe49f3-d92e-4311-a400-514004d858db`.
+Produkční ověření: nové API i sidebar vracejí shodný souhrn (`200`), anonymní
+přístup je odmítnut (`401`), stránka grafu i nové UI assety jsou dostupné.
+Smoke test přihlášení, profilu, feedu a privátních médií prošel.
+Návratová verze: `ba584494-f2f7-4033-b6c4-3b6768cbb278`. Bez migrace databáze.

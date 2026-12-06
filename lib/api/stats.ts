@@ -191,6 +191,18 @@ async function getPowerScoreRpc() {
 }
 
 export async function getProfileAwMetrics(userId: string): Promise<ProfileAwMetrics | null> {
+  if (isCloudflareBackend) {
+    const response = await fetch(`/api/cloudflare/profiles/${encodeURIComponent(userId)}`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as {
+      metrics?: { awAge?: unknown; awScoreNormPct?: unknown };
+    } | null;
+    if (!response.ok || !payload?.metrics) return null;
+    return {
+      awAgeUser: toFiniteNumber(payload.metrics.awAge),
+      awScoreNormPct: toFiniteNumber(payload.metrics.awScoreNormPct),
+    };
+  }
+
   if (profileAwMetricsV2Unavailable) return null;
   const { data, error } = await supabase.rpc("get_profile_aw_metrics_v2", { p_user_id: userId });
   if (isMissingRpcError(error)) {
@@ -268,6 +280,20 @@ export type MyCredits = {
 };
 
 export async function getMyCreditsSafe(): Promise<SafeResult<MyCredits>> {
+  if (isCloudflareBackend) {
+    try {
+      const response = await fetch("/api/cloudflare/stats?action=credits", { credentials: "include" });
+      const payload = await response.json().catch(() => null) as { error?: string; breakdown?: CreditsBreakdown } | null;
+      if (!response.ok || !payload?.breakdown) {
+        return { data: null, errorMessage: payload?.error ?? "Power skóre se nepodařilo načíst." };
+      }
+      const score = toFiniteNumber(payload.breakdown.p_score);
+      return { data: { creditsTotal: score, breakdown: payload.breakdown }, errorMessage: null };
+    } catch (error) {
+      return { data: null, errorMessage: error instanceof Error ? error.message : "Power skóre se nepodařilo načíst." };
+    }
+  }
+
   try {
     const [{ data, error }, referralBonusResult] = await Promise.all([
       getPowerScoreRpc(),
@@ -388,6 +414,44 @@ function awAccuracyFromGuess(guessAge: number, realAge: number) {
 }
 
 export async function getMyPowerScoreBreakdown(): Promise<PowerScoreBreakdown> {
+  if (isCloudflareBackend) {
+    const [powerResult, detailsResponse] = await Promise.all([
+      getMyPowerScoreSafe(),
+      fetch("/api/cloudflare/stats?action=power-breakdown", { credentials: "include" }),
+    ]);
+    if (powerResult.errorMessage) throw new Error(powerResult.errorMessage);
+    const details = await detailsResponse.json().catch(() => null) as {
+      error?: string;
+      guessRows?: Array<Record<string, unknown>>;
+      uploads90d?: unknown;
+      uploads30d?: unknown;
+      rejectedPhotos360d?: unknown;
+    } | null;
+    if (!detailsResponse.ok) throw new Error(details?.error ?? "Rozpad Power skóre se nepodařilo načíst.");
+
+    const guessRows = details?.guessRows ?? [];
+    const guessesPublic90d = guessRows.filter((row) => Number(row.is_anonymous) !== 1).length;
+    const guessesAnonymous90d = guessRows.length - guessesPublic90d;
+    const activeDays90d = new Set(guessRows.map((row) => row.created_at ? String(row.created_at).slice(0, 10) : "").filter(Boolean)).size;
+    const todayStart = new Date(startOfLocalDayIso()).getTime();
+    const tipsToday = guessRows.filter((row) => Date.parse(String(row.created_at ?? "")) >= todayStart).length;
+    const accuracies = guessRows.map((row) => awAccuracyFromGuess(Number(row.guessed_age), Number(row.real_age_years))).filter((value): value is number => value != null);
+    const avgAcc90d = accuracies.length ? accuracies.reduce((sum, value) => sum + value, 0) / accuracies.length : undefined;
+    const rawPower = powerResult.data ?? null;
+    const powerScore = toFiniteNumber(rawPower?.p_score);
+    const level = getPowerLevel(powerScore);
+    const referralBonus = toFiniteNumber(rawPower?.b_score);
+    const rejectedPhotos = toFiniteNumber(details?.rejectedPhotos360d);
+    const penalties = toFiniteNumber(rawPower?.t_score) ?? (rejectedPhotos == null ? null : -100 * rejectedPhotos);
+    const streak = countCurrentTipStreak(guessRows as Array<{ created_at?: string | null }>);
+    return {
+      powerScore,
+      ...level,
+      parts: { tipping: toFiniteNumber(rawPower?.a_score), accuracy: avgAcc90d ?? null, activeDays: toFiniteNumber(rawPower?.c_score), uploads: toFiniteNumber(rawPower?.r_score), streak, referrals: referralBonus && referralBonus > 0 ? referralBonus : null, penalties },
+      raw: { guessesPublic90d, guessesAnonymous90d, avgAcc90d, activeDays90d, uploads90d: toFiniteNumber(details?.uploads90d) ?? 0, uploads30d: toFiniteNumber(details?.uploads30d) ?? 0, rejectedPhotos360d: toFiniteNumber(details?.rejectedPhotos360d) ?? 0, currentStreakDays: streak, tipsToday, streakDoneToday: tipsToday > 0, referralBonus: referralBonus ?? undefined },
+    };
+  }
+
   const {
     data: { user },
     error: authError,
@@ -835,10 +899,43 @@ export type AwAgeTrajectoryRow = {
   real_age_at_point: number | null;
   aw_age_at_point: number | null;
   images_used: number;
+  image_id?: number;
 };
 
-export async function getMyAwAgeTrajectory(view: AwAgeTrajectoryView): Promise<AwAgeTrajectoryRow[]> {
-  if (isCloudflareBackend) { const response = await fetch(`/api/cloudflare/stats?action=trajectory&view=${encodeURIComponent(view)}`, { credentials: "include" }); const payload = await response.json().catch(() => null) as { error?: string; rows?: Array<Record<string, unknown>> } | null; if (!response.ok) throw new Error(payload?.error ?? "Historii se nepodařilo načíst."); return (payload?.rows ?? []).map((row) => ({ point_date: String(row.point_date ?? ""), real_age_at_point: toFiniteNumber(row.real_age_at_point), aw_age_at_point: toFiniteNumber(row.aw_age_at_point), images_used: Number(row.images_used ?? 0) })); }
+export type AwAgePointPhoto = { id: number; taken_at: string; guesses_used: number };
+
+export async function getMyAwAgePointPhotos(
+  date: string,
+  filters: { tags: string[]; includeExperimental: boolean },
+  signal: AbortSignal,
+): Promise<AwAgePointPhoto[]> {
+  const query = new URLSearchParams({ action: "trajectory-photos", date });
+  for (const tag of normalizeStatsTags(filters.tags)) query.append("tag", tag);
+  if (filters.includeExperimental) query.set("experimental", "1");
+  const response = await fetch(`/api/cloudflare/stats?${query}`, { credentials: "include", signal });
+  const payload = await response.json().catch(() => null) as { error?: string; photos?: AwAgePointPhoto[] } | null;
+  if (!response.ok || !payload?.photos) throw new Error(payload?.error ?? "Fotky se nepodařilo načíst.");
+  return payload.photos;
+}
+
+export async function getMyAwAgeTrajectory(
+  view: AwAgeTrajectoryView,
+  filters: { tags?: string[]; includeExperimental?: boolean } = {},
+): Promise<AwAgeTrajectoryRow[]> {
+  if (isCloudflareBackend) {
+    const query = new URLSearchParams({ action: "trajectory", view });
+    for (const tag of normalizeStatsTags(filters.tags ?? [])) query.append("tag", tag);
+    if (filters.includeExperimental) query.set("experimental", "1");
+    const response = await fetch(`/api/cloudflare/stats?${query}`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; rows?: Array<Record<string, unknown>> } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Historii se nepodařilo načíst.");
+    return (payload?.rows ?? []).map((row) => ({
+      point_date: String(row.point_date ?? ""),
+      real_age_at_point: toFiniteNumber(row.real_age_at_point),
+      aw_age_at_point: toFiniteNumber(row.aw_age_at_point),
+      images_used: Number(row.images_used ?? 0),
+    }));
+  }
   const { data, error } = await supabase.rpc("get_my_aw_age_trajectory", {
     p_view: view,
   });
@@ -1160,6 +1257,41 @@ export async function getMyTipCountHistory(view: TipCountHistoryView): Promise<T
 }
 
 export async function getMyGenerationAwPerception(): Promise<GenerationAwPerceptionRow[]> {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/stats?action=generation-perception", { credentials: "include" });
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+      rows?: Array<Record<string, unknown>>;
+    } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Generační rozložení se nepodařilo načíst.");
+
+    const byGeneration = new Map(
+      (payload?.rows ?? []).map((row) => [
+        String(row.generation ?? ""),
+        {
+          guesserCount: Number(row.guesser_count ?? 0),
+          tipsCount: Number(row.tips_count ?? 0),
+          avgGuessedAge: toFiniteNumber(row.avg_guessed_age),
+        },
+      ])
+    );
+
+    const generations: Array<Omit<GenerationAwPerceptionRow, "guesserCount" | "tipsCount" | "avgGuessedAge">> = [
+      { generation: "Tichá generace", bornRange: "nar. cca 1928-1945", note: null },
+      { generation: "Boomers", bornRange: "nar. cca 1946-1964", note: null },
+      { generation: "Generace X", bornRange: "nar. cca 1965-1980", note: "Vyrůstali za socialismu, dospělost po revoluci." },
+      { generation: "Generace Y (Milleniálové)", bornRange: "nar. cca 1981-1996", note: null },
+      { generation: "Generace Z", bornRange: "nar. cca 1997-2012", note: null },
+    ];
+
+    return generations.map((generation) => ({
+      ...generation,
+      guesserCount: byGeneration.get(generation.generation)?.guesserCount ?? 0,
+      tipsCount: byGeneration.get(generation.generation)?.tipsCount ?? 0,
+      avgGuessedAge: byGeneration.get(generation.generation)?.avgGuessedAge ?? null,
+    }));
+  }
+
   const {
     data: { user },
     error: authError,
@@ -1291,6 +1423,23 @@ export async function getMyTopPostsByMetric(
   direction: TopPostSortDirection = "desc",
   limit = 10
 ): Promise<TopPostStatsRow[]> {
+  if (isCloudflareBackend) {
+    const params = new URLSearchParams({ action: "top-posts", metric, direction, limit: String(limit) });
+    const response = await fetch(`/api/cloudflare/stats?${params}`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; rows?: Array<Record<string, unknown>> } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Vývoj příspěvků se nepodařilo načíst.");
+    return (payload?.rows ?? []).map((row) => ({
+      postId: Number(row.postId ?? 0),
+      title: String(row.title ?? ""),
+      createdAt: row.createdAt ? String(row.createdAt) : null,
+      imageCount: Number(row.imageCount ?? 0),
+      viewsCount: Number(row.viewsCount ?? 0),
+      commentsCount: Number(row.commentsCount ?? 0),
+      likesCount: Number(row.likesCount ?? 0),
+      guessesCount: Number(row.guessesCount ?? 0),
+    })).filter((row) => Number.isInteger(row.postId) && row.postId > 0);
+  }
+
   const {
     data: { user },
     error: authError,

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getMyAdminAlerts } from "@/lib/api/adminAlerts";
 import type { DbUserRole } from "@/types/db";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 type AdminSection =
   | "users"
@@ -46,10 +47,11 @@ export default function AdminSectionNav({ active }: { active: AdminSection }) {
 
   useEffect(() => {
     let mounted = true;
-    fetch("/api/admin/me")
+    fetch(isCloudflareBackend ? "/api/cloudflare/profile/me" : "/api/admin/me", { credentials: "include" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (mounted) setRole((data?.role ?? "user") as DbUserRole);
+        const resolvedRole = isCloudflareBackend ? data?.profile?.role : data?.role;
+        if (mounted) setRole((resolvedRole ?? "user") as DbUserRole);
       })
       .catch(() => {
         if (mounted) setRole("user");

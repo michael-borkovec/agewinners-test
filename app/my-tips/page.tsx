@@ -1,4 +1,4 @@
-﻿/**
+/**
  * File: app/my-tips/page.tsx
  *
  * Purpose:
@@ -20,12 +20,19 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { loadMyTipPosts, type MyTipPostGroup, type MyTipPhotoRow } from "@/lib/api/myTips";
+import {
+  loadMyTipPostForImage,
+  loadMyTipPostPage,
+  type MyTipPostGroup,
+  type MyTipPhotoRow,
+} from "@/lib/api/myTips";
 import { useAuth } from "@/components/auth/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import { hideFeedImage, PHOTO_CATEGORY_LABELS, type PhotoCategory, unhideFeedImage } from "@/lib/api/posts";
 import { SectionHeaderFilter } from "@/components/SectionHeaderFilter";
 import SoftEmptyState from "@/components/SoftEmptyState";
@@ -126,11 +133,6 @@ function shouldUseRelativePrefix(text: string) {
   return /\b\d+\s*(min|h)\b/.test(text);
 }
 
-function safeNumber(v: any): number | null {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-}
-
 function fmt1(n: number | null, fallback = "—") {
   if (typeof n !== "number" || !Number.isFinite(n)) return fallback;
   return n.toFixed(1);
@@ -189,9 +191,9 @@ type ReactionOption = {
 };
 
 const REACTION_OPTIONS: ReactionOption[] = [
-  { key: "like", label: "Like", emoji: "ðŸ‘", bgClass: "bg-sky-100" },
+  { key: "like", label: "Like", emoji: "👍", bgClass: "bg-sky-100" },
   { key: "clap", label: "Tleskám", emoji: "👏", bgClass: "bg-emerald-100" },
-  { key: "care", label: "Podpora", emoji: "ðŸ¤—", bgClass: "bg-violet-100" },
+  { key: "care", label: "Podpora", emoji: "🤗", bgClass: "bg-violet-100" },
   { key: "love", label: "Láska", emoji: "❤️", bgClass: "bg-rose-100" },
   { key: "insight", label: "Zajímavé", emoji: "💡", bgClass: "bg-amber-100" },
   { key: "fun", label: "Úsměv", emoji: "😊", bgClass: "bg-cyan-100" },
@@ -374,12 +376,6 @@ function thumbImageClass(isPortrait: boolean) {
   return isPortrait ? "h-full w-full object-cover object-top" : "h-full w-full object-cover object-center";
 }
 
-function computeAwScorePct(realAge: number | null, awAge: number | null): number | null {
-  if (typeof realAge !== "number" || !Number.isFinite(realAge) || realAge <= 0) return null;
-  if (typeof awAge !== "number" || !Number.isFinite(awAge)) return null;
-  return ((awAge - realAge) / realAge) * 100;
-}
-
 function TipInfoBox({
   realAge,
   awAge,
@@ -396,20 +392,20 @@ function TipInfoBox({
   const photoCategoryText = getPhotoCategoryText(photoCategory);
 
   return (
-    <div className="w-fit max-w-full space-y-2 text-center text-xs">
-      <div className="inline-grid grid-cols-3 gap-1.5">
+    <div className="w-full max-w-full space-y-2 text-center text-xs">
+      <div className="grid w-full grid-cols-3 gap-1.5">
         <div className="rounded-xl bg-white px-2 py-1.5">
-          <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">Vek</div>
+          <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">Věk</div>
           <div className="mt-1 text-[0.99rem] font-bold leading-none text-slate-900">{fmtInt(realAge)}</div>
         </div>
 
         <div className="rounded-xl bg-white px-2 py-1.5">
-          <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">AW vek</div>
+          <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">AW věk</div>
           <div className="mt-1 text-[0.99rem] font-bold leading-none text-slate-900">{fmt1(awAge)}</div>
         </div>
 
         <div className="rounded-xl bg-white px-2 py-1.5">
-          <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">Tvuj tip</div>
+          <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">Tvůj tip</div>
           <div className="mt-1 text-[0.99rem] font-bold leading-none text-slate-900">{fmtInt(myTip)}</div>
         </div>
       </div>
@@ -706,7 +702,7 @@ function TipPhotoCard({
   const imageSizes = fullWidth
     ? "(max-width: 640px) calc(100vw - 32px), 900px"
     : "(max-width: 640px) calc(100vw - 32px), 440px";
-  const widthClass = fullWidth ? "mx-auto w-full max-w-[65%]" : "w-full";
+  const widthClass = fullWidth ? "mx-auto w-full sm:max-w-[65%]" : "w-full";
   const frameClass = frameless ? `${widthClass} bg-transparent p-0` : `${widthClass} rounded-2xl bg-slate-50 p-3`;
   const [reactionPickerOpen, setReactionPickerOpen] = useState(false);
   const activeReaction = reactionOptionByKey(myReaction);
@@ -863,7 +859,7 @@ function TipPhotoCard({
             </button>
           </div>
 
-          <div className="mt-3 grid w-full grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+          <div className="mt-3 grid w-full grid-cols-1 items-stretch gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <div className="min-w-0">
               <TipInfoBox realAge={realAge} awAge={awAge} myTip={myTip} />
             </div>
@@ -984,6 +980,7 @@ const IDENTITY_DELAY_HOURS = 24;
 const WAITING_AVATAR = "/waiting.jpg";
 
 const ALL_CATS = Object.keys(PHOTO_CATEGORY_LABELS) as PhotoCategory[];
+const TIPS_PAGE_SIZE = 10;
 
 export default function MyTipsPage() {
   const { userId } = useAuth();
@@ -995,6 +992,9 @@ export default function MyTipsPage() {
 
   const [onlyAlbums, setOnlyAlbums] = useState(false);
   const [groups, setGroups] = useState<MyTipPostGroup[]>([]);
+  const [nextOffset, setNextOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const [filterCats, setFilterCats] = useState<PhotoCategory[]>([]);
   const filterOptions = useMemo(() => ALL_CATS.map((c) => ({ key: c, label: PHOTO_CATEGORY_LABELS[c] })), []);
@@ -1003,7 +1003,7 @@ export default function MyTipsPage() {
   const statusOptions = useMemo(
     () => [
       { key: "anonymni", label: "Anonymní" },
-      { key: "bez_komentaru", label: "Bez komentářu" },
+      { key: "bez_komentaru", label: "Bez komentářů" },
       { key: "odhalene", label: "Odhalené" },
     ],
     []
@@ -1060,6 +1060,13 @@ export default function MyTipsPage() {
 
   async function loadPrivilegedFlag() {
     if (!userId) return;
+    if (isCloudflareBackend) {
+      const res = await fetch("/api/cloudflare/profile/me", { credentials: "include" });
+      const data = await res.json().catch(() => null) as { profile?: { super_user?: unknown; role?: unknown } } | null;
+      const profile = data?.profile;
+      setIsPrivilegedViewer(Boolean(profile?.super_user) || profile?.role === "moderator" || profile?.role === "admin");
+      return;
+    }
 
     const { data, error } = await supabase
       .from("user_profiles")
@@ -1087,16 +1094,55 @@ export default function MyTipsPage() {
 
     try {
       await loadPrivilegedFlag();
-      const [data, nextRevealDelayDays] = await Promise.all([
-        loadMyTipPosts({ currentUserId: userId, limit: 400 }),
-        getPostRevealDelayDays(),
+      const nextRevealDelayDays = await getPostRevealDelayDays();
+      const [page, focusedGroup] = await Promise.all([
+        loadMyTipPostPage({
+          currentUserId: userId,
+          limit: TIPS_PAGE_SIZE,
+          offset: 0,
+          revealDelayDays: nextRevealDelayDays,
+        }),
+        focusImageId
+          ? loadMyTipPostForImage({
+              currentUserId: userId,
+              imageId: focusImageId,
+              revealDelayDays: nextRevealDelayDays,
+            })
+          : Promise.resolve(null),
       ]);
-      setGroups(data);
+      setGroups(focusedGroup && !page.groups.some((group) => group.postId === focusedGroup.postId) ? [...page.groups, focusedGroup] : page.groups);
+      setNextOffset(page.nextOffset);
+      setHasMore(page.hasMore);
       setRevealDelayDays(nextRevealDelayDays);
     } catch (e: any) {
       setErr(e?.message ?? "Tipy se nepodařilo načíst.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function loadMore() {
+    if (!userId || loadingMore || !hasMore) return;
+
+    setLoadingMore(true);
+    setErr(null);
+    try {
+      const page = await loadMyTipPostPage({
+        currentUserId: userId,
+        limit: TIPS_PAGE_SIZE,
+        offset: nextOffset,
+        revealDelayDays,
+      });
+      setGroups((current) => {
+        const knownPostIds = new Set(current.map((group) => group.postId));
+        return [...current, ...page.groups.filter((group) => !knownPostIds.has(group.postId))];
+      });
+      setNextOffset(page.nextOffset);
+      setHasMore(page.hasMore);
+    } catch (e: any) {
+      setErr(e?.message ?? "Další tipy se nepodařilo načíst.");
+    } finally {
+      setLoadingMore(false);
     }
   }
 
@@ -1414,19 +1460,31 @@ export default function MyTipsPage() {
   }, [
     groups,
     onlyAlbums,
-    filterCats.join("|"),
-    statusFilters.join("|"),
-    visibilityFilters.join("|"),
+    filterCats,
+    statusFilters,
+    visibilityFilters,
     isPrivilegedViewer,
     nowMs,
     identityDelayMs,
     revealDelayDays,
   ]);
 
+  const displayedGroups = visibleGroups;
+  const hasActiveFilter = onlyAlbums || filterCats.length > 0 ||
+    (statusFilters.length > 0 && statusFilters.length < statusOptions.length) ||
+    visibilityFilters.some((value) => value !== "vsechny");
+
+  function clearFilters() {
+    setFilterCats([]);
+    setStatusFilters([]);
+    setVisibilityFilters([]);
+    setOnlyAlbums(false);
+  }
+
   useEffect(() => {
     const revealedImageIds: number[] = [];
 
-    for (const g of visibleGroups) {
+    for (const g of displayedGroups) {
       const revealMeta = getPostRevealMeta({
         photos: g.photos ?? [],
         revealDelayDays,
@@ -1446,7 +1504,7 @@ export default function MyTipsPage() {
       void ensureImageCommentsLoaded(imageId, true);
     });
     void loadReactionsForImages(revealedImageIds);
-  }, [visibleGroups, isPrivilegedViewer, revealDelayDays, identityDelayMs]);
+  }, [displayedGroups, isPrivilegedViewer, revealDelayDays, identityDelayMs]);
 
   useEffect(() => {
     if (!focusImageId || !focusComments) return;
@@ -1505,7 +1563,7 @@ export default function MyTipsPage() {
         <div className="rounded-xl border bg-white p-6">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/ui/Menu-Moje-tipy.ico" alt="" className="h-[2.1em] w-[2.1em] shrink-0" />
+            <img src={NAVIGATION_ICONS.tips} alt="" className="h-[2.1em] w-[2.1em] shrink-0" />
             <h1 className="text-[1.625rem] font-semibold leading-tight">
               Moje tipy
             </h1>
@@ -1514,7 +1572,7 @@ export default function MyTipsPage() {
 
           <div className="mt-4 flex flex-wrap gap-3">
             <Link href="/login" className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
-              Prihlásit se
+              Přihlásit se
             </Link>
             <Link href="/register" className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-200">
               Registrovat se
@@ -1529,7 +1587,7 @@ export default function MyTipsPage() {
     <div className="mx-auto max-w-4xl">
       <SectionHeaderFilter
         title="Moje tipy"
-        iconPath="/ui/Menu-Moje-tipy.ico"
+        iconPath={NAVIGATION_ICONS.tips}
         refreshIconPath="/icons/action/refresh.png"
         refreshActiveIconPath="/ui/refresh-rot.gif"
         refreshActiveDurationMs={5000}
@@ -1553,6 +1611,7 @@ export default function MyTipsPage() {
         selectOptions={albumScopeOptions}
         selectValue={onlyAlbums ? "jen_alba" : "vse"}
         onSelectChange={(next) => setOnlyAlbums(next === "jen_alba")}
+        onRefresh={reload}
         showClearAll
         doneButtonClassName="bg-[#32CD32] text-white hover:bg-[#28b828]"
       />
@@ -1560,7 +1619,7 @@ export default function MyTipsPage() {
       <div className="p-4">
         {isPrivilegedViewer ? (
           <div className="mb-4 rounded-xl border bg-white p-4">
-            <div className="text-xs font-semibold text-emerald-700">PRIVILEGED: vidíš vše okamžite</div>
+            <div className="text-xs font-semibold text-emerald-700">PRIVILEGED: vidíš vše okamžitě</div>
           </div>
         ) : null}
 
@@ -1569,17 +1628,26 @@ export default function MyTipsPage() {
 
         {!loading && !err && visibleGroups.length === 0 ? (
           <SoftEmptyState
-            title={onlyAlbums ? "Zatím tu nemáš tipy u alb" : "Zatím tu nemáš žádné tipy"}
+            title={hasActiveFilter ? (hasMore ? "V načtených tipech není žádná shoda" : "Tomuto filtru neodpovídá žádný tip") : "Zatím tu nemáš žádné tipy"}
             text={
-              onlyAlbums
-                ? "Jakmile otipuješ všechny fotky v některém albu, po odhalení se ti jeho výsledek objeví právě tady."
+              hasActiveFilter
+                ? (hasMore ? "Můžeš načíst další tipy nebo zrušit filtr." : "Zruš filtr a zobraz všechny své tipy.")
                 : "Tady se později objeví posty a alba, u kterých už máš tipování dokončené a můžeš se vrátit k výsledkům."
+            }
+            action={
+              hasActiveFilter ? (
+                <button type="button" onClick={clearFilters} className="inline-flex min-h-11 items-center rounded-lg bg-[#32CD32] px-4 py-2 text-sm font-semibold text-white hover:bg-[#28b828]">
+                  Zrušit filtr
+                </button>
+              ) : <Link href="/" className="inline-flex min-h-11 items-center rounded-lg bg-[#32CD32] px-4 py-2 text-sm font-semibold text-white hover:bg-[#28b828]">
+                Přejít k tipování
+              </Link>
             }
           />
         ) : null}
 
         <div className="space-y-4">
-          {visibleGroups.map((g) => {
+          {displayedGroups.map((g) => {
             const isAlbum = !!g.albumId;
             const revealSourcePhotos = ((g as MyTipPostGroup & { allPhotos?: MyTipPhotoRow[] }).allPhotos ?? g.photos) as MyTipPhotoRow[];
             const revealMeta = getPostRevealMeta({
@@ -1768,6 +1836,20 @@ export default function MyTipsPage() {
           })}
         </div>
 
+        {!loading && !err && hasMore ? (
+          <div className="mt-6 flex justify-center">
+            <AwButton
+              type="button"
+              variant="secondary"
+              onClick={() => void loadMore()}
+              disabled={loadingMore}
+              className="min-h-11 px-6"
+            >
+              {loadingMore ? "Načítám další…" : "Načíst další tipy"}
+            </AwButton>
+          </div>
+        ) : null}
+
         <ImageGalleryModal<TipGalleryImage>
           open={zoom.open && zoomImages.length > 0}
           images={zoomImages}
@@ -1794,7 +1876,7 @@ export default function MyTipsPage() {
                 </>
               ) : (
                 <div className="rounded-xl bg-amber-50 px-3 py-2 text-center text-sm text-amber-900">
-                  <span className="font-semibold">Tvuj tip {fmtInt(item.photo.guessedAge)}</span>
+                  <span className="font-semibold">Tvůj tip {fmtInt(item.photo.guessedAge)}</span>
                   <br />
                   Tipoval/a jsi {formatRelativeUiTimestamp(item.photo.createdAt)}. Autora a komentáře uvidíš za{" "}
                   <span className="font-semibold">{formatRevealRemaining(zoom.remainingMs)}</span>.

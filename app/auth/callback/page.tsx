@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { getCloudflareBrowserSession, isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 type CallbackState = "checking" | "success" | "error";
 
@@ -50,6 +51,23 @@ function getReadableErrorMessage(errorCode: string | null, errorDescription: str
   return "Potvrzení e-mailu se nepodařilo. Zkuste prosím použít nejnovější e-mail s potvrzovacím odkazem.";
 }
 
+async function getPostAuthDestination() {
+  const { data: userResult } = await supabase.auth.getUser();
+  const user = userResult.user;
+  if (!user) return "/login";
+
+  const provider = typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : "email";
+  if (provider !== "google" && provider !== "azure") return "/profile/basic";
+
+  const { data: profile } = await supabase
+    .from("user_profiles")
+    .select("date_of_birth")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  return profile?.date_of_birth ? "/" : "/onboarding";
+}
+
 export default function AuthCallbackPage() {
   const router = useRouter();
   const [state, setState] = useState<CallbackState>("checking");
@@ -59,6 +77,20 @@ export default function AuthCallbackPage() {
     let active = true;
 
     async function handleCallback() {
+      if (isCloudflareBackend) {
+        const session = await getCloudflareBrowserSession();
+        if (!active) return;
+        if (session) {
+          setState("success");
+          setMessage("Přihlášení je ověřené. Za chvíli vás přesměrujeme do profilu.");
+          window.setTimeout(() => router.replace("/profile/basic"), 300);
+        } else {
+          setState("error");
+          setMessage("Tento odkaz patří původnímu přihlášení. Přihlaste se prosím e-mailem a heslem.");
+        }
+        return;
+      }
+
       const { code, error, errorCode, errorDescription } = getCallbackParams();
 
       if (error || errorCode) {
@@ -79,9 +111,11 @@ export default function AuthCallbackPage() {
           return;
         }
 
+        const destination = await getPostAuthDestination();
+        if (!active) return;
         setState("success");
         setMessage("E-mail je potvrzený. Za chvíli vás přesměrujeme do profilu.");
-        window.setTimeout(() => router.replace("/profile/basic"), 900);
+        window.setTimeout(() => router.replace(destination), 900);
         return;
       }
 
@@ -90,9 +124,11 @@ export default function AuthCallbackPage() {
       if (!active) return;
 
       if (data.session) {
+        const destination = await getPostAuthDestination();
+        if (!active) return;
         setState("success");
         setMessage("E-mail je potvrzený. Za chvíli vás přesměrujeme do profilu.");
-        window.setTimeout(() => router.replace("/profile/basic"), 900);
+        window.setTimeout(() => router.replace(destination), 900);
         return;
       }
 

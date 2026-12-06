@@ -6,7 +6,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import AwButton from "@/components/AwButton";
 import CloseButton from "@/components/CloseButton";
 import { useGalleryNavigation } from "@/hooks/useGalleryNavigation";
 import { IMAGE_ZOOM_MAX_SCALE, IMAGE_ZOOM_MIN_SCALE, IMAGE_ZOOM_STEP, useImageZoomPan } from "@/hooks/useImageZoomPan";
@@ -193,7 +192,7 @@ export default function ImageGalleryModal<T extends GalleryImage>({
     <div
       ref={modalRef}
       tabIndex={-1}
-      className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden bg-black/80 p-3 outline-none sm:p-4"
+      className="fixed inset-0 z-[120] flex items-center justify-center overflow-hidden bg-black/80 p-3 outline-none sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Prohlížení fotek"
@@ -268,7 +267,6 @@ export default function ImageGalleryModal<T extends GalleryImage>({
         className="relative z-20 flex h-[calc(100vh-1.5rem)] w-full max-w-6xl flex-col items-center justify-center sm:h-[calc(100vh-2rem)]"
         onClick={(event) => event.stopPropagation()}
       >
-        {renderCaption?.(currentItem, currentIndex)}
         <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
           <div
             className={[
@@ -296,6 +294,7 @@ export default function ImageGalleryModal<T extends GalleryImage>({
             />
           </div>
         </div>
+        {renderCaption?.(currentItem, currentIndex)}
         <div className="w-full shrink-0">{renderFooter?.(currentItem, currentIndex)}</div>
       </div>
 

@@ -9,8 +9,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import { useAuth } from "@/components/auth/AuthContext";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 function fmtDate(iso: string | null, fallback = "—") {
   if (!iso) return fallback;
@@ -37,7 +38,7 @@ export default function AlbumDetailPage() {
 
   const albumId = useMemo(() => Number(params?.albumId), [params]);
 
-  const [session, setSession] = useState<Session | null>(null);
+  const { userId } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -48,25 +49,6 @@ export default function AlbumDetailPage() {
   const [photosCount, setPhotosCount] = useState(0);
   const [tipsTotal, setTipsTotal] = useState(0);
   const [awComputed, setAwComputed] = useState<number | null>(null);
-
-  // session
-  useEffect(() => {
-    let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      setSession(data.session ?? null);
-    });
-
-    const { data: sub } = supabase.auth.onAuthStateChange((_evt, s) => {
-      setSession(s ?? null);
-    });
-
-    return () => {
-      mounted = false;
-      sub.subscription.unsubscribe();
-    };
-  }, []);
 
   // load album + aggregates
   useEffect(() => {
@@ -79,7 +61,7 @@ export default function AlbumDetailPage() {
         return;
       }
 
-      if (!session?.user?.id) {
+      if (!userId) {
         setError("Pro detail alba se prosím přihlas.");
         setLoading(false);
         return;
@@ -87,6 +69,25 @@ export default function AlbumDetailPage() {
 
       setLoading(true);
       setError(null);
+
+      if (isCloudflareBackend) {
+        const res = await fetch(`/api/cloudflare/profile-library?action=album-detail&id=${encodeURIComponent(String(albumId))}`, { credentials: "include" });
+        const data = await res.json().catch(() => null) as Record<string, unknown> | null;
+        if (cancelled) return;
+        if (!res.ok || !data) {
+          setError(typeof data?.error === "string" ? data.error : "Album nenalezeno nebo nemáš přístup.");
+          setAlbum(null);
+          setLoading(false);
+          return;
+        }
+        setAlbum({ id: Number(data.id), title: typeof data.title === "string" ? data.title : null, description: typeof data.description === "string" ? data.description : null, aw_age: typeof data.aw_age === "number" ? data.aw_age : null, created_at: typeof data.created_at === "string" ? data.created_at : null });
+        setCoverUrl(typeof data.cover_url === "string" ? data.cover_url : null);
+        setPhotosCount(Number(data.photos_count ?? 0));
+        setTipsTotal(Number(data.tips_total ?? 0));
+        setAwComputed(typeof data.aw_age_computed === "number" ? data.aw_age_computed : null);
+        setLoading(false);
+        return;
+      }
 
       // 1) Album
       const { data: a, error: aErr } = await supabase
@@ -226,7 +227,7 @@ export default function AlbumDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [albumId, session?.user?.id]);
+  }, [albumId, userId]);
 
   const awFinal = album?.aw_age ?? awComputed;
 

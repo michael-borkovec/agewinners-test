@@ -19,6 +19,7 @@
 
 "use client";
 
+import { useIntroductoryGuessMode } from "@/components/auth/IntroductoryGuessMode";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import AgeGuessSlider from "@/components/AgeGuessSlider";
@@ -28,11 +29,13 @@ import { awAlert, awConfirm } from "@/components/AwDialog";
 import EmojiTextarea from "@/components/EmojiTextarea";
 import EditImageModal, { type EditImageInitial } from "@/components/EditImageModal";
 import ImageGalleryModal, { type GalleryImage } from "@/components/ImageGalleryModal";
+import ExpandablePhotoCaption from "@/components/ExpandablePhotoCaption";
 import ReportCommentModal from "@/components/ReportCommentModal";
 import ReportImageModal from "@/components/ReportImageModal";
 import ReportPostModal from "@/components/ReportPostModal";
 import { getMyLatestGuessAgesForImages, getPublicAgeGuessDetails, type PublicAgeGuessDetail } from "@/lib/api/ageGuesses";
 import { createImageComment, deleteComment, getImageComments, type CommentRow } from "@/lib/api/comments";
+import { computeAwScoreNormPct, formatAwScore } from "@/lib/aw/score";
 import {
   getImageReactionDetails,
   getImageReactionSummary,
@@ -74,9 +77,9 @@ const REACTION_OPTIONS: Array<{
   emoji: string;
   bgClass: string;
 }> = [
-  { key: "like", label: "Like", emoji: "ðŸ‘", bgClass: "bg-sky-100" },
+  { key: "like", label: "Like", emoji: "👍", bgClass: "bg-sky-100" },
   { key: "clap", label: "Tleskám", emoji: "👏", bgClass: "bg-emerald-100" },
-  { key: "care", label: "Podpora", emoji: "ðŸ¤—", bgClass: "bg-violet-100" },
+  { key: "care", label: "Podpora", emoji: "🤗", bgClass: "bg-violet-100" },
   { key: "love", label: "Láska", emoji: "❤️", bgClass: "bg-rose-100" },
   { key: "insight", label: "Zajímavé", emoji: "💡", bgClass: "bg-amber-100" },
   { key: "fun", label: "Úsměv", emoji: "😊", bgClass: "bg-cyan-100" },
@@ -91,7 +94,10 @@ type PostCardProps = {
   currentUserId: string | null;
   isSuperUser?: boolean;
   forceInlineGuess?: boolean;
+  guideFeedGuess?: boolean;
+  feedGuessFeedback?: ReactNode;
   hideViewerMetadata?: boolean;
+  readOnly?: boolean;
   showPostMenu?: boolean;
   onAgeGuess?: (imageId: number, age: number) => Promise<{ ok: boolean; message?: string } | void>;
   onPostDeleted?: () => void | Promise<void>;
@@ -108,7 +114,11 @@ type PostCardProps = {
   framelessImages?: boolean;
   borderlessCard?: boolean;
   hideTimestamps?: boolean;
+  hideAuthorName?: boolean;
+  postTitleOverride?: string | null;
   imageTileClassName?: string;
+  imageContextTitle?: string | null;
+  imageContextTooltip?: string | null;
   highlightGuessed?: boolean;
   hideChallengeTags?: boolean;
 };
@@ -236,9 +246,7 @@ function getPhotoOrientation(width: number, height: number): PhotoOrientation {
 }
 
 function computeAwScorePct(realAge: number | null, awAge: number | null): number | null {
-  if (typeof realAge !== "number" || !Number.isFinite(realAge) || realAge <= 0) return null;
-  if (typeof awAge !== "number" || !Number.isFinite(awAge)) return null;
-  return ((awAge - realAge) / realAge) * 100;
+  return computeAwScoreNormPct(realAge, awAge);
 }
 
 function reactionOptionByKey(key: ImageReactionKey | null | undefined) {
@@ -316,7 +324,7 @@ function OwnerInfoBox(props: {
     <div className="w-fit max-w-full space-y-2 text-center text-xs">
       <div className={`inline-grid gap-1.5 ${props.mode === "aw_score" ? "grid-cols-3" : "grid-cols-2"}`}>
         <div className="rounded-xl bg-white px-2 py-1.5">
-          <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">Vek</div>
+          <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">Věk</div>
           <div className="mt-1 text-[0.99rem] font-bold leading-none text-slate-900">{formatNum(props.realAge)}</div>
         </div>
 
@@ -329,7 +337,7 @@ function OwnerInfoBox(props: {
           <div className="rounded-xl bg-white px-2 py-1.5">
             <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">AW skóre</div>
             <div className="mt-1 text-[0.99rem] font-bold leading-none text-slate-900">
-              {awScore == null ? "-" : `${awScore >= 0 ? "+" : ""}${awScore.toFixed(1)} %`}
+              {formatAwScore(awScore, "-")}
             </div>
           </div>
         ) : null}
@@ -459,7 +467,10 @@ function PhotoTile(props: {
   busyKey: string | null;
   ownerInfoMode: "default" | "aw_score";
   canGuessInline: boolean;
+  guideFeedGuess?: boolean;
+  feedGuessFeedback?: ReactNode;
   hideComment?: boolean;
+  showMenu?: boolean;
   renderCommentAboveImage?: boolean;
   onSubmitGuess?: (imageId: number, age: number) => Promise<{ ok: boolean; message?: string }>;
   onThumbLoad: (imageId: number, el: HTMLImageElement | null) => void;
@@ -477,6 +488,7 @@ function PhotoTile(props: {
   bareImage?: boolean;
   hideChallengeTags?: boolean;
 }) {
+  const introductoryMode = useIntroductoryGuessMode();
   const { img, imageId, viewerGuessAge, isMine, isSuperUser, orientation, fullWidth, menuOpen, busyKey, ownerInfoMode, canGuessInline, onSubmitGuess } = props;
   const thumb = imagePreviewUrl(img, Boolean(props.preferMediumPreview));
   const responsiveImage = buildResponsiveImageSources({
@@ -514,7 +526,7 @@ function PhotoTile(props: {
     <div id={props.containerId} className={`${widthClass} ${frameClass}`}>
       <div className={props.bareImage || props.frameless ? "group/photo relative" : "group/photo relative"}>
         {!props.hideComment && props.renderCommentAboveImage && img?.comment ? (
-          <p className="mb-3 text-sm text-slate-700">{String(img.comment)}</p>
+          <ExpandablePhotoCaption text={String(img.comment)} className="mb-3 text-slate-700" />
         ) : null}
 
         {responsiveImage.src || thumb ? (
@@ -524,13 +536,13 @@ function PhotoTile(props: {
             className={imageShellClass}
             title={zoomHint}
           >
-            <div className={imageInnerClass}>
+            <div className={`${imageInnerClass} ${props.guideFeedGuess ? "max-h-[min(38svh,380px)] bg-slate-50" : ""}`}>
               <img
                 src={responsiveImage.src || thumb}
                 srcSet={responsiveImage.srcSet}
                 sizes={responsiveImage.srcSet ? imageSizes : undefined}
                 alt={img?.comment ? String(img.comment) : "Fotka v postu"}
-                className={imageClass}
+                className={props.guideFeedGuess ? "h-full w-full object-contain" : imageClass}
                 onLoad={(e) => imageId && props.onThumbLoad(imageId, e.currentTarget)}
               />
             </div>
@@ -560,7 +572,7 @@ function PhotoTile(props: {
           </div>
         ) : null}
 
-        {imageId ? (
+        {props.showMenu !== false && imageId ? (
           <div
             className={`absolute right-3 top-3 transition-opacity sm:right-4 sm:top-4 ${
               menuOpen ? "opacity-100" : "opacity-100 sm:pointer-events-none sm:opacity-0 sm:group-hover/photo:pointer-events-auto sm:group-hover/photo:opacity-100"
@@ -599,7 +611,7 @@ function PhotoTile(props: {
 
       <div className={props.bareImage ? "space-y-3 pt-3" : "space-y-3 px-3 pb-3 pt-3"}>
         {!props.hideComment && !props.renderCommentAboveImage && img?.comment ? (
-          <p className="text-sm text-slate-700">{String(img.comment)}</p>
+          <ExpandablePhotoCaption text={String(img.comment)} className="text-slate-700" />
         ) : null}
 
         {isMine ? (
@@ -611,14 +623,20 @@ function PhotoTile(props: {
             />
           )
         ) : showInlineGuess && imageId && onSubmitGuess ? (
-          <div className="rounded-xl bg-white p-3">
+          <div
+            data-untipped-photo={canGuessInline && !hasViewerGuess ? "" : undefined}
+            tabIndex={canGuessInline && !hasViewerGuess ? -1 : undefined}
+            className="scroll-mt-40 rounded-xl bg-white p-3 focus-within:ring-2 focus-within:ring-emerald-600"
+          >
             <AgeGuessSlider
               key={`inline-guess-${imageId}-${String(initialGuessAge ?? "none")}`}
               imageId={imageId}
               initialAge={initialGuessAge}
               lockAfterSubmit={!isSuperUser}
+              showTextControls={props.guideFeedGuess && (introductoryMode ? introductoryMode.preference?.enabled === true : true)}
               onSubmit={onSubmitGuess}
             />
+            {props.feedGuessFeedback}
           </div>
         ) : null}
       </div>
@@ -631,7 +649,10 @@ export function PostCard({
   currentUserId,
   isSuperUser = false,
   forceInlineGuess = false,
+  guideFeedGuess,
+  feedGuessFeedback,
   hideViewerMetadata = false,
+  readOnly = false,
   showPostMenu = true,
   onAgeGuess,
   onPostDeleted,
@@ -648,15 +669,20 @@ export function PostCard({
   framelessImages = false,
   borderlessCard = false,
   hideTimestamps = false,
+  hideAuthorName = false,
+  postTitleOverride,
   imageTileClassName,
+  imageContextTitle,
+  imageContextTooltip,
   highlightGuessed = false,
   hideChallengeTags = false,
 }: PostCardProps) {
   const postId = toNumber(post?.id);
   const authorUserId = String(post?.authorUserId ?? "");
-  const isMine = !!currentUserId && currentUserId === authorUserId;
-  const images = Array.isArray(post?.images) ? post.images : [];
+  const isMine = !readOnly && !!currentUserId && currentUserId === authorUserId;
+  const images = useMemo(() => (Array.isArray(post?.images) ? post.images : []), [post?.images]);
   const canSeeViewerMetadata = isMine || isSuperUser || !hideViewerMetadata;
+  const visiblePostTitle = postTitleOverride === undefined ? post?.title : postTitleOverride;
 
   const [postMenuOpen, setPostMenuOpen] = useState(false);
   const [imageMenuForId, setImageMenuForId] = useState<number | null>(null);
@@ -715,10 +741,6 @@ export function PostCard({
   );
   const hasSingleImage = images.length === 1;
 
-  const zoomImage = useMemo(
-    () => images.find((img) => toNumber((img as AnyImage)?.id) === zoomImageId) ?? null,
-    [images, zoomImageId]
-  ) as AnyImage | null;
   const galleryImages = useMemo<PostGalleryImage[]>(
     () =>
       images.reduce<PostGalleryImage[]>((acc, img, index) => {
@@ -742,7 +764,10 @@ export function PostCard({
     : 0;
 
   const reactionModalSummary = reactionModal.open ? reactionSummaryByImageId[reactionModal.imageId] : undefined;
-  const reactionModalDetails = reactionModal.open ? reactionDetailsByImageId[reactionModal.imageId] ?? [] : [];
+  const reactionModalDetails = useMemo(
+    () => (reactionModal.open ? reactionDetailsByImageId[reactionModal.imageId] ?? [] : []),
+    [reactionDetailsByImageId, reactionModal.imageId, reactionModal.open]
+  );
   const guessModalDetails = guessModal.open ? guessDetailsByImageId[guessModal.imageId] ?? [] : [];
   const reactionModalFilteredDetails = useMemo(
     () =>
@@ -1252,12 +1277,23 @@ export function PostCard({
 
   function renderOwnerFooter(image: AnyImage | null | undefined) {
     const imageId = toNumber(image?.id);
+    const contextTitle = String(imageContextTitle ?? "").trim();
     const infoBox = (
-      <OwnerInfoBox
-        realAge={toNumber(image?.real_age_years)}
-        awAge={toNumber(image?.aw_age_image)}
-        mode={ownerInfoMode}
-      />
+      <div className="space-y-2">
+        {contextTitle ? (
+          <div
+            className="w-fit max-w-full truncate text-[0.78rem] font-semibold text-emerald-700 underline decoration-emerald-300 underline-offset-2"
+            title={String(imageContextTooltip ?? contextTitle)}
+          >
+            {contextTitle}
+          </div>
+        ) : null}
+        <OwnerInfoBox
+          realAge={toNumber(image?.real_age_years)}
+          awAge={toNumber(image?.aw_age_image)}
+          mode={ownerInfoMode}
+        />
+      </div>
     );
 
     if (!enableOwnerComments || !isMine || !imageId) return infoBox;
@@ -1693,8 +1729,12 @@ export function PostCard({
           setZoomImageId(null);
         }}
         renderCaption={(item) =>
-          renderCaptionAboveImage && item.image?.comment ? (
-            <p className="mb-3 text-center text-sm text-white/90">{String(item.image.comment)}</p>
+          canSeeViewerMetadata && item.image?.comment ? (
+            <ExpandablePhotoCaption
+              key={item.imageId}
+              text={String(item.image.comment)}
+              className="mb-3 w-full max-w-3xl shrink-0 px-10 text-center text-white/90"
+            />
           ) : null
         }
         renderFooter={(item) =>
@@ -1860,7 +1900,7 @@ export function PostCard({
         <div className="flex items-start justify-between gap-4">
           {canSeeViewerMetadata ? (
             <div className="min-w-0">
-              {showAnonymousPlaceholder ? (
+              {!hideAuthorName && showAnonymousPlaceholder ? (
                 <div
                   className="min-h-[1.75rem] select-none text-base font-semibold text-transparent"
                   title={authorLockedHint}
@@ -1868,9 +1908,9 @@ export function PostCard({
                 >
                   &nbsp;
                 </div>
-              ) : (
+              ) : !hideAuthorName ? (
                 <div className="text-base font-semibold text-slate-900">{post?.author ?? "Uživatel"}</div>
-              )}
+              ) : null}
 
               <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
                 {!hideTimestamps && (post?.createdAt || post?.time) ? <span>{formatRelativeUiTimestamp(String(post?.createdAt ?? post?.time))}</span> : null}
@@ -1879,7 +1919,7 @@ export function PostCard({
                 ) : null}
               </div>
 
-              {post?.title ? <h3 className="mt-3 text-lg font-semibold text-slate-900">{String(post.title)}</h3> : null}
+              {visiblePostTitle ? <h3 className="mt-3 text-lg font-semibold text-slate-900">{String(visiblePostTitle)}</h3> : null}
               {post?.text ? <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{String(post.text)}</p> : null}
               <PostStoryBlock story={(post as any)?.story ?? null} />
             </div>
@@ -1951,7 +1991,10 @@ export function PostCard({
                 busyKey={busyKey}
                 ownerInfoMode={ownerInfoMode}
                 canGuessInline={forceInlineGuess || !!guessUnlockedByImageId[toNumber((row.item as AnyImage)?.id) ?? -1]}
+                guideFeedGuess={guideFeedGuess}
+                feedGuessFeedback={feedGuessFeedback}
                 hideComment={!canSeeViewerMetadata}
+                showMenu={!readOnly}
                 renderCommentAboveImage={renderCaptionAboveImage}
                 onSubmitGuess={handleAgeGuess}
                 onThumbLoad={onThumbLoad}
@@ -1993,7 +2036,10 @@ export function PostCard({
                       busyKey={busyKey}
                       ownerInfoMode={ownerInfoMode}
                       canGuessInline={forceInlineGuess || !!guessUnlockedByImageId[toNumber((img as AnyImage)?.id) ?? -1]}
+                      guideFeedGuess={guideFeedGuess}
+                      feedGuessFeedback={feedGuessFeedback}
                       hideComment={!canSeeViewerMetadata}
+                      showMenu={!readOnly}
                       renderCommentAboveImage={renderCaptionAboveImage}
                       onSubmitGuess={handleAgeGuess}
                       onThumbLoad={onThumbLoad}

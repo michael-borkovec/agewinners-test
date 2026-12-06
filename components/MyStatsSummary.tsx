@@ -11,9 +11,11 @@
 
 "use client";
 
+import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import HelpIconButton from "@/components/HelpIconButton";
 import {
   getMyAwAgeCurrentSafe,
   getMyPowerScoreSafe,
@@ -25,31 +27,41 @@ import {
   type PowerScore,
 } from "@/lib/api/stats";
 
-function buildAwSummary(rawAwScoreNormPct: number | null | undefined, awAge: number | null | undefined) {
-  if (rawAwScoreNormPct == null || Number.isNaN(Number(rawAwScoreNormPct)) || awAge == null || Number.isNaN(Number(awAge))) {
+const PROGRESS_30D_HELP_TEXT =
+  "Změna AW věku není nový AW věk. Porovnává dnešní hodnotu s posledním dostupným denním snapshotem přibližně před 30 dny.\n\nZáporné číslo znamená, že teď působíš mladším dojmem. Například -2,8 roku znamená pokles AW věku o 2,8 roku oproti tehdejší hodnotě.\n\nHlavní AW věk výše je aktuální absolutní hodnota: vážený výsledek vyhodnocených fotek pořízených v posledních pěti letech. Rozdíl mohou způsobit nové hlasy, jejich váha nebo nově přidané fotky.\n\nPower skóre a přesnost se porovnávají stejným způsobem. Hlasy jsou počet tipů, které tvoje fotky získaly za posledních 30 dní.";
+
+function computeAwDeltaYears(realAge: number | null | undefined, awAge: number | null | undefined) {
+  if (realAge == null || awAge == null) return null;
+  const real = Number(realAge);
+  const aw = Number(awAge);
+  if (!Number.isFinite(real) || real <= 0 || !Number.isFinite(aw)) return null;
+  return aw - real;
+}
+
+function buildAwSummary(realAge: number | null | undefined, awAge: number | null | undefined) {
+  const deltaYears = computeAwDeltaYears(realAge, awAge);
+  if (deltaYears == null || awAge == null || Number.isNaN(Number(awAge))) {
     return "Tvůj AW vývoj se ještě dopočítává.";
   }
 
-  const score = Number(rawAwScoreNormPct);
-  const aw = Number(awAge);
+  const currentAwLabel = `Tvůj aktuální AW věk je ${Number(awAge).toFixed(1).replace(".", ",")} roku.`;
 
-  if (score === 100) {
-    return `Vypadáš přesně na svůj věk! Tvůj AW věk je ${aw.toFixed(1)}.`;
+  if (Math.abs(deltaYears) < 0.05) {
+    return `Působíš přesně na svůj věk.\n${currentAwLabel}`;
   }
 
-  if (score > 100) {
-    return `Vypadáš o ${(score - 100).toFixed(1)} % starší! Tvůj AW věk je ${aw.toFixed(1)}.`;
+  if (deltaYears > 0) {
+    return `Působíš o ${deltaYears.toFixed(1).replace(".", ",")} roku starší.\n${currentAwLabel}`;
   }
 
-  return `Vypadáš o ${(100 - score).toFixed(1)} % mladší! Tvůj AW věk je ${aw.toFixed(1)}.`;
+  return `Působíš o ${Math.abs(deltaYears).toFixed(1).replace(".", ",")} roku mladší.\n${currentAwLabel}`;
 }
 
-function formatAwScoreForUi(rawAwScoreNormPct: number | null | undefined) {
-  if (rawAwScoreNormPct == null || !Number.isFinite(Number(rawAwScoreNormPct))) return "—";
-  const score = Number(rawAwScoreNormPct);
-  if (score === 100) return "0.0 %";
-  if (score > 100) return `+${(score - 100).toFixed(1)} %`;
-  return `-${(100 - score).toFixed(1)} %`;
+function formatAwDeltaYearsForUi(realAge: number | null | undefined, awAge: number | null | undefined) {
+  const deltaYears = computeAwDeltaYears(realAge, awAge);
+  if (deltaYears == null) return "—";
+  if (Math.abs(deltaYears) < 0.05) return "0.0 roku";
+  return `${deltaYears > 0 ? "+" : ""}${deltaYears.toFixed(1)} roku`;
 }
 
 export default function MyStatsSummary() {
@@ -102,21 +114,23 @@ export default function MyStatsSummary() {
   }, [pathname]);
 
   const summaryAwAge = useMemo(() => {
-    if (typeof awCurrent?.aw_age === "number" && Number.isFinite(awCurrent.aw_age)) {
-      return awCurrent.aw_age;
-    }
     if (typeof stats?.awAgeUser === "number" && Number.isFinite(stats.awAgeUser)) {
       return stats.awAgeUser;
+    }
+    // Compatibility fallback for installations where the canonical v2 metrics
+    // migration has not been deployed yet.
+    if (typeof awCurrent?.aw_age === "number" && Number.isFinite(awCurrent.aw_age)) {
+      return awCurrent.aw_age;
     }
     return null;
   }, [awCurrent?.aw_age, stats?.awAgeUser]);
 
-  const summaryText = useMemo(
-    () => buildAwSummary(stats?.awScoreNormPct ?? null, summaryAwAge),
-    [summaryAwAge, stats?.awScoreNormPct]
-  );
   const showDetails = detailsOpen;
   const realAge = typeof awCurrent?.real_age === "number" && Number.isFinite(awCurrent.real_age) ? awCurrent.real_age : null;
+  const summaryText = useMemo(
+    () => buildAwSummary(realAge, summaryAwAge),
+    [realAge, summaryAwAge]
+  );
   const avgAccuracyPct =
     typeof stats?.avgAccuracyPct === "number" && Number.isFinite(stats.avgAccuracyPct) ? stats.avgAccuracyPct : null;
   const powerScoreValue =
@@ -134,7 +148,7 @@ export default function MyStatsSummary() {
               className="flex w-full items-start justify-between gap-3 rounded-2xl px-3 py-3 text-left text-sm font-semibold transition hover:bg-[#effdef]/80 focus:outline-none focus:ring-2 focus:ring-[#98f398]"
               aria-expanded={showDetails}
             >
-              <span>{summaryText}</span>
+              <span className="whitespace-pre-line">{summaryText}</span>
               <span
                 className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#32CD32] text-white shadow-sm transition ${
                   showDetails ? "rotate-180" : ""
@@ -152,14 +166,14 @@ export default function MyStatsSummary() {
                 <div className="grid gap-2">
                   <SummaryDetailLink
                     href="/stats?section=aw-age"
-                    label="AW věk"
-                    value={summaryAwAge !== null ? `${summaryAwAge.toFixed(1)} let` : "—"}
+                    label="Aktuální AW věk"
+                    value={summaryAwAge !== null ? `${summaryAwAge.toFixed(1).replace(".", ",")} let` : "—"}
                   />
                   <SummaryDetailRow label="Věk" value={realAge !== null ? `${realAge.toFixed(1)} let` : "—"} />
                   <SummaryDetailLink
                     href="/stats?section=aw-score"
-                    label="AW skóre"
-                    value={formatAwScoreForUi(stats.awScoreNormPct)}
+                    label="Rozdíl"
+                    value={formatAwDeltaYearsForUi(realAge, summaryAwAge)}
                   />
                   <SummaryDetailLink
                     href="/stats?section=power-score"
@@ -179,7 +193,7 @@ export default function MyStatsSummary() {
                   aria-label="Můj vývoj"
                   className="flex items-center justify-center gap-3 rounded-2xl bg-white px-3 py-3 text-center text-slate-900 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-slate-300 md:flex-col"
                 >
-                  <img src="/icons/nav/stats.svg" alt="" className="h-10 w-10 shrink-0" />
+                  <img src={NAVIGATION_ICONS.stats} alt="" className="h-10 w-10 shrink-0" />
                   <div className="text-sm font-semibold">Můj vývoj</div>
                 </Link>
               </div>
@@ -210,7 +224,7 @@ function AwProgressMiniCard({ progress }: { progress: MyStatsProgress30d | null 
 
   const items = [
     {
-      label: "AW věk",
+      label: "Změna AW věku",
       value: formatSignedDelta(progress.awAgeDelta30d, 1, " roku"),
       tone: progressTone(null),
     },
@@ -235,9 +249,18 @@ function AwProgressMiniCard({ progress }: { progress: MyStatsProgress30d | null 
 
   return (
     <div className="rounded-xl bg-white/80 px-3 py-3">
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div className="text-xs font-bold text-emerald-950">Posledních 30 dní</div>
-        {!progress.hasHistoryComparison ? <div className="text-[11px] font-semibold text-slate-500">Zatím málo dat</div> : null}
+        <div className="flex items-center gap-2">
+          {!progress.hasHistoryComparison ? <div className="text-[11px] font-semibold text-slate-500">Zatím málo dat</div> : null}
+          <HelpIconButton
+            title="Nápověda k vývoji za posledních 30 dní"
+            modalTitle="Nápověda - posledních 30 dní"
+            helpText={PROGRESS_30D_HELP_TEXT}
+            className="shrink-0 p-0"
+            iconClassName="h-5 w-5"
+          />
+        </div>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
         {items.map((item) => (

@@ -10,6 +10,7 @@
 
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export default function AdminDebugPage() {
   const [loading, setLoading] = useState(true);
@@ -24,6 +25,15 @@ export default function AdminDebugPage() {
       setErr(null);
 
       try {
+        if (isCloudflareBackend) {
+          const res = await fetch("/api/cloudflare/admin?action=image-reports&status=open&limit=1&offset=0", { credentials: "include" });
+          const data = await res.json().catch(() => null) as any;
+          if (!res.ok) throw new Error(data?.error ?? "Cloudflare debug data se nepodařilo načíst.");
+          if (cancelled) return;
+          const row = data?.[0] ?? null;
+          setPayload({ report_id_value: row?.report_id ?? null, report_id_type: row ? typeof row.report_id : null, image_id_value: row?.image_id ?? null, image_id_type: row ? typeof row.image_id : null, raw_first_row: row });
+          return;
+        }
         const res = await supabase.rpc("admin_list_image_reports", {
           p_status: "open",
           p_limit: 1,

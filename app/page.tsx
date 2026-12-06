@@ -1,4 +1,4 @@
-﻿/**
+/**
  * File: app/page.tsx
  *
  * Purpose:
@@ -10,6 +10,9 @@
 
 "use client";
 
+import { useIntroductoryGuessMode } from "@/components/auth/IntroductoryGuessMode";
+import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PostCard } from "@/components/PostCard";
 import type { UiPost } from "@/types/ui";
@@ -17,6 +20,7 @@ import { createAgeGuess } from "@/lib/api/ageGuesses";
 import { getFeedPosts, hideFeedImage, PHOTO_TAG_LABELS, type PredefinedPhotoTag, unhideFeedImage } from "@/lib/api/posts";
 import { SectionHeaderFilter, type FilterOption } from "@/components/SectionHeaderFilter";
 import { useAuth } from "@/components/auth/AuthContext";
+import { getPostRevealDelayDays } from "@/lib/api/appSettings";
 
 const ALL_TAGS = Object.keys(PHOTO_TAG_LABELS) as PredefinedPhotoTag[];
 const FEED_HIDDEN_MODE_OPTIONS: FilterOption[] = [
@@ -27,7 +31,9 @@ const FEED_HIDDEN_MODE_OPTIONS: FilterOption[] = [
 const FEED_BATCH_SIZE = 8;
 
 export default function FeedPage() {
-  const { userId: currentUserId, isLoggedIn, isPrivilegedViewer } = useAuth();
+  const { userId: currentUserId, isLoggedIn, isPrivilegedViewer, isDemoSession } = useAuth();
+  const introductoryMode = useIntroductoryGuessMode();
+  const showIntroductoryHints = !isDemoSession && (introductoryMode ? introductoryMode.preference?.enabled === true : true);
   const authLoading = !isLoggedIn && !currentUserId;
   const [filterTags, setFilterTags] = useState<PredefinedPhotoTag[]>([]);
   const [hiddenMode, setHiddenMode] = useState<"exclude" | "include" | "only">("exclude");
@@ -37,6 +43,18 @@ export default function FeedPage() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [guessedInCurrentBatch, setGuessedInCurrentBatch] = useState(0);
+  const [savedGuessImageId, setSavedGuessImageId] = useState<number | null>(null);
+  const [revealDelayDays, setRevealDelayDays] = useState<number | null>(null);
+  const hasSavedGuess = savedGuessImageId !== null;
+
+  useEffect(() => {
+    if (!hasSavedGuess || isDemoSession) return;
+    let active = true;
+    void getPostRevealDelayDays().then((days) => {
+      if (active) setRevealDelayDays(days);
+    });
+    return () => { active = false; };
+  }, [hasSavedGuess, isDemoSession]);
 
   const refreshScheduledRef = useRef(false);
   const guessedImageIdsInBatchRef = useRef<Set<number>>(new Set());
@@ -44,6 +62,35 @@ export default function FeedPage() {
   const scrollToTopAfterLoadRef = useRef(false);
   const currentFeedImageIdsRef = useRef<Set<number>>(new Set());
   const postsRef = useRef<UiPost[]>([]);
+  const feedContentRef = useRef<HTMLDivElement>(null);
+  const pendingGuessFocus = useRef(false);
+
+  const focusFirstGuess = useCallback(() => {
+    const content = feedContentRef.current;
+    if (!content) return;
+    const firstGuess = content.querySelector<HTMLElement>("[data-untipped-photo]");
+    const target = firstGuess ?? content;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: firstGuess ? "center" : "start" });
+  }, []);
+
+  useEffect(() => {
+    pendingGuessFocus.current = window.location.hash === "#tipovani";
+  }, []);
+
+  useEffect(() => {
+    function handleFocusRequest() {
+      if (loading) pendingGuessFocus.current = true;
+      else focusFirstGuess();
+    }
+
+    window.addEventListener("aw:focus-feed-guess", handleFocusRequest);
+    if (!loading && pendingGuessFocus.current) {
+      pendingGuessFocus.current = false;
+      focusFirstGuess();
+    }
+    return () => window.removeEventListener("aw:focus-feed-guess", handleFocusRequest);
+  }, [loading, focusFirstGuess]);
 
   const clearAllFeedTimers = useCallback(() => {
     refreshScheduledRef.current = false;
@@ -122,9 +169,16 @@ export default function FeedPage() {
     void loadFeed({ excludeCurrentImages: true });
   }
 
+  const [demoTip, setDemoTip] = useState<number|null>(null);
+
   async function handleGuess(imageId: number, age: number) {
+    if (isDemoSession) {
+      setDemoTip(age);
+      return {ok:true as const,guessId:0,guessedAge:age};
+    }
     const result = await createAgeGuess({ imageId, guessedAge: age });
     if (!result?.ok) return result;
+    setSavedGuessImageId(imageId);
     window.dispatchEvent(new Event("aw-hot-message-refresh"));
     const confirmedAge = Number(result.guessedAge ?? age);
 
@@ -212,7 +266,7 @@ export default function FeedPage() {
         <div className="rounded-xl border bg-white p-6">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/ui/Menu-Feed.ico" alt="" className="h-[2.1em] w-[2.1em] shrink-0" />
+            <img src={NAVIGATION_ICONS.feed} alt="" className="h-[2.1em] w-[2.1em] shrink-0" />
             <h1 className="text-[1.625rem] font-semibold leading-tight">Feed</h1>
           </div>
           <p className="mt-2 text-slate-600">Pro zobrazení feedu se prosím přihlas.</p>
@@ -223,10 +277,11 @@ export default function FeedPage() {
 
   return (
     <div className="w-full">
+      {demoTip !== null && <p role="status" className="mb-3 rounded-xl bg-emerald-50 px-4 py-2 text-emerald-950">Zkušební tip: {demoTip} let. Tip se neuložil.</p>}
       <SectionHeaderFilter
         title="Feed"
-        iconPath="/ui/Menu-Feed.ico"
-        helpText={"Feed načítá sadu 8 fotek ostatních uživatelů. Počet v hlavičce průběžně ukazuje, kolik fotek z aktuální osmičky už máš odtipováno; hotové fotografie mají jemně zelené pozadí.\n\nPo úspěšném odtipování všech 8 fotek se automaticky načte nová sada dalších 8 fotek. Novou sadu můžeš kdykoliv načíst také ručně ikonou refresh; filtr přitom zůstane zachovaný.\n\nTvoje vlastní ani běžně už tipované fotky se ve feedu nezobrazují. Každý tip pomáhá zpřesňovat AW výsledek ostatních a dává prostor i novým nebo méně tipovaným fotkám."}
+        iconPath={NAVIGATION_ICONS.feed}
+        helpText={"Feed načítá sadu 8 fotek ostatních uživatelů. Počet v hlavičce průběžně ukazuje, kolik fotek z aktuální osmičky už máš odtipováno; hotové fotografie mají jemně zelené pozadí.\n\nPo úspěšném odtipování všech 8 fotek se automaticky načte nová sada dalších 8 fotek. Novou sadu můžeš kdykoliv načíst také ručně ikonou Obnovit; filtr přitom zůstane zachovaný.\n\nTvoje vlastní ani běžně už tipované fotky se ve feedu nezobrazují. Každý tip pomáhá zpřesňovat AW výsledek ostatních a dává prostor i novým nebo méně tipovaným fotkám."}
         helpKey="feed"
         helpModalTitle="Nápověda - Feed"
         helpModalOverlayClassName="z-[140]"
@@ -243,10 +298,10 @@ export default function FeedPage() {
         refreshActiveIconPath="/ui/refresh-rot.gif"
         refreshActiveDurationMs={5000}
         statusText={`${guessedInCurrentBatch} z ${FEED_BATCH_SIZE} odtipováno`}
-        headerTooltip="Po odtipování všech 8 fotek se automaticky načte nová sada. Novou sadu můžeš načíst i ručním refreshem."
+        headerTooltip="Po odtipování všech 8 fotek se automaticky načte nová sada. Novou sadu můžeš načíst i ikonou Obnovit."
       />
 
-      <div className="px-2 py-4 sm:p-4">
+      <div id="tipovani" ref={feedContentRef} tabIndex={-1} className="scroll-mt-40 px-2 py-4 sm:p-4">
         {loading ? <p className="text-slate-600">Načítám…</p> : null}
         {err ? <p className="text-rose-700">{err}</p> : null}
         {!loading && !err && posts.length === 0 ? <p className="text-slate-600">V této filtraci zatím nic není.</p> : null}
@@ -259,6 +314,19 @@ export default function FeedPage() {
               currentUserId={currentUserId}
               isSuperUser={isPrivilegedViewer}
               forceInlineGuess
+              guideFeedGuess={!isDemoSession}
+              feedGuessFeedback={showIntroductoryHints && savedGuessImageId === Number(post.images?.[0]?.id) ? (
+                <div role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
+                  <p className="font-semibold">Tip uložen.</p>
+                  <p className="mt-1">
+                    Příspěvek najdeš v sekci <Link href="/my-tips" className="font-semibold underline underline-offset-2">Moje tipy</Link> po otipování fotek uživatele v tomto příspěvku.
+                    {" "}{isPrivilegedViewer ? "Výsledky tam uvidíš hned po dokončení." : (
+                      revealDelayDays === null ? "Výsledky se odhalí po uplynutí čekací doby od posledního tipu v příspěvku."
+                        : `Výsledky se odhalí ${revealDelayDays === 1 ? "po 1 dni" : `po ${revealDelayDays} dnech`} od posledního tipu v příspěvku.`
+                    )}
+                  </p>
+                </div>
+              ) : null}
               hideViewerMetadata={!isPrivilegedViewer}
               hideTimestamps
               showPostMenu={false}

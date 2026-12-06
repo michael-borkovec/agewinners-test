@@ -13,7 +13,6 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  getMyActivity50Days,
   getMyAwScoreTrend,
   getMyGenerationAwPerception,
   getMyImageTagOptions,
@@ -24,7 +23,6 @@ import {
   getMyTopAwInfluencePosts,
   type AwAgeTrajectoryView,
   type AwScoreTrendGranularity,
-  type DailyActivityRow,
   type GenerationAwPerceptionRow,
   type ImageTagOption,
   type PowerScoreBreakdown,
@@ -54,11 +52,14 @@ import {
   type WellbeingPlanEntry,
 } from "@/lib/api/wellbeing";
 import { getMyProfileTraffic, type ProfileTrafficSummary, type RecentProfileVisit } from "@/lib/api/profileVisits";
+import { getMyLoginHistory, type LoginHistoryRow, type LoginHistoryView } from "@/lib/api/loginHistory";
 import { buildReferralUrl, getMyReferralOverview, type ReferralOverview, type ReferralSummaryRow } from "@/lib/api/referrals";
 import type { ContentVisibility } from "@/types/db";
+import { formatAwScore as formatAwScoreForUi } from "@/lib/aw/score";
 
 import RealVsGuessedScatter from "@/components/stats/RealVsGuessedScatter";
 import AwAgeTrajectoryChart from "@/components/stats/AwAgeTrajectoryChart";
+import PhotoGapNote from "@/components/stats/PhotoGapNote";
 import StatsMiniChart, { type StatsMiniChartPoint } from "@/components/stats/StatsMiniChart";
 import HelpIconButton from "@/components/HelpIconButton";
 import RefreshIconButton from "@/components/RefreshIconButton";
@@ -84,8 +85,12 @@ const STATS_SECTIONS = [
   {
     id: "activity",
     title: "Aktivita",
-    description: "Historie aktivity po dnech: fotky, posty, komentáře, tipy a lajky.",
-    items: ["Aktivita za posledních až 50 dní."],
+    description: "Přehled přihlášení a aktivity ve stejném období.",
+    items: [
+      "Posledních 50 dní: přesné časy přihlášení a aktivita po dnech.",
+      "Poslední rok: počet přihlášení a aktivita po týdnech.",
+      "Celý život: počet přihlášení a aktivita po letech.",
+    ],
   },
   {
     id: "posts",
@@ -181,7 +186,7 @@ const STATS_SECTIONS = [
 ] as const;
 
 const AW_AGE_HELP_TEXT =
-  "Graf ukazuje vývoj tvého AW věku v čase.\n\nZelená čára je AW věk, šedá diagonála je referenční věk. Když je zelená níž než diagonála, fotky působí mladším dojmem.\n\nPlná zelená čára spojuje období s dostupnými daty. Přerušovaná zelená čára znamená, že mezi dvěma body chybí fotky nebo výpočet, takže graf jen naznačuje přechod a nedopočítává chybějící roky jako nulu.\n\nPřepínačem Pohled měníš časový rozsah. Kliknutím na zelený bod otevřeš detail daného roku a můžeš přejít na fotky z tohoto období.";
+  "Zelená čára ukazuje AW věk k datům jednotlivých bodů, šedá diagonála skutečný věk. Když je zelená níž než diagonála, fotky působí mladším dojmem.\n\nPřerušovaná čára označuje období, pro které není k dispozici hodnota AW věku. Pod grafem najdeš přehled období, kdy ti skutečně chybějí fotky, pokud taková období máš.\n\nPřepínačem měníš časový rozsah. Kliknutím na zelený bod otevřeš jeho detail. U historických bodů v něm najdeš fotky započtené do dané hodnoty.";
 
 const STATS_GROUP_HELP_KEYS: Record<string, string> = {
   "AW věk": "stats-aw-age",
@@ -261,6 +266,7 @@ function statsHelpBreadcrumbs(sectionTitle: string, topicTitle?: string) {
 }
 
 function getStatsSectionId(value: string | null): StatsSectionId {
+  if (value === "login-history") return "activity";
   return STATS_SECTIONS.some((section) => section.id === value) ? (value as StatsSectionId) : "aw-age";
 }
 
@@ -270,39 +276,30 @@ function formatDateCZ(iso: string) {
   return d.toLocaleDateString("cs-CZ");
 }
 
-function formatDayMonthCZ(iso: string) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("cs-CZ", { day: "numeric", month: "numeric" });
-}
-
 function formatDayOfMonthCZ(iso: string) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return String(d.getDate());
 }
 
-function formatAwScoreForUi(rawAwScoreNormPct: number | null) {
-  if (rawAwScoreNormPct == null || !Number.isFinite(rawAwScoreNormPct)) return "—";
-  if (rawAwScoreNormPct === 100) return "0.0 %";
-  if (rawAwScoreNormPct > 100) return `+${(rawAwScoreNormPct - 100).toFixed(1)} %`;
-  return `-${(100 - rawAwScoreNormPct).toFixed(1)} %`;
-}
-
 export default function ProfileStatsPage() {
   const searchParams = useSearchParams();
   const activeSectionId = getStatsSectionId(searchParams?.get("section") ?? null);
   const activeSection = STATS_SECTIONS.find((section) => section.id === activeSectionId) ?? STATS_SECTIONS[0];
-  const [loading, setLoading] = useState(true);
-  const [activityRows, setActivityRows] = useState<DailyActivityRow[]>([]);
-  const [error, setError] = useState<string | null>(null);
-
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [tagSearch, setTagSearch] = useState("");
   const [availableTags, setAvailableTags] = useState<ImageTagOption[]>([]);
   const [includeExperimental, setIncludeExperimental] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [awAgeView, setAwAgeView] = useState<AwAgeTrajectoryView>("life");
+  const photoGapsRequested = searchParams?.get("photoGaps") === "1";
+  useEffect(() => {
+    if (!photoGapsRequested || activeSectionId !== "aw-age") return;
+    setAwAgeView("life");
+    setSelectedTags([]);
+    setIncludeExperimental(false);
+    document.getElementById("aw-age-timeline")?.scrollIntoView({ block: "start" });
+  }, [photoGapsRequested, activeSectionId]);
   const [generationRows, setGenerationRows] = useState<GenerationAwPerceptionRow[]>([]);
   const [generationLoading, setGenerationLoading] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
@@ -332,40 +329,6 @@ export default function ProfileStatsPage() {
   const [challengesLoading, setChallengesLoading] = useState(false);
   const [challengesError, setChallengesError] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      if (activeSectionId !== "activity") {
-        setActivityRows([]);
-        setError(null);
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-      setError(null);
-
-      try {
-        const activityRes = await getMyActivity50Days();
-
-        if (cancelled) return;
-
-        setActivityRows(activityRes);
-      } catch (e: unknown) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Můj vývoj se nepodařilo načíst.");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [activeSectionId, refreshTick]);
 
   useEffect(() => {
     if (activeSectionId !== "aw-age") return;
@@ -720,7 +683,7 @@ export default function ProfileStatsPage() {
           }
         />
 
-        <div className="rounded-2xl bg-white p-5">
+        <div id="aw-age-timeline" className="scroll-mt-6 rounded-2xl bg-white p-5">
           <div className="relative min-h-[72px]">
             <div className="-ml-2 pr-24 text-sm font-semibold text-slate-900 sm:-ml-3">AW věk v čase</div>
 
@@ -775,8 +738,9 @@ export default function ProfileStatsPage() {
                     <button
                       type="button"
                       onClick={clearTagFilters}
+                      aria-pressed={selectedTags.length === 0}
                       className={[
-                        "rounded-lg border px-3 py-1.5 text-xs font-semibold transition",
+                        "aw-choice-chip rounded-lg border px-3 py-1.5 text-xs font-semibold transition",
                         selectedTags.length === 0
                           ? "border-emerald-600 bg-emerald-50 text-emerald-800"
                           : "border-slate-200 bg-white text-slate-600 hover:bg-white",
@@ -793,8 +757,9 @@ export default function ProfileStatsPage() {
                           key={option.tag}
                           type="button"
                           onClick={() => toggleTag(option.tag)}
+                          aria-pressed={active}
                           className={[
-                            "rounded-lg border px-3 py-1.5 text-xs font-semibold transition",
+                            "aw-choice-chip rounded-lg border px-3 py-1.5 text-xs font-semibold transition",
                             active
                               ? "border-emerald-600 bg-emerald-50 text-emerald-800"
                               : "border-slate-200 bg-white text-slate-700 hover:bg-white",
@@ -828,8 +793,9 @@ export default function ProfileStatsPage() {
                             key={option.tag}
                             type="button"
                             onClick={() => toggleTag(option.tag)}
+                            aria-pressed={active}
                             className={[
-                              "rounded-lg border px-3 py-1.5 text-xs font-semibold transition",
+                              "aw-choice-chip rounded-lg border px-3 py-1.5 text-xs font-semibold transition",
                               active
                                 ? "border-emerald-600 bg-emerald-50 text-emerald-800"
                                 : "border-slate-200 bg-white text-slate-700 hover:bg-white",
@@ -860,11 +826,16 @@ export default function ProfileStatsPage() {
           ) : null}
 
           <div className="mt-4">
+            <p className="text-sm text-slate-600">
+              Aktuální AW věk v bočním panelu vychází z vyhodnocených fotek z posledních pěti let, které se počítají do celkového AW věku.
+              Graf zobrazuje hodnoty k datu jednotlivých bodů. Výsledek se může lišit podle období a filtrů grafu.
+            </p>
             <AwAgeTrajectoryChart view={awAgeView} tags={selectedTags} includeExperimental={includeExperimental} refreshKey={refreshTick} />
+            <PhotoGapNote refreshKey={refreshTick} />
           </div>
         </div>
 
-        <RealVsGuessedScatter tags={selectedTags} includeExperimental={includeExperimental} refreshKey={refreshTick} />
+        <RealVsGuessedScatter view={awAgeView} tags={selectedTags} includeExperimental={includeExperimental} refreshKey={refreshTick} />
 
         <GenerationAwPerceptionTable rows={generationRows} loading={generationLoading} error={generationError} />
       </div>
@@ -872,16 +843,7 @@ export default function ProfileStatsPage() {
   }
 
   if (activeSectionId === "activity") {
-    return (
-      <ActivityStatsSection
-        title={activeSection.title}
-        description={activeSection.description}
-        rows={activityRows}
-        loading={loading}
-        error={error}
-        onRefresh={refreshCurrentSection}
-      />
-    );
+    return <ActivityStatsSection section={activeSection} />;
   }
 
   return <StatsSectionPlaceholder title={activeSection.title} description={activeSection.description} items={[...activeSection.items]} />;
@@ -945,7 +907,7 @@ function StatsSectionPlaceholder({ title, description, items }: { title: string;
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-xl font-black text-emerald-700">
           AW
         </div>
-        <div className="mt-4 text-lg font-bold text-slate-950">Sekce je připravená</div>
+        <div className="mt-4 text-lg font-bold text-slate-950">Tuto funkci připravujeme</div>
         <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-600">{description}</p>
         {items.length ? (
           <ul className="mx-auto mt-4 max-w-xl space-y-2 text-left text-sm leading-6 text-slate-700">
@@ -956,102 +918,6 @@ function StatsSectionPlaceholder({ title, description, items }: { title: string;
             ))}
           </ul>
         ) : null}
-      </div>
-    </div>
-  );
-}
-
-function ActivityStatsSection({
-  title,
-  description,
-  rows,
-  loading,
-  error,
-  onRefresh,
-}: {
-  title: string;
-  description: string;
-  rows: DailyActivityRow[];
-  loading: boolean;
-  error: string | null;
-  onRefresh: () => void;
-}) {
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <StatsPageHeader title={title} description={description} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat aktivitu" />} />
-        <div className="rounded-xl bg-white p-6">Načítám aktivitu…</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="space-y-6">
-        <StatsPageHeader title={title} description={description} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat aktivitu" />} />
-        <div className="rounded-xl bg-white p-6 text-rose-700">{error}</div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <StatsPageHeader title={title} description={description} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat aktivitu" />} />
-
-      <div className="rounded-2xl bg-white p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="text-sm font-semibold text-slate-900">Aktivita po dnech</div>
-          <HelpIconButton
-            helpText="Historie po dnech za posledních až 50 dní: fotky, posty, komentáře, tipy a lajky."
-            helpKey="activity-days"
-            modalTitle="Nápověda - aktivita po dnech"
-            breadcrumbs={statsHelpBreadcrumbs("Aktivita", "Aktivita po dnech")}
-            className="shrink-0 p-1"
-            iconClassName="h-4 w-4"
-          />
-        </div>
-
-        <div className="mt-4 overflow-x-auto">
-          <table className="min-w-full overflow-hidden rounded-xl border-separate border-spacing-0">
-            <thead>
-              <tr className="bg-slate-100 text-slate-700">
-                <th className="border-b border-slate-200 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Den</th>
-                <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Fotky</th>
-                <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Posty</th>
-                <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Komentáře</th>
-                <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Tipy</th>
-                <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Dané lajky fotek</th>
-                <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Dané lajky komentářů</th>
-                <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Získané lajky fotek</th>
-                <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Získané lajky komentářů</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {rows.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="px-4 py-6 text-center text-sm text-slate-500">
-                    Zatím nejsou k dispozici data aktivity.
-                  </td>
-                </tr>
-              ) : (
-                rows.map((row, index) => (
-                  <tr key={`${row.day}-${index}`} className={index % 2 === 0 ? "bg-white" : "bg-slate-50/70"}>
-                    <td className="border-b border-slate-100 px-4 py-3 text-sm text-slate-800">{formatDateCZ(row.day)}</td>
-                    <td className="border-b border-slate-100 px-4 py-3 text-center text-sm font-medium text-slate-800">{row.photos}</td>
-                    <td className="border-b border-slate-100 px-4 py-3 text-center text-sm font-medium text-slate-800">{row.posts}</td>
-                    <td className="border-b border-slate-100 px-4 py-3 text-center text-sm font-medium text-slate-800">{row.comments}</td>
-                    <td className="border-b border-slate-100 px-4 py-3 text-center text-sm font-medium text-slate-800">{row.ratings}</td>
-                    <td className="border-b border-slate-100 px-4 py-3 text-center text-sm font-medium text-slate-800">{row.imageLikesGiven}</td>
-                    <td className="border-b border-slate-100 px-4 py-3 text-center text-sm font-medium text-slate-800">{row.commentLikesGiven}</td>
-                    <td className="border-b border-slate-100 px-4 py-3 text-center text-sm font-medium text-slate-800">{row.imageLikesReceived}</td>
-                    <td className="border-b border-slate-100 px-4 py-3 text-center text-sm font-medium text-slate-800">{row.commentLikesReceived}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
       </div>
     </div>
   );
@@ -1202,6 +1068,160 @@ function SortableAwInfluenceHeader({
           ↓
         </button>
       </span>
+    </div>
+  );
+}
+
+function loginHistoryBucketLabel(bucketStart: string, view: LoginHistoryView) {
+  const start = new Date(`${bucketStart}T12:00:00`);
+  if (Number.isNaN(start.getTime())) return bucketStart;
+  if (view === "life") return String(start.getFullYear());
+  if (view === "50d") return start.toLocaleDateString("cs-CZ");
+
+  const end = new Date(start);
+  end.setDate(end.getDate() + 6);
+  return `${start.toLocaleDateString("cs-CZ", { day: "numeric", month: "numeric" })}–${end.toLocaleDateString("cs-CZ")}`;
+}
+
+function ActivityStatsSection({ section }: { section: StatsSection }) {
+  const [view, setView] = useState<LoginHistoryView>("50d");
+  const [rows, setRows] = useState<LoginHistoryRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadRows() {
+      setLoading(true);
+      setError(null);
+      try {
+        const nextRows = await getMyLoginHistory(view);
+        if (!cancelled) setRows(nextRows);
+      } catch (loadError: unknown) {
+        if (!cancelled) {
+          setRows([]);
+          setError(loadError instanceof Error ? loadError.message : "Historii přihlášení se nepodařilo načíst.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadRows();
+    return () => {
+      cancelled = true;
+    };
+  }, [view, refreshKey]);
+
+  const periodLabel = view === "50d" ? "Datum" : view === "1y" ? "Týden" : "Rok";
+  const loginLabel = view === "50d" ? "Čas přihlášení" : "Počet přihlášení";
+
+  return (
+    <div className="space-y-6">
+      <StatsPageHeader
+        title={section.title}
+        description={section.description}
+        items={[...section.items]}
+        rightSlot={
+          <RefreshIconButton
+            onClick={() => setRefreshKey((value) => value + 1)}
+            disabled={loading}
+            activeIconPath="/ui/refresh-rot.gif"
+            activeDurationMs={5000}
+            title="Aktualizovat aktivitu"
+            ariaLabel="Aktualizovat aktivitu"
+          />
+        }
+      />
+
+      <div className="rounded-2xl bg-white p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-slate-900">Přihlášení a aktivita</div>
+            <div className="mt-1 text-sm text-slate-600">
+              Časy jsou uvedené v časové zóně Europe/Prague.
+            </div>
+          </div>
+          <div className="grid gap-1">
+            <span className="text-xs font-semibold text-slate-700">Období</span>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Období aktivity">
+              {([
+                { value: "50d", label: "50 dní" },
+                { value: "1y", label: "Poslední rok" },
+                { value: "life", label: "Celý život" },
+              ] as Array<{ value: LoginHistoryView; label: string }>).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setView(option.value)}
+                  aria-pressed={view === option.value}
+                  className={`aw-choice-chip rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                    view === option.value
+                      ? "bg-[#32CD32] text-white shadow-sm"
+                      : "border border-slate-300 bg-white text-slate-700 hover:bg-emerald-50"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {loading ? <div className="mt-5 text-sm text-slate-600">Načítám historii přihlášení…</div> : null}
+        {error ? <div className="mt-5 text-sm text-rose-700">{error}</div> : null}
+
+        {!loading && !error ? (
+          <div className="mt-5 overflow-x-auto">
+            <table className="min-w-full overflow-hidden rounded-xl border-separate border-spacing-0">
+              <thead>
+                <tr className="bg-slate-100 text-slate-700">
+                  <th className="border-b border-slate-200 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">{periodLabel}</th>
+                  <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">{loginLabel}</th>
+                  <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Fotky</th>
+                  <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Posty</th>
+                  <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Komentáře</th>
+                  <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Tipy</th>
+                  <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Dané lajky fotek</th>
+                  <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Dané lajky komentářů</th>
+                  <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Získané lajky fotek</th>
+                  <th className="border-b border-slate-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Získané lajky komentářů</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={10} className="px-4 py-6 text-center text-sm text-slate-500">
+                      V tomto období nejsou evidovaná žádná přihlášení.
+                    </td>
+                  </tr>
+                ) : (
+                  rows.map((row, index) => (
+                    <tr key={`${view}-${row.bucketStart}`} className={index % 2 === 0 ? "bg-white" : "bg-slate-50/70"}>
+                      <td className="border-b border-slate-100 px-4 py-3 text-sm font-medium text-slate-800">
+                        {loginHistoryBucketLabel(row.bucketStart, view)}
+                      </td>
+                      <td className="border-b border-slate-100 px-4 py-3 text-center text-sm font-semibold text-slate-800">
+                        {view === "50d" ? row.loginTimes.join(", ") || "—" : row.loginCount}
+                      </td>
+                      <td className="border-b border-slate-100 px-4 py-3 text-center text-sm text-slate-800">{row.photosCount}</td>
+                      <td className="border-b border-slate-100 px-4 py-3 text-center text-sm text-slate-800">{row.postsCount}</td>
+                      <td className="border-b border-slate-100 px-4 py-3 text-center text-sm text-slate-800">{row.commentsCount}</td>
+                      <td className="border-b border-slate-100 px-4 py-3 text-center text-sm text-slate-800">{row.tipsCount}</td>
+                      <td className="border-b border-slate-100 px-4 py-3 text-center text-sm text-slate-800">{row.imageLikesGiven}</td>
+                      <td className="border-b border-slate-100 px-4 py-3 text-center text-sm text-slate-800">{row.commentLikesGiven}</td>
+                      <td className="border-b border-slate-100 px-4 py-3 text-center text-sm text-slate-800">{row.imageLikesReceived}</td>
+                      <td className="border-b border-slate-100 px-4 py-3 text-center text-sm text-slate-800">{row.commentLikesReceived}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -2270,7 +2290,9 @@ function WellbeingPlansSection({
   error: string | null;
 }) {
   const planMap = useMemo(() => new Map(plans.map((plan) => [plan.planDate, plan])), [plans]);
-  const dates = daysInMonth(month.getFullYear(), month.getMonth());
+  const monthYear = month.getFullYear();
+  const monthIndex = month.getMonth();
+  const dates = useMemo(() => daysInMonth(monthYear, monthIndex), [monthIndex, monthYear]);
   const monthLabel = month.toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
   const [selectedPlanDates, setSelectedPlanDates] = useState<string[]>([]);
   const [dirtyPlanDates, setDirtyPlanDates] = useState<string[]>([]);
@@ -2293,7 +2315,7 @@ function WellbeingPlansSection({
     setPlanDrafts(next);
     setDirtyPlanDates([]);
     setSelectedPlanDates([]);
-  }, [plans, month.getFullYear(), month.getMonth()]);
+  }, [dates, planMap]);
 
   function markPlanDirty(date: string) {
     setDirtyPlanDates((prev) => (prev.includes(date) ? prev : [...prev, date]));
@@ -3236,7 +3258,8 @@ function AwScoreGranularityToggle({
           key={option.value}
           type="button"
           onClick={() => onChange(option.value)}
-          className={`rounded-xl px-3 py-2 text-sm font-semibold ${value === option.value ? "bg-white text-slate-900" : "text-slate-600"}`}
+          aria-pressed={value === option.value}
+          className={`aw-choice-chip rounded-xl px-3 py-2 text-sm font-semibold ${value === option.value ? "bg-white text-slate-900" : "text-slate-600"}`}
         >
           {option.label}
         </button>

@@ -4,6 +4,7 @@
  */
 
 import { betterAuth } from "better-auth";
+import { magicLink } from "better-auth/plugins";
 
 const AUTH_BASE_PATH = "/api/cloudflare-auth";
 
@@ -15,6 +16,14 @@ export type CloudflareAuthOptions = {
   requireEmailVerification: boolean;
   allowUserCreation: boolean;
   canCreateSession: (userId: string) => Promise<boolean>;
+  onUserCreated?: (userId: string) => Promise<void>;
+  sendVerificationEmail?: (input: { email: string; url: string }) => Promise<void>;
+  sendResetPassword?: (input: { email: string; url: string }) => Promise<void>;
+  sendMagicLink?: (input: { email: string; url: string }) => Promise<void>;
+  socialProviders?: {
+    google?: { clientId: string; clientSecret: string };
+    microsoft?: { clientId: string; clientSecret: string };
+  };
 };
 
 export function createCloudflareAuth({
@@ -25,6 +34,11 @@ export function createCloudflareAuth({
   requireEmailVerification,
   allowUserCreation,
   canCreateSession,
+  onUserCreated,
+  sendVerificationEmail,
+  sendResetPassword,
+  sendMagicLink,
+  socialProviders,
 }: CloudflareAuthOptions) {
   return betterAuth({
     appName: "AgeWinners",
@@ -33,10 +47,42 @@ export function createCloudflareAuth({
     baseURL,
     basePath: AUTH_BASE_PATH,
     trustedOrigins,
+    onAPIError: {
+      errorURL: `${baseURL}/login`,
+    },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification,
+      sendResetPassword: sendResetPassword
+        ? async ({ user, url }) => sendResetPassword({ email: user.email, url })
+        : undefined,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      revokeSessionsOnPasswordReset: true,
     },
+    ...(sendVerificationEmail
+      ? {
+          emailVerification: {
+            sendVerificationEmail: async ({ user, url }) => sendVerificationEmail({ email: user.email, url }),
+            sendOnSignUp: true,
+            sendOnSignIn: true,
+            autoSignInAfterVerification: true,
+            expiresIn: 60 * 60,
+          },
+        }
+      : {}),
+    ...(socialProviders ? { socialProviders } : {}),
+    ...(sendMagicLink
+      ? {
+          plugins: [
+            magicLink({
+              disableSignUp: true,
+              storeToken: "hashed",
+              expiresIn: 10 * 60,
+              sendMagicLink: async ({ email, url }) => sendMagicLink({ email, url }),
+            }),
+          ],
+        }
+      : {}),
     rateLimit: {
       enabled: true,
       storage: "database",
@@ -85,7 +131,6 @@ export function createCloudflareAuth({
     account: {
       modelName: "auth_accounts",
       fields: {
-        issuer: "issuer",
         accountId: "account_id",
         providerId: "provider_id",
         userId: "user_id",
@@ -98,7 +143,11 @@ export function createCloudflareAuth({
         updatedAt: "updated_at",
       },
       accountLinking: {
-        enabled: false,
+        // Google and Microsoft may attach only to an existing account with the
+        // same verified email address. Different email addresses stay blocked.
+        enabled: true,
+        trustedProviders: ["google", "microsoft"],
+        allowDifferentEmails: false,
       },
     },
     verification: {
@@ -114,6 +163,7 @@ export function createCloudflareAuth({
       user: {
         create: {
           before: async () => allowUserCreation,
+          after: onUserCreated ? async (user) => onUserCreated(user.id) : undefined,
         },
       },
       session: {

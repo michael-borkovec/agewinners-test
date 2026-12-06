@@ -1,4 +1,4 @@
-﻿/**
+/**
  * File purpose
  * - Render the messaging page with a conversation detail panel.
  * Main responsibilities
@@ -15,6 +15,7 @@
 
 "use client";
 
+import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -176,7 +177,7 @@ export default function MessagesPage() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { userId } = useAuth();
+  const { userId, isDemoSession } = useAuth();
   const openUserId = searchParams.get("user");
   const threadParam = Number(searchParams.get("thread") ?? 0) || null;
 
@@ -263,8 +264,8 @@ export default function MessagesPage() {
 
       const fallbackThreadId = preferredThreadId ?? threadParam ?? selectedThreadId ?? (safeThreads.length > 0 ? safeThreads[0].threadId : null);
       setSelectedThreadId(fallbackThreadId);
-    } catch (e: any) {
-      await awAlert(e?.message ?? "Zprávy se nepodarilo nacíst.");
+    } catch (e: unknown) {
+      await awAlert((e instanceof Error ? e.message : null) ?? "Zprávy se nepodarilo nacíst.");
     } finally {
       setLoading(false);
     }
@@ -279,14 +280,14 @@ export default function MessagesPage() {
       const hadUnread = (openedThread?.unreadCount ?? 0) > 0;
 
       if (hadUnread) {
-        await markThreadRead(threadId);
+        if (!isDemoSession) await markThreadRead(threadId);
         setThreads((current) =>
           current.map((thread) => (thread.threadId === threadId ? { ...thread, unreadCount: 0 } : thread))
         );
         window.dispatchEvent(new Event("aw-messages-changed"));
       }
-    } catch (e: any) {
-      await awAlert(e?.message ?? "Konverzaci se nepodarilo nacíst.");
+    } catch (e: unknown) {
+      await awAlert((e instanceof Error ? e.message : null) ?? "Konverzaci se nepodarilo nacíst.");
     } finally {
       setMessagesLoading(false);
     }
@@ -330,9 +331,9 @@ export default function MessagesPage() {
         if (!cancelled) {
           await loadThreads(preferredThreadId);
         }
-      } catch (e: any) {
+      } catch (e: unknown) {
         if (!cancelled) {
-          await awAlert(e?.message ?? "Nepodarilo se otevrít chat.");
+          await awAlert((e instanceof Error ? e.message : null) ?? "Nepodarilo se otevrít chat.");
           await loadThreads(threadParam);
         }
       }
@@ -429,15 +430,15 @@ export default function MessagesPage() {
       setSelectedThreadId(threadId);
       replaceQuery({ thread: threadId, user: null });
       await loadThreads(threadId);
-    } catch (e: any) {
-      await awAlert(e?.message ?? "Chat se nepodarilo otevrít.");
+    } catch (e: unknown) {
+      await awAlert((e instanceof Error ? e.message : null) ?? "Chat se nepodarilo otevrít.");
     } finally {
       setOpeningThreadForUserId(null);
     }
   }
 
   async function handleSend() {
-    if (!selectedThread?.canReply || !selectedThreadId) return;
+    if (isDemoSession || !selectedThread?.canReply || !selectedThreadId) return;
 
     const cleanDraft = draft.trim();
     if (!cleanDraft) return;
@@ -466,8 +467,8 @@ export default function MessagesPage() {
       await loadThreads(selectedThreadId);
       await loadMessages(selectedThreadId);
       window.dispatchEvent(new Event("aw-messages-changed"));
-    } catch (e: any) {
-      await awAlert(e?.message ?? "Zprávu se nepodarilo odeslat.");
+    } catch (e: unknown) {
+      await awAlert((e instanceof Error ? e.message : null) ?? "Zprávu se nepodarilo odeslat.");
     } finally {
       setSending(false);
     }
@@ -569,7 +570,7 @@ export default function MessagesPage() {
           <div>
             <SoftSectionIntro
               title="Zprávy"
-              iconPath="/ui/Menu-Zpravy.ico"
+              iconPath={NAVIGATION_ICONS.messages}
               sizeClassName="text-[1.95rem]"
               actions={
                 <>
@@ -600,7 +601,11 @@ export default function MessagesPage() {
               {loading ? (
                 <div className="text-sm text-slate-600">Načítám konverzace...</div>
               ) : (
-                <SoftEmptyState title="Zatím není vybraná žádná konverzace" text="Vyber vlákno vlevo, nebo založ novou zprávu a začni soukromý rozhovor." />
+                <SoftEmptyState
+                  title="Zatím není vybraná žádná konverzace"
+                  text="Vyber vlákno vlevo, nebo založ novou zprávu a začni soukromý rozhovor."
+                  action={<AwButton variant="primary" onClick={() => setComposerOpen(true)}>Napsat novou zprávu</AwButton>}
+                />
               )}
             </div>
           ) : (
@@ -655,10 +660,10 @@ export default function MessagesPage() {
                     {actionsOpen ? (
                       <div className="absolute right-0 top-full z-20 mt-2 w-60 rounded-2xl bg-white p-2 shadow-xl">
                         <button type="button" onClick={() => void handleToggleStar()} className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-slate-50">
-                          {selectedThread.isStarred ? "Odebrat hvezdicku" : "Pridat hvezdicku"}
+                          {selectedThread.isStarred ? "Odebrat hvězdičku" : "Přidat hvězdičku"}
                         </button>
                         <button type="button" onClick={() => void handleToggleMute()} className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-slate-50">
-                          {selectedThread.isMuted ? "Zapnout upozornení" : "Ztlumit konverzaci"}
+                          {selectedThread.isMuted ? "Zapnout upozornění" : "Ztlumit konverzaci"}
                         </button>
                         {canModerateSelectedUser ? <button type="button" onClick={() => void handleBlockToggle()} className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-slate-50">
                           {selectedThread.isBlockedByMe ? "Odblokovat uživatele" : "Blokovat uživatele"}
@@ -687,7 +692,7 @@ export default function MessagesPage() {
                 ) : null}
 
                 {messagesLoading ? (
-                  <div className="text-sm text-slate-600">Nacítám zprávy...</div>
+                  <div className="text-sm text-slate-600">Načítám zprávy...</div>
                 ) : messages.length === 0 ? (
                   <SoftEmptyState title="Ve vlákně zatím nejsou žádné zprávy" text="Až odešleš první zprávu, objeví se tady začátek celé konverzace." />
                 ) : (
@@ -830,7 +835,7 @@ export default function MessagesPage() {
               </div>
 
               <div className="bg-slate-50 px-5 py-4">
-                {selectedThread.canReply ? (
+                {!isDemoSession && selectedThread.canReply ? (
                   <div className="flex flex-col gap-3">
                     {replyTarget ? (
                       <div className="overflow-hidden rounded-2xl bg-white">

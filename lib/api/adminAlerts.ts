@@ -33,8 +33,25 @@ export type AdminAlertCounts = {
   messageReportsOpen: number;
 };
 
+let adminAlertsRequest: Promise<{ summaries: AdminAlertSummary[]; counts: AdminAlertCounts }> | null = null;
+
 export async function getMyAdminAlerts(): Promise<{ summaries: AdminAlertSummary[]; counts: AdminAlertCounts }> {
-  const res = await fetch("/api/admin/alerts", { method: "GET" });
-  if (!res.ok) throw new Error(await res.text());
-  return (await res.json()) as { summaries: AdminAlertSummary[]; counts: AdminAlertCounts };
+  if (adminAlertsRequest) return adminAlertsRequest;
+
+  const request = (async () => {
+    const { isCloudflareBackend } = await import("@/lib/cloudflare/client-auth");
+    const res = await fetch(isCloudflareBackend ? "/api/cloudflare/admin?action=alerts" : "/api/admin/alerts", { method: "GET", credentials: "include" });
+    if (!res.ok) throw new Error(await res.text());
+    return (await res.json()) as { summaries: AdminAlertSummary[]; counts: AdminAlertCounts };
+  })();
+
+  adminAlertsRequest = request;
+
+  try {
+    return await request;
+  } finally {
+    if (adminAlertsRequest === request) {
+      adminAlertsRequest = null;
+    }
+  }
 }

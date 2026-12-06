@@ -1,5 +1,6 @@
-﻿"use client";
+"use client";
 
+import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -30,6 +31,7 @@ import { getMyStatsSafe, type CategoryFilter, type MyStats } from "@/lib/api/sta
 import { formatRelativeUiTimestamp } from "@/lib/utils/timeFormat";
 import { buildResponsiveImageSources } from "@/lib/image/responsiveImage";
 import type { UiPost } from "@/types/ui";
+import { formatAwScore } from "@/lib/aw/score";
 
 type AlbumPostRel = {
   post_id: number;
@@ -159,13 +161,6 @@ function ageDeltaText(delta: number | null) {
   if (delta < 0) return `Působíš mladší o ${Math.abs(delta).toFixed(1)} let`;
   if (delta > 0) return `Působíš starší o ${delta.toFixed(1)} let`;
   return "Působíš přesně na svůj věk";
-}
-
-function formatAwScore(value: number | null | undefined) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "—";
-  if (value === 100) return "0.0 %";
-  if (value > 100) return `+${(value - 100).toFixed(1)} %`;
-  return `-${(100 - value).toFixed(1)} %`;
 }
 
 function normalizeChallengeSlug(input: string) {
@@ -546,7 +541,7 @@ export default function MyAlbumsPage() {
       message:
         "Vyber akci:\n\n" +
         "1 = Smazat pouze změnu (posty zůstanou)\n" +
-        "2 = Smazat změnu vcetne všech postů",
+        "2 = Smazat změnu včetně všech postů",
       placeholder: "Zadej 1 nebo 2",
       confirmLabel: "Pokracovat",
     });
@@ -785,7 +780,7 @@ export default function MyAlbumsPage() {
         startDate: today,
         targetDate: challengeTargetDate,
         baselineAwScoreNormPct: currentAwScore,
-        targetAwScoreNormPct: 100 + targetDelta,
+        targetAwScoreNormPct: targetDelta,
         photoScope: challengeScope,
         challengeTag,
         includeExperimentalImages: challengeScope === "auto_period" ? challengeIncludeExperimentalImages : false,
@@ -895,7 +890,7 @@ export default function MyAlbumsPage() {
       <div className="space-y-4">
         <div className="rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-5 shadow-[0_12px_30px_rgba(50,205,50,0.10)]">
           <div className="text-lg font-bold text-slate-900">Výzvy a změny</div>
-          <div className="mt-1 text-sm text-slate-500">Nacítám…</div>
+          <div className="mt-1 text-sm text-slate-500">Načítám…</div>
         </div>
       </div>
     );
@@ -956,7 +951,7 @@ export default function MyAlbumsPage() {
             <div>
               <PageSectionTitle
                 title="Výzvy a změny"
-                iconPath="/ui/Menu-Moje-alba.ico"
+                iconPath={NAVIGATION_ICONS.challenges}
                 sizeClassName="text-[1.46rem]"
               />
             </div>
@@ -1022,12 +1017,12 @@ export default function MyAlbumsPage() {
                 </label>
 
                 <label className="grid gap-1">
-                  <span className="text-xs font-semibold text-slate-700">Datum porízení od</span>
+                  <span className="text-xs font-semibold text-slate-700">Datum pořízení od</span>
                   <input type="date" value={takenFrom} onChange={(e) => setTakenFrom(e.target.value)} className="rounded-xl bg-white px-3 py-2 text-sm text-slate-900" />
                 </label>
 
                 <label className="grid gap-1">
-                  <span className="text-xs font-semibold text-slate-700">Datum porízení do</span>
+                  <span className="text-xs font-semibold text-slate-700">Datum pořízení do</span>
                   <input type="date" value={takenTo} onChange={(e) => setTakenTo(e.target.value)} className="rounded-xl bg-white px-3 py-2 text-sm text-slate-900" />
                 </label>
 
@@ -1212,7 +1207,7 @@ export default function MyAlbumsPage() {
                 <div>
                   <div className="text-sm font-semibold text-slate-900">Vybrané fotografie</div>
                   <div className="mt-1 text-xs text-slate-600">
-                    Fotky můžeš filtrovat podle období, kategorie, experimentálních snímků i podle toho, kde působíš výrazne mladší nebo starší.
+                    Fotky můžeš filtrovat podle období, kategorie, experimentálních snímků i podle toho, kde působíš výrazně mladší nebo starší.
                   </div>
                 </div>
                 <div className="text-sm font-semibold text-slate-700">
@@ -1223,7 +1218,7 @@ export default function MyAlbumsPage() {
 
             {filteredChallengePhotos.length === 0 ? (
               <div className="rounded-2xl bg-white p-6">
-                <div className="text-base font-semibold text-slate-900">Žádné fotografie neodpovídají zadaným filtrum</div>
+                <div className="text-base font-semibold text-slate-900">Žádné fotografie neodpovídají zadaným filtrům</div>
                 <div className="mt-2 text-sm text-slate-600">
                   Zkus rozšířit období, změnit kategorii nebo vypnout některý z filtrů.
                 </div>
@@ -1281,8 +1276,8 @@ export default function MyAlbumsPage() {
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 text-sm">
-                          <InfoCell label="Vek" value={photo.realAgeYears !== null ? `${photo.realAgeYears.toFixed(1)} let` : "-"} />
-                          <InfoCell label="AW vek" value={awReference !== null ? `${awReference.toFixed(1)} let` : "-"} />
+                          <InfoCell label="Věk" value={photo.realAgeYears !== null ? `${photo.realAgeYears.toFixed(1)} let` : "-"} />
+                          <InfoCell label="AW věk" value={awReference !== null ? `${awReference.toFixed(1)} let` : "-"} />
                           <InfoCell label="Hodnocení" value={String(photo.guessesCount)} />
                           <InfoCell label="Viditelnost změny" value={albumVisibilityLabel(photo.albumVisibility)} />
                         </div>
@@ -1518,7 +1513,7 @@ function ChallengeEditModal({
                 className="mt-1 h-4 w-4 accent-emerald-600"
               />
               <span>
-                <span className="font-semibold text-slate-900">Pocítat i experimentální fotky</span>
+                <span className="font-semibold text-slate-900">Počítat i experimentální fotky</span>
                 <span className="mt-1 block text-xs leading-5 text-slate-500">
                   Platí jen pro výzvy bez tagu. Jakmile se fotka do výzvy jednou zahrne, zůstane v ní i tehdy,
                   když ji později označíš jako experimentální.
@@ -1713,7 +1708,7 @@ function ChallengesSection({
                 value={title}
                 onChange={(event) => onTitleChange(event.target.value)}
                 className="rounded-xl px-3 py-2 text-sm outline-none focus:border-emerald-500"
-                placeholder="Např. Muj rocní restart"
+                placeholder="Např. Můj roční restart"
               />
             </label>
 
@@ -1800,9 +1795,9 @@ function ChallengesSection({
                   className="mt-1 h-4 w-4 accent-emerald-600"
                 />
                 <span>
-                  <span className="font-semibold text-slate-900">Pocítat i experimentální fotky</span>
+                  <span className="font-semibold text-slate-900">Počítat i experimentální fotky</span>
                   <span className="mt-1 block text-xs leading-5 text-slate-500">
-                    Platí jen pro výzvy bez tagu. Fotky se berou podle data porízení v období výzvy.
+                    Platí jen pro výzvy bez tagu. Fotky se berou podle data pořízení v období výzvy.
                   </span>
                 </span>
               </label>
@@ -1876,8 +1871,8 @@ function ChallengesSection({
               {scope === "challenge_tag"
                 ? `Pripraví se tag: ${challengeTag}`
                 : includeExperimentalImages
-                  ? "Výzva se bude vztahovat na fotky s datem porízení v období výzvy, vcetne experimentálních."
-                  : "Výzva se bude vztahovat na fotky s datem porízení v období výzvy, bez experimentálních."}
+                  ? "Výzva se bude vztahovat na fotky s datem pořízení v období výzvy, včetně experimentálních."
+                  : "Výzva se bude vztahovat na fotky s datem pořízení v období výzvy, bez experimentálních."}
             </div>
 
             <div className="mt-3 rounded-xl bg-white/70 px-3 py-2 text-xs leading-5 text-emerald-950">
@@ -1909,7 +1904,7 @@ function ChallengesSection({
           />
         </div>
 
-        {loading ? <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Nacítám výzvy...</div> : null}
+        {loading ? <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Načítám výzvy...</div> : null}
 
         {!loading && challenges.length === 0 ? (
           <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Zatím nemáš žádnou výzvu.</div>
@@ -1985,7 +1980,7 @@ function ChallengesSection({
 
       <div className="grid gap-4 lg:grid-cols-3">
         <ChallengeInfoCard
-          title="Nemenné po spuštění"
+          title="Neměnné po spuštění"
           text="Startovní AW skóre, cíl, původní termín a rozsah fotek se po aktivaci výzvy zamknou."
         />
         <ChallengeInfoCard
@@ -1993,7 +1988,7 @@ function ChallengesSection({
           text="Když termín nestihneš, výzvu půjde prodloužit. Původní nesplněný termín ale zůstane v historii."
         />
         <ChallengeInfoCard
-          title="Soukromý cíl zustává soukromý"
+          title="Soukromý cíl zůstává soukromý"
           text="Veřejně se komunikuje AW skóre. Osobní formulace cíle zůstane jen pro tebe."
         />
       </div>

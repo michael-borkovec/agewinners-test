@@ -10,15 +10,19 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import { DEFAULT_POST_REVEAL_DELAY_DAYS, getPostRevealDelayDays } from "@/lib/api/appSettings";
 import { loadMyTipPosts } from "@/lib/api/myTips";
 import { getMyPowerScoreSafe } from "@/lib/api/stats";
+import type { PhotoGapSummary } from "@/lib/aw/photo-gaps";
 
 export const STREAK_MIN_TIPS = 1;
 export const DAILY_TIP_TARGET = 10;
 const TARGET_TIPS = 30;
 
 export type HotMessageStats = {
+  hasGivenTip: boolean;
+  photoGaps?: PhotoGapSummary | null;
   tipsGivenToday: number;
   tipsGiven30d: number;
   tipsReceived30d: number;
@@ -116,11 +120,55 @@ async function loadRevealReadyCount(currentUserId: string) {
 export async function loadHotMessageStats(currentUserId: string): Promise<HotMessageStats> {
   if (!currentUserId) throw new Error("loadHotMessageStats: missing currentUserId");
 
+  if (isCloudflareBackend) {
+    const [response, creditsResponse] = await Promise.all([
+      fetch("/api/cloudflare/stats?action=hot-messages", { credentials: "include" }),
+      fetch("/api/cloudflare/stats?action=credits", { credentials: "include" }),
+    ]);
+    const payload = await response.json().catch(() => null) as {
+      error?: string;
+      tipsGivenToday?: unknown;
+      hasGivenTip?: boolean;
+      tipsGiven30d?: unknown;
+      recentGuessRows?: Array<{ created_at?: string | null }>;
+      ownImages?: Array<{ created_at?: unknown; guesses_count?: unknown }>;
+      tipsReceived30d?: unknown;
+      powerScore?: unknown;
+      referralBonusActive?: unknown;
+      photoGaps?: PhotoGapSummary | null;
+    } | null;
+    const creditsPayload = await creditsResponse.json().catch(() => null) as { breakdown?: { p_score?: unknown } } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se načíst souhrn aktivity.");
+
+    const ownImages = payload?.ownImages ?? [];
+    const underStableCounts = ownImages.map((image) => toNumber(image.guesses_count)).filter((count) => count < TARGET_TIPS);
+    const thirtyDaysAgo = Date.now() - msFromDays(30);
+    const revealReadyCount = await loadRevealReadyCount(currentUserId);
+    const tipsGivenToday = toNumber(payload?.tipsGivenToday);
+
+    return {
+      photoGaps: payload?.photoGaps ?? null,
+      hasGivenTip: payload?.hasGivenTip ?? (toNumber(payload?.tipsGiven30d) > 0),
+      tipsGivenToday,
+      tipsGiven30d: toNumber(payload?.tipsGiven30d),
+      tipsReceived30d: toNumber(payload?.tipsReceived30d),
+      uploads30d: ownImages.filter((image) => Date.parse(String(image.created_at ?? "")) >= thirtyDaysAgo).length,
+      ownPhotosBelow30Tips: underStableCounts.length,
+      closestPhotoTipsToStable: underStableCounts.length > 0 ? Math.max(...underStableCounts) : null,
+      revealReadyCount,
+      currentStreakDays: countCurrentStreak(payload?.recentGuessRows ?? []),
+      streakDoneToday: tipsGivenToday >= STREAK_MIN_TIPS,
+      dailyTipTargetDone: tipsGivenToday >= DAILY_TIP_TARGET,
+      powerScore: toNumber(creditsPayload?.breakdown?.p_score),
+      referralBonusActive: Boolean(payload?.referralBonusActive),
+    };
+  }
+
   const todayStartIso = startOfLocalDay().toISOString();
   const thirtyDaysAgoIso = daysAgo(30).toISOString();
   const ninetyDaysAgoIso = daysAgo(90).toISOString();
 
-  const [tipsGivenToday, tipsGiven30d, recentGuessRows, ownImageRes, powerRes, revealReadyCount] = await Promise.all([
+  const [tipsGivenToday, tipsGiven30d, recentGuessRows, ownImageRes, powerRes, revealReadyCount, previousTip] = await Promise.all([
     countRows(
       supabase
         .from("age_guesses")
@@ -151,10 +199,12 @@ export async function loadHotMessageStats(currentUserId: string): Promise<HotMes
       .limit(1000),
     getMyPowerScoreSafe(),
     loadRevealReadyCount(currentUserId),
+    supabase.from("age_guesses").select("id").eq("guesser_user_id", currentUserId).limit(1),
   ]);
 
   if (recentGuessRows.error) throw new Error(recentGuessRows.error.message);
   if (ownImageRes.error) throw new Error(ownImageRes.error.message);
+  if (previousTip.error) throw new Error(previousTip.error.message);
 
   const ownImages = (ownImageRes.data ?? []) as Array<Record<string, unknown>>;
   const ownImageIds = ownImages.map((image) => toNumber(image.id)).filter((id) => id > 0);
@@ -186,6 +236,7 @@ export async function loadHotMessageStats(currentUserId: string): Promise<HotMes
     typeof powerRes.data?.b_score === "number" && Number.isFinite(powerRes.data.b_score) ? powerRes.data.b_score : 0;
 
   return {
+    hasGivenTip: (previousTip.data?.length ?? 0) > 0,
     tipsGivenToday,
     tipsGiven30d,
     tipsReceived30d,

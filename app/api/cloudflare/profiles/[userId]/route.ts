@@ -8,7 +8,8 @@
  */
 
 import { env } from "cloudflare:workers";
-import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
+import { CloudflareAuthUnavailableError, getCloudflareReadSession } from "@/lib/cloudflare/runtime-auth";
+import { getCurrentAwMetrics } from "@/lib/cloudflare/aw-metrics";
 
 export const runtime = "edge";
 
@@ -77,7 +78,7 @@ function publicChallenge(row: Row, canReadPrivate: boolean) {
 
 export async function GET(request: Request, context: { params: Promise<{ userId: string }> }) {
   try {
-    const session = await getCloudflareSession(request);
+    const session = await getCloudflareReadSession(request);
     if (!session) return Response.json({ error: "Přihlášení je vyžadováno." }, { status: 401 });
     const { userId } = await context.params;
     if (!userId) return Response.json({ error: "Profil není platný." }, { status: 400 });
@@ -100,9 +101,13 @@ export async function GET(request: Request, context: { params: Promise<{ userId:
     ]);
     const isConnected = Boolean(connection);
     const relationship = isSelf ? { kind: "self" } : isConnected ? { kind: "connected" } : outgoing?.id ? { kind: "outgoing_request", requestId: String(outgoing.id) } : incoming?.id ? { kind: "incoming_request", requestId: String(incoming.id) } : { kind: "none" };
+    const canViewAge = isSelf || isPrivileged || (
+      toBoolean(profile.allow_age_visible)
+      && (profile.profile_age_visibility === "everyone" || (profile.profile_age_visibility === "contacts" && isConnected))
+    );
     const [challenges, metrics, coverRows] = await Promise.all([
       env.DB.prepare("SELECT * FROM aw_challenges WHERE owner_user_id=? AND status IN ('active','completed','extended') AND (?=1 OR visibility='everyone' OR (visibility='contacts' AND ?=1)) ORDER BY created_at DESC LIMIT 6").bind(userId, isSelf || isPrivileged ? 1 : 0, isConnected ? 1 : 0).all<Row>(),
-      env.DB.prepare("SELECT aw_age,aw_score_norm_pct FROM aw_user_stats_history WHERE user_id=? ORDER BY snapshot_date DESC LIMIT 1").bind(userId).first<Row>(),
+      canViewAge ? getCurrentAwMetrics(env.DB, userId) : Promise.resolve(null),
       env.DB.prepare("SELECT DISTINCT image.id FROM images image JOIN post_images pi ON pi.image_id=image.id JOIN posts post ON post.id=pi.post_id WHERE image.uploader_user_id=? AND COALESCE(image.hidden_by_admin,0)=0 AND COALESCE(image.hidden_by_suspension,0)=0 AND image.visibility='everyone' AND post.visibility='everyone' AND COALESCE(post.hidden_by_suspension,0)=0 ORDER BY image.created_at DESC LIMIT 4").bind(userId).all<Row>(),
     ]);
     return Response.json({
@@ -110,7 +115,7 @@ export async function GET(request: Request, context: { params: Promise<{ userId:
       relationship,
       isFollowing: Boolean(following),
       challenges: challenges.results.map((row) => publicChallenge(row, isSelf || isPrivileged)),
-      metrics: { awAge: typeof metrics?.aw_age === "number" ? metrics.aw_age : null, awScoreNormPct: typeof metrics?.aw_score_norm_pct === "number" ? metrics.aw_score_norm_pct : null },
+      metrics: { awAge: metrics?.awAge ?? null, awScoreNormPct: metrics?.awScoreNormPct ?? null },
       coverImages: coverRows.results.map((row) => `/api/cloudflare/media/${Number(row.id)}?size=thumb`),
     });
   } catch (error) {

@@ -90,13 +90,8 @@ export default function HelpIconButton({
   breadcrumbs,
 }: HelpIconButtonProps) {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const normalizedHelpText = normalizeHelpText(helpText);
   const tooltipText = truncateTooltip(normalizedHelpText);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -148,7 +143,7 @@ export default function HelpIconButton({
         <img src="/icons/action/help.png" alt={title} className={iconClassName} />
       </button>
 
-      {mounted && open ? createPortal(
+      {open && typeof document !== "undefined" ? createPortal(
         <div
           className={`fixed inset-0 flex items-end justify-center overflow-y-auto bg-black/40 p-4 sm:items-center ${modalOverlayClassName}`}
           onClick={() => setOpen(false)}

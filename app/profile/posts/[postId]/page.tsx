@@ -9,8 +9,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import { useAuth } from "@/components/auth/AuthContext";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 function fmtDate(iso: string | null, fallback = "—") {
   if (!iso) return fallback;
@@ -31,7 +32,7 @@ export default function PostDetailPage() {
 
   const postId = useMemo(() => Number(params?.postId), [params]);
 
-  const [session, setSession] = useState<Session | null>(null);
+  const { userId } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -39,24 +40,6 @@ export default function PostDetailPage() {
   const [post, setPost] = useState<PostRow | null>(null);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [photosCount, setPhotosCount] = useState(0);
-
-  useEffect(() => {
-    let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      setSession(data.session ?? null);
-    });
-
-    const { data: sub } = supabase.auth.onAuthStateChange((_evt, s) => {
-      setSession(s ?? null);
-    });
-
-    return () => {
-      mounted = false;
-      sub.subscription.unsubscribe();
-    };
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,7 +51,7 @@ export default function PostDetailPage() {
         return;
       }
 
-      if (!session?.user?.id) {
+      if (!userId) {
         setError("Pro detail postu se prosím přihlas.");
         setLoading(false);
         return;
@@ -76,6 +59,23 @@ export default function PostDetailPage() {
 
       setLoading(true);
       setError(null);
+
+      if (isCloudflareBackend) {
+        const res = await fetch(`/api/cloudflare/profile-library?action=post-detail&id=${encodeURIComponent(String(postId))}`, { credentials: "include" });
+        const data = await res.json().catch(() => null) as Record<string, unknown> | null;
+        if (cancelled) return;
+        if (!res.ok || !data) {
+          setError(typeof data?.error === "string" ? data.error : "Post nenalezen nebo nemáš přístup.");
+          setPost(null);
+          setLoading(false);
+          return;
+        }
+        setPost({ id: Number(data.id), title: typeof data.title === "string" ? data.title : null, text: typeof data.text === "string" ? data.text : null, created_at: typeof data.created_at === "string" ? data.created_at : null });
+        setPhotosCount(Number(data.photos_count ?? 0));
+        setCoverUrl(typeof data.cover_url === "string" ? data.cover_url : null);
+        setLoading(false);
+        return;
+      }
 
       const { data: p, error: pErr } = await supabase
         .from("posts")
@@ -148,7 +148,7 @@ const { data: rels, error: rErr } = await supabase
     return () => {
       cancelled = true;
     };
-  }, [postId, session?.user?.id]);
+  }, [postId, userId]);
 
   return (
     <section className="max-w-3xl">

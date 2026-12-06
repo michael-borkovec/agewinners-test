@@ -18,8 +18,9 @@
 import Link from "next/link";
 import React from "react";
 import { useParams } from "next/navigation";
-import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import { useAuth } from "@/components/auth/AuthContext";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 const MIN_AGE = 16;
 const MAX_AGE = 116;
@@ -187,18 +188,18 @@ function GuessTimelineChartInline({
           aria-label="Graf tipů v čase"
         >
           {/* background */}
-          <rect x="0" y="0" width={W} height={H} fill="#ffffff" />
+          <rect x="0" y="0" width={W} height={H} fill="var(--aw-chart-plot)" />
 
           {/* y-axis labels (min/max) */}
-          <text x={P} y={P - 8} fontSize="11" fill="#6b7280">
+          <text x={P} y={P - 8} fontSize="11" fill="var(--aw-chart-label)">
             {yMax}
           </text>
-          <text x={P} y={H - 8} fontSize="11" fill="#6b7280">
+          <text x={P} y={H - 8} fontSize="11" fill="var(--aw-chart-label)">
             {yMin}
           </text>
 
           {/* connecting line */}
-          <path d={pathD} fill="none" stroke="#94a3b8" strokeWidth="2" opacity="0.6" />
+          <path d={pathD} fill="none" stroke="var(--aw-chart-axis)" strokeWidth="2" opacity="0.6" />
 
           {/* points */}
           {points.map((p, i) => {
@@ -250,7 +251,7 @@ export default function PhotoStatsPage() {
   const params = useParams<{ imageId: string }>();
   const imageId = Number(params?.imageId);
 
-  const [session, setSession] = React.useState<Session | null>(null);
+  const { userId } = useAuth();
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -260,22 +261,6 @@ export default function PhotoStatsPage() {
 
   // selected guess for highlight + scroll
   const [selectedGuessId, setSelectedGuessId] = React.useState<number | null>(null);
-
-  // session
-  React.useEffect(() => {
-    let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      setSession(data.session ?? null);
-    });
-
-    const { data: sub } = supabase.auth.onAuthStateChange((_evt, s) => setSession(s ?? null));
-    return () => {
-      mounted = false;
-      sub.subscription.unsubscribe();
-    };
-  }, []);
 
   // load data
   React.useEffect(() => {
@@ -287,7 +272,7 @@ export default function PhotoStatsPage() {
         setLoading(false);
         return;
       }
-      if (!session?.user?.id) {
+      if (!userId) {
         setError("Pro detail fotky se prosím přihlas.");
         setLoading(false);
         return;
@@ -295,6 +280,36 @@ export default function PhotoStatsPage() {
 
       setLoading(true);
       setError(null);
+
+      if (isCloudflareBackend) {
+        const res = await fetch(`/api/cloudflare/profile-library?action=photo-stats&id=${encodeURIComponent(String(imageId))}`, { credentials: "include" });
+        const data = await res.json().catch(() => null) as { image?: ImageRow; guesses?: GuessListRow[]; error?: string } | null;
+        if (cancelled) return;
+        if (!res.ok || !data?.image) {
+          setError(data?.error ?? "Fotka nenalezena nebo nemáš přístup.");
+          setImage(null);
+          setTimeline([]);
+          setGuesses([]);
+          setLoading(false);
+          return;
+        }
+        const raw = (data.guesses ?? []).map((item) => ({
+          ...item,
+          id: Number(item.id),
+          guessed_age: Number(item.guessed_age),
+          created_at: String(item.created_at),
+          is_anonymous: Boolean(item.is_anonymous),
+          guesser_user_id: item.guesser_user_id ? String(item.guesser_user_id) : null,
+          guesser_name: item.is_anonymous ? "Anonym" : (item.guesser_name || "Uživatel"),
+          weight_at_guess: Number.isFinite(Number(item.weight_at_guess)) ? Number(item.weight_at_guess) : 0.8,
+        }));
+        setImage({ ...data.image, id: Number(data.image.id), public_url: data.image.public_url ?? null, real_age_years: Number(data.image.real_age_years), avg_guessed_age: typeof data.image.avg_guessed_age === "number" ? data.image.avg_guessed_age : null, aw_age_image: typeof data.image.aw_age_image === "number" ? data.image.aw_age_image : null, guesses_count: Number(data.image.guesses_count ?? 0) });
+        setGuesses(raw);
+        setTimeline([...raw].reverse().map((item) => ({ id: item.id, guessedAge: item.guessed_age, createdAt: item.created_at })));
+        setSelectedGuessId(null);
+        setLoading(false);
+        return;
+      }
 
       // 1) image
       const { data: img, error: imgErr } = await supabase
@@ -401,7 +416,7 @@ export default function PhotoStatsPage() {
     return () => {
       cancelled = true;
     };
-  }, [imageId, session?.user?.id]);
+  }, [imageId, userId]);
 
   const realAge = image?.real_age_years ?? 0;
   const avgGuessed = image?.avg_guessed_age ?? null;

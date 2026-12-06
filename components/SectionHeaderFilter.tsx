@@ -1,4 +1,4 @@
-﻿/**
+/**
  * File: components/SectionHeaderFilter.tsx
  *
  * Purpose:
@@ -20,6 +20,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import AwButton from "@/components/AwButton";
 import CloseButton from "@/components/CloseButton";
 import HelpIconButton from "@/components/HelpIconButton";
@@ -42,6 +43,7 @@ type StoredFilterState = {
 
 export function SectionHeaderFilter(props: {
   title: string;
+  subtitle?: ReactNode;
   iconPath?: string;
   options: FilterOption[];
   mainTitle?: string;
@@ -99,6 +101,7 @@ export function SectionHeaderFilter(props: {
 }) {
   const {
     title,
+    subtitle,
     iconPath,
     options,
     mainTitle,
@@ -331,8 +334,8 @@ export function SectionHeaderFilter(props: {
             type="button"
             onClick={handleRefreshClick}
             className="rounded-md p-1 hover:bg-slate-100"
-            aria-label="Refresh"
-            title="Refresh"
+            aria-label="Obnovit"
+            title="Obnovit"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={refreshIconPath} alt="" className={`h-3.5 w-3.5 ${refreshAnimating ? "animate-spin" : ""}`} />
@@ -351,8 +354,9 @@ export function SectionHeaderFilter(props: {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={iconPath} alt="" className="h-[2.1em] w-[2.1em] shrink-0" />
               ) : null}
-              <div className="text-[1.46rem] font-semibold leading-tight">
-                {title}
+              <div>
+                <div className="text-[1.46rem] font-semibold leading-tight">{title}</div>
+                {subtitle ? <div className="mt-0.5 text-sm font-normal text-slate-600">{subtitle}</div> : null}
               </div>
             </div>
           </div>
@@ -407,8 +411,8 @@ export function SectionHeaderFilter(props: {
               type="button"
               onClick={handleRefreshClick}
               className="rounded-md p-2 hover:bg-slate-100"
-              aria-label="Refresh"
-              title="Refresh"
+              aria-label="Obnovit"
+              title="Obnovit"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={refreshIconPath} alt="" className={`h-5 w-5 ${refreshAnimating ? "animate-spin" : ""}`} />

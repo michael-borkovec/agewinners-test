@@ -1,4 +1,4 @@
-﻿/**
+/**
  * File: components/AuthShell.tsx
  *
  * Purpose:
@@ -26,13 +26,13 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
-import Image from "next/image";
 import { useEffect, useState, useCallback, useRef } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { usePathname, useRouter } from "next/navigation";
+import { DEMO_PATH, isDemoEmail, setDemoBrowserSession } from "@/lib/demo-account";
 
-import { supabase } from "@/lib/supabaseClient";
 import LeftSidebar from "@/components/LeftSidebar";
 import { getMyProfile } from "@/lib/api/userProfiles";
 import { AuthProvider } from "@/components/auth/AuthContext";
@@ -40,6 +40,19 @@ import { AwDialogProvider } from "@/components/AwDialog";
 import { getMyAdminAlerts } from "@/lib/api/adminAlerts";
 import { getMyUnreadNotificationCount } from "@/lib/api/notifications";
 import { getMyUnreadMessageCount } from "@/lib/api/messages";
+import { recordCurrentLoginSession } from "@/lib/api/loginHistory";
+import {
+  CLOUDFLARE_AUTH_CHANGED_EVENT,
+  getCloudflareBrowserSession,
+  isCloudflareBackend,
+  signOutCloudflare,
+} from "@/lib/cloudflare/client-auth";
+
+// The legacy client must never become part of the Cloudflare browser bundle.
+// Next.js loads it only while the temporary Supabase compatibility path is active.
+async function getLegacySupabase() {
+  return (await import("@/lib/supabaseClient")).supabase;
+}
 
 type AuthShellProps = {
   children: React.ReactNode;
@@ -87,14 +100,14 @@ const INFO_LINKS = [
   { href: "/privacy-terms", label: "Soukromí & podmínky" },
 ] as const;
 const APP_NAV_ITEMS: AppNavItem[] = [
-  { href: "/", label: "Feed", iconPath: "/icons/nav/feed.png" },
-  { href: "/my-posts", label: "Moje posty", iconPath: "/icons/nav/posts.png" },
-  { href: "/my-tips", label: "Moje tipy", iconPath: "/icons/nav/tips.png" },
-  { href: "/my-albums", label: "Moje výzvy", iconPath: "/icons/nav/challenges.png" },
-  { href: "/network", label: "Moje síť", iconPath: "/icons/nav/network.png" },
-  { href: "/messages", label: "Zprávy", iconPath: "/icons/nav/messages.png", badgeKey: "messages" },
-  { href: "/notifications", label: "Upozornění", iconPath: "/icons/nav/notifications.png", badgeKey: "notifications", badgeTone: "rose" },
-  { href: "/stats", label: "Můj vývoj", iconPath: "/icons/nav/stats.svg" },
+  { href: "/", label: "Feed", iconPath: NAVIGATION_ICONS.feed },
+  { href: "/my-posts", label: "Moje posty", iconPath: NAVIGATION_ICONS.posts },
+  { href: "/my-tips", label: "Moje tipy", iconPath: NAVIGATION_ICONS.tips },
+  { href: "/my-albums", label: "Moje výzvy", iconPath: NAVIGATION_ICONS.challenges },
+  { href: "/network", label: "Moje síť", iconPath: NAVIGATION_ICONS.network },
+  { href: "/messages", label: "Zprávy", iconPath: NAVIGATION_ICONS.messages, badgeKey: "messages" },
+  { href: "/notifications", label: "Upozornění", iconPath: NAVIGATION_ICONS.notifications, badgeKey: "notifications", badgeTone: "rose" },
+  { href: "/stats", label: "Můj vývoj", iconPath: NAVIGATION_ICONS.stats },
 ];
 
 function canSeeAdminMenu(role: string | null | undefined) {
@@ -123,7 +136,7 @@ function BrandLogo({
         <button
           type="button"
           onClick={onMobileToggleMenu}
-          className="flex w-[58px] shrink-0 flex-col items-center justify-center rounded-xl px-1 py-1 text-center text-emerald-800 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-200 md:hidden"
+          className="flex min-h-12 w-[64px] shrink-0 flex-col items-center justify-center rounded-xl px-1 py-1 text-center text-emerald-800 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-200 md:hidden"
           aria-label={mobileMenuOpen ? "Skrýt hlavní menu" : "Zobrazit hlavní menu"}
           title={mobileMenuOpen ? "Skrýt hlavní menu" : "Zobrazit hlavní menu"}
         >
@@ -136,20 +149,26 @@ function BrandLogo({
         </button>
 
         <Link href="/" className="hidden items-center gap-2 transition hover:opacity-90 md:-ml-3 md:flex">
-          <Image src="/Logo.png" alt="AgeWinners logo" width={90} height={90} priority className="translate-y-2" style={{ width: "auto", height: "auto" }} />
-          <span className="text-[1.88rem] font-semibold text-slate-800">AgeWinners</span>
+          {/* next/image redirects through an optimizer that is not available in the Cloudflare local Worker. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/Logo.png" alt="AgeWinners logo" width={90} height={60} className="translate-y-2" />
+          <span className="text-[1.88rem] font-semibold text-slate-800">
+            Age<span className="text-[#32CD32]">Winners</span>
+          </span>
         </Link>
 
         <div className="min-w-0 translate-x-1.5 pt-0.5 md:hidden">
-          <div className="truncate text-[1.25rem] font-semibold leading-tight text-slate-800 min-[380px]:text-[1.45rem]">AgeWinners</div>
-          <nav className="mt-0.5 flex flex-nowrap items-center gap-2 whitespace-nowrap text-[9px] italic leading-none text-slate-600">
+          <div className="truncate text-[1.25rem] font-semibold leading-tight text-slate-800 min-[380px]:text-[1.45rem]">
+            Age<span className="text-[#32CD32]">Winners</span>
+          </div>
+          <nav className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] italic leading-tight text-slate-600">
             {INFO_LINKS.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={active ? "font-semibold text-slate-900" : "transition hover:text-slate-900"}
+                  className={`inline-flex min-h-7 items-center ${active ? "font-semibold text-slate-900" : "transition hover:text-slate-900"}`}
                 >
                   {item.label}
                 </Link>
@@ -186,15 +205,17 @@ function getActiveNavItem(pathname: string) {
 }
 
 function isAuthEntryRoute(pathname: string) {
-  return pathname === "/login" || pathname === "/register";
+  return pathname === "/login" || pathname === "/login2" || pathname === "/register";
 }
 
 function isPublicStandaloneRoute(pathname: string) {
   return (
     isAuthEntryRoute(pathname) ||
+    pathname === DEMO_PATH ||
     pathname === "/auth/callback" ||
     pathname === "/forgot-password" ||
-    pathname === "/reset-password"
+    pathname === "/reset-password" ||
+    pathname === "/privacy-terms"
   );
 }
 
@@ -227,37 +248,11 @@ function HeaderAvatar({ avatarUrl, displayName }: { avatarUrl: string | null; di
   return <div className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700">{initials}</div>;
 }
 
-function NotificationsNavLink({ unreadCount }: { unreadCount: number }) {
-  return (
-    <Link className="relative rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" href="/notifications">
-      Upozornění
-      {unreadCount > 0 ? (
-        <span className="ml-2 inline-flex min-w-[20px] items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold text-white">
-          {unreadCount > 99 ? "99+" : unreadCount}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
-
-function MessagesNavLink({ unreadCount }: { unreadCount: number }) {
-  return (
-    <Link className="relative rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" href="/messages">
-      Zprávy
-      {unreadCount > 0 ? (
-        <span className="ml-2 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#32CD32] px-1.5 py-0.5 text-[11px] font-bold text-white">
-          {unreadCount > 99 ? "99+" : unreadCount}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
-
 function AppNavLink({ href, label, iconPath, badgeCount = 0, badgeTone = "emerald", pathname, onClick, compact = false }: AppNavLinkProps) {
   const isActive = isNavItemActive(pathname, href);
   const badgeClass = badgeTone === "rose" ? "bg-rose-600 text-white" : "bg-[#32CD32] text-white";
   const layoutClass = compact
-    ? "min-w-0 flex-row gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs"
+    ? "min-h-11 min-w-0 flex-row gap-2 rounded-lg px-3 py-2 text-left text-sm"
     : "min-w-[84px] flex-col gap-1 rounded-xl px-3 py-2 text-center text-sm";
   const iconClass = compact ? "h-5 w-5" : "h-[2.1em] w-[2.1em]";
   const badgePositionClass = compact ? "right-1 top-1" : "right-2 top-2";
@@ -309,13 +304,13 @@ function forceClearSupabaseLocalSession() {
   }
 }
 
-function safeReadLastActive(): number {
+function safeReadLastActive(): number | null {
   try {
     const raw = window.localStorage.getItem(IDLE_LAST_ACTIVE_KEY);
     const parsed = raw ? Number(raw) : NaN;
-    return Number.isFinite(parsed) ? parsed : Date.now();
+    return Number.isFinite(parsed) ? parsed : null;
   } catch {
-    return Date.now();
+    return null;
   }
 }
 
@@ -345,12 +340,17 @@ function redirectToLogin(router: ReturnType<typeof useRouter>) {
   router.refresh();
 }
 
+function isSameSession(current: Session | null, next: Session | null) {
+  return current?.user?.id === next?.user?.id && current?.access_token === next?.access_token;
+}
+
 export default function AuthShell({ children }: AuthShellProps) {
   const router = useRouter();
   const pathname = usePathname();
 
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [demoPersona, setDemoPersona] = useState<{id:string;name:string}|null>(null);
 
   const [logoutLoading, setLogoutLoading] = useState(false);
 
@@ -364,9 +364,30 @@ export default function AuthShell({ children }: AuthShellProps) {
   const [avatarBust, setAvatarBust] = useState<number>(() => Date.now());
 
   const isLoggedIn = !!session?.user;
+  const isDemoSession = isCloudflareBackend && isDemoEmail(session?.user?.email);
 
   const headerRef = useRef<HTMLElement | null>(null);
   const [topbarH, setTopbarH] = useState<number>(0);
+  const recordedLoginSessionRef = useRef<string | null>(null);
+  const pathnameRef = useRef(pathname);
+  const authRevalidationRef = useRef<Promise<void> | null>(null);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
+
+  const recordLoginSession = useCallback(async (activeSession: Session | null) => {
+    const sessionId = String(activeSession?.access_token ?? "").split(".")[1] ?? "";
+    if (!activeSession?.user || !sessionId || recordedLoginSessionRef.current === sessionId) return;
+
+    recordedLoginSessionRef.current = sessionId;
+    try {
+      await recordCurrentLoginSession();
+    } catch (error) {
+      recordedLoginSessionRef.current = null;
+      console.warn("AuthShell: login history write failed", error);
+    }
+  }, []);
 
   useEffect(() => {
     const el = headerRef.current;
@@ -404,7 +425,7 @@ export default function AuthShell({ children }: AuthShellProps) {
   }, []);
 
   const getIdleForMs = useCallback(() => {
-    const lastActive = safeReadLastActive();
+    const lastActive = Math.max(lastActiveRef.current, safeReadLastActive() ?? 0);
     lastActiveRef.current = lastActive;
     return Date.now() - lastActive;
   }, []);
@@ -416,12 +437,22 @@ export default function AuthShell({ children }: AuthShellProps) {
     idleLogoutInProgressRef.current = true;
 
     try {
-      try {
-        await supabase.auth.signOut({ scope: "local" });
-      } catch (e) {
-        console.warn("AuthShell idle signOut(local) rejected", e);
+      if (isCloudflareBackend) {
+        try {
+          await signOutCloudflare();
+        } catch (error) {
+          console.warn("AuthShell idle Cloudflare sign-out rejected", error);
+          return;
+        }
+      } else {
+        try {
+          const supabase = await getLegacySupabase();
+          await supabase.auth.signOut({ scope: "local" });
+        } catch (e) {
+          console.warn("AuthShell idle signOut(local) rejected", e);
+        }
+        forceClearSupabaseLocalSession();
       }
-      forceClearSupabaseLocalSession();
       safeClearLastActive();
 
       setSession(null);
@@ -436,22 +467,28 @@ export default function AuthShell({ children }: AuthShellProps) {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      lastActiveRef.current = safeReadLastActive();
+      lastActiveRef.current = safeReadLastActive() ?? lastActiveRef.current;
     }
 
-    function onVisibilityMarkActive() {
-      if (document.visibilityState !== "visible") return;
+    function checkIdle() {
+      if (isLoggedIn && isIdleExpired()) void runIdleLogout();
+    }
 
-      if (isLoggedIn && isIdleExpired()) {
+    function onUserActivity(event: Event) {
+      if (!event.isTrusted || !isLoggedIn || idleLogoutInProgressRef.current) return;
+      if (isIdleExpired()) {
         void runIdleLogout();
         return;
       }
-
       markActive();
     }
 
-    IDLE_EVENTS.forEach((ev) => window.addEventListener(ev, markActive, { passive: true }));
-    document.addEventListener("visibilitychange", onVisibilityMarkActive);
+    if (isLoggedIn && safeReadLastActive() === null) {
+      safeWriteLastActive(lastActiveRef.current);
+    }
+    IDLE_EVENTS.forEach((event) => window.addEventListener(event, onUserActivity, { passive: true }));
+    document.addEventListener("visibilitychange", checkIdle);
+    window.addEventListener("pageshow", checkIdle);
 
     if (isLoggedIn) {
       const idleFor = getIdleForMs();
@@ -467,8 +504,9 @@ export default function AuthShell({ children }: AuthShellProps) {
     }, IDLE_CHECK_EVERY_MS) as unknown as number;
 
     return () => {
-      IDLE_EVENTS.forEach((ev) => window.removeEventListener(ev, markActive as any));
-      document.removeEventListener("visibilitychange", onVisibilityMarkActive);
+      IDLE_EVENTS.forEach((event) => window.removeEventListener(event, onUserActivity));
+      document.removeEventListener("visibilitychange", checkIdle);
+      window.removeEventListener("pageshow", checkIdle);
       if (idleTimerRef.current) window.clearInterval(idleTimerRef.current);
       idleTimerRef.current = null;
     };
@@ -491,6 +529,25 @@ export default function AuthShell({ children }: AuthShellProps) {
 
     setLoadingProfile(true);
     try {
+      if (isCloudflareBackend) {
+        const response = await fetch("/api/cloudflare/profile/me", { credentials: "include" });
+        const data = await response.json().catch(() => null) as { profile?: Record<string, unknown> } | null;
+        const p = data?.profile;
+        if (!response.ok || !p) {
+          setProfile(null);
+          return;
+        }
+        setProfile({
+          display_name: (p.displayName ?? null) as string | null,
+          avatar_url: (p.avatarUrl ?? null) as string | null,
+          bio: (p.bio ?? null) as string | null,
+          super_user: Boolean(p.superUser),
+          role: (p.role ?? "user") as string,
+        });
+        setAvatarBust(Date.now());
+        return;
+      }
+
       const res = await getMyProfile();
       if ((res as any)?.errorMessage) {
         console.warn("AuthShell: getMyProfile error", (res as any).errorMessage);
@@ -507,12 +564,17 @@ export default function AuthShell({ children }: AuthShellProps) {
 
       if ((p.accountStatus ?? p.account_status) === "suspended") {
         console.warn("AuthShell: suspended account, signing out");
-        try {
-          await supabase.auth.signOut({ scope: "local" });
-        } catch (e) {
-          console.warn("AuthShell suspended signOut(local) rejected", e);
+        if (isCloudflareBackend) {
+          await signOutCloudflare().catch(() => undefined);
+        } else {
+          try {
+            const supabase = await getLegacySupabase();
+            await supabase.auth.signOut({ scope: "local" });
+          } catch (e) {
+            console.warn("AuthShell suspended signOut(local) rejected", e);
+          }
+          forceClearSupabaseLocalSession();
         }
-        forceClearSupabaseLocalSession();
         safeClearLastActive();
         setSession(null);
         setProfile(null);
@@ -538,14 +600,21 @@ export default function AuthShell({ children }: AuthShellProps) {
     }
   }, [router]);
 
-  const refreshUnreadNotifications = useCallback(async (activeSession?: Session | null) => {
-    if (!activeSession?.user) {
+  const refreshUnreadNotifications = useCallback(async (activeUserId?: string | null) => {
+    if (!activeUserId) {
       setUnreadNotifications(0);
       return;
     }
 
     try {
       const count = await getMyUnreadNotificationCount();
+      // Cloudflare has a dedicated notification endpoint. The legacy admin
+      // alert aggregate remains a separate migration item, but ordinary
+      // notification badges must still reflect the signed-in account.
+      if (isCloudflareBackend) {
+        setUnreadNotifications(count);
+        return;
+      }
       if (profile?.role === "admin") {
         const adminAlerts = await getMyAdminAlerts();
         const extra =
@@ -571,8 +640,8 @@ export default function AuthShell({ children }: AuthShellProps) {
     }
   }, [profile?.role]);
 
-  const refreshUnreadMessages = useCallback(async (activeSession?: Session | null) => {
-    if (!activeSession?.user) {
+  const refreshUnreadMessages = useCallback(async (activeUserId?: string | null) => {
+    if (!activeUserId) {
       setUnreadMessages(0);
       return;
     }
@@ -588,8 +657,58 @@ export default function AuthShell({ children }: AuthShellProps) {
   useEffect(() => {
     let mounted = true;
 
+    if (isCloudflareBackend) {
+      const loadCloudflareSession = async () => {
+        const cloudflareSession = await getCloudflareBrowserSession();
+        if (!mounted) return;
+        setDemoBrowserSession(isDemoEmail(cloudflareSession?.user.email));
+        if (cloudflareSession && isDemoEmail(cloudflareSession.user.email)) {
+          const result = await fetch("/api/cloudflare/demo?selection=1",{cache:"no-store"})
+            .then(response=>response.ok?response.json():null).catch(()=>null) as {persona?:{id:string;name:string}|null}|null;
+          if (!mounted) return;
+          const persona=result?.persona??null;
+          setDemoPersona(persona);
+          const viewSession = (persona
+            ? {...cloudflareSession,user:{...cloudflareSession.user,id:persona.id}}
+            : cloudflareSession) as Session;
+          setSession(viewSession);
+          setAuthLoading(false);
+          if (persona) await refreshProfileForSession(viewSession);
+          else { setProfile(null); setLoadingProfile(false); }
+          return;
+        }
+        setDemoPersona(null);
+        setSession((cloudflareSession as Session | null) ?? null);
+        setAuthLoading(false);
+        if (!cloudflareSession) {
+          setProfile(null);
+          setUnreadNotifications(0);
+          setUnreadMessages(0);
+          return;
+        }
+
+        await refreshProfileForSession(cloudflareSession as Session);
+      };
+      void loadCloudflareSession();
+      const revalidateCloudflare = () => void loadCloudflareSession();
+      const onCloudflareAuthChanged = () => {
+        markActive();
+        revalidateCloudflare();
+      };
+      window.addEventListener("focus", revalidateCloudflare);
+      document.addEventListener("visibilitychange", revalidateCloudflare);
+      window.addEventListener(CLOUDFLARE_AUTH_CHANGED_EVENT, onCloudflareAuthChanged);
+      return () => {
+        mounted = false;
+        window.removeEventListener("focus", revalidateCloudflare);
+        document.removeEventListener("visibilitychange", revalidateCloudflare);
+        window.removeEventListener(CLOUDFLARE_AUTH_CHANGED_EVENT, onCloudflareAuthChanged);
+      };
+    }
+
     const initialLoad = async () => {
       try {
+        const supabase = await getLegacySupabase();
         const { data, error } = await supabase.auth.getSession();
         if (!mounted) return;
         if (error) console.warn("AuthShell: getSession error", error.message);
@@ -612,7 +731,8 @@ export default function AuthShell({ children }: AuthShellProps) {
             setLoadingProfile(false);
             setAuthLoading(false);
 
-            if (pathname && !isPublicStandaloneRoute(pathname)) {
+            const currentPathname = pathnameRef.current;
+            if (currentPathname && !isPublicStandaloneRoute(currentPathname)) {
               router.replace("/login");
             }
             return;
@@ -628,7 +748,8 @@ export default function AuthShell({ children }: AuthShellProps) {
             return;
           }
 
-          lastActiveRef.current = safeReadLastActive();
+          lastActiveRef.current = safeReadLastActive() ?? lastActiveRef.current;
+          void recordLoginSession(initialSession);
           refreshProfileForSession(initialSession);
         } else {
           setUnreadNotifications(0);
@@ -644,40 +765,55 @@ export default function AuthShell({ children }: AuthShellProps) {
       }
     };
 
-    const revalidate = async () => {
-      try {
-        const { data, error } = await supabase.auth.getSession();
-        if (!mounted) return;
-        if (error) console.warn("AuthShell: revalidate getSession error", error.message);
+    const revalidate = () => {
+      if (authRevalidationRef.current) return authRevalidationRef.current;
 
-        setSession(data.session ?? null);
+      const request = (async () => {
+        try {
+          const supabase = await getLegacySupabase();
+          const { data, error } = await supabase.auth.getSession();
+          if (!mounted) return;
+          if (error) console.warn("AuthShell: revalidate getSession error", error.message);
 
-        if (data.session) {
-          if (isIdleExpired()) {
-            await runIdleLogout();
+          const nextSession = data.session ?? null;
+          setSession((current) => (isSameSession(current, nextSession) ? current : nextSession));
+
+          if (nextSession) {
+            if (isIdleExpired()) await runIdleLogout();
             return;
           }
-        } else {
-          if (pathname && !isPublicStandaloneRoute(pathname)) {
+
+          const currentPathname = pathnameRef.current;
+          if (currentPathname && !isPublicStandaloneRoute(currentPathname)) {
             setProfile(null);
             setLoadingProfile(false);
             router.replace("/login");
           }
+        } catch (e) {
+          if (mounted) console.warn("AuthShell: revalidate exception", e);
         }
-      } catch (e) {
-        if (!mounted) return;
-        console.warn("AuthShell: revalidate exception", e);
-      }
+      })();
+
+      authRevalidationRef.current = request;
+      void request.finally(() => {
+        if (authRevalidationRef.current === request) authRevalidationRef.current = null;
+      });
+      return request;
     };
 
     initialLoad();
 
-    const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
-      setSession(newSession ?? null);
+    let unsubscribeLegacyAuth: () => void = () => undefined;
+    void getLegacySupabase().then((supabase) => {
+      if (!mounted) return;
+      const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
+      const nextSession = newSession ?? null;
+      setSession((current) => (isSameSession(current, nextSession) ? current : nextSession));
 
       // Auth events are broadcast across tabs. TOKEN_REFRESHED must not reload every open page.
       if (event === "SIGNED_IN" && newSession) {
         markActive();
+        void recordLoginSession(newSession);
         setTimeout(() => refreshProfileForSession(newSession), 0);
       }
 
@@ -686,13 +822,16 @@ export default function AuthShell({ children }: AuthShellProps) {
       }
 
       if (event === "SIGNED_OUT") {
+        recordedLoginSessionRef.current = null;
         setProfile(null);
         setLoadingProfile(false);
         safeClearLastActive();
         setUnreadNotifications(0);
         setUnreadMessages(0);
       }
-    });
+      });
+      unsubscribeLegacyAuth = () => sub.subscription.unsubscribe();
+    }).catch((error) => console.warn("AuthShell: legacy auth subscription failed", error));
 
     const onFocus = () => {
       void revalidate();
@@ -708,37 +847,33 @@ export default function AuthShell({ children }: AuthShellProps) {
 
     return () => {
       mounted = false;
-      sub.subscription.unsubscribe();
+      unsubscribeLegacyAuth();
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [router, refreshProfileForSession, pathname, markActive, isIdleExpired, runIdleLogout]);
+  }, [router, refreshProfileForSession, markActive, isIdleExpired, runIdleLogout, recordLoginSession]);
+
+  const activeUserId = isDemoSession ? null : session?.user?.id ?? null;
 
   useEffect(() => {
     if (authLoading) return;
-    if (!session?.user) {
+    if (!activeUserId) {
       setUnreadNotifications(0);
       return;
     }
 
-    void refreshUnreadNotifications(session);
-  }, [authLoading, session, refreshUnreadNotifications]);
+    void refreshUnreadNotifications(activeUserId);
+  }, [authLoading, activeUserId, refreshUnreadNotifications]);
 
   useEffect(() => {
     if (authLoading) return;
-    if (!session?.user) return;
-    void refreshUnreadNotifications(session);
-  }, [authLoading, session, profile?.role, refreshUnreadNotifications]);
-
-  useEffect(() => {
-    if (authLoading) return;
-    if (!session?.user) {
+    if (!activeUserId) {
       setUnreadMessages(0);
       return;
     }
 
-    void refreshUnreadMessages(session);
-  }, [authLoading, session, refreshUnreadMessages]);
+    void refreshUnreadMessages(activeUserId);
+  }, [authLoading, activeUserId, refreshUnreadMessages]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -753,10 +888,14 @@ export default function AuthShell({ children }: AuthShellProps) {
     if (!isLoggedIn) return;
 
     const p = pathname || "/";
+    if (isDemoSession) {
+      if (!demoPersona && p !== DEMO_PATH) router.replace(DEMO_PATH);
+      return;
+    }
     if (isAuthEntryRoute(p)) {
       router.replace("/");
     }
-  }, [authLoading, isLoggedIn, pathname, router]);
+  }, [authLoading, demoPersona, isDemoSession, isLoggedIn, pathname, router]);
 
   useEffect(() => {
     const handler = () => refreshProfileForSession(session);
@@ -766,32 +905,32 @@ export default function AuthShell({ children }: AuthShellProps) {
 
   useEffect(() => {
     const handler = () => {
-      void refreshUnreadNotifications();
+      void refreshUnreadNotifications(activeUserId);
     };
     window.addEventListener("aw-notifications-changed", handler);
     return () => window.removeEventListener("aw-notifications-changed", handler);
-  }, [refreshUnreadNotifications]);
+  }, [refreshUnreadNotifications, activeUserId]);
 
   useEffect(() => {
-    if (authLoading || !session?.user) return;
+    if (authLoading || !activeUserId) return;
 
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      void refreshUnreadNotifications(session);
-    }, 15000);
+      void refreshUnreadNotifications(activeUserId);
+    }, 60_000);
 
     return () => {
       window.clearInterval(timer);
     };
-  }, [authLoading, session, refreshUnreadNotifications]);
+  }, [authLoading, activeUserId, refreshUnreadNotifications]);
 
   useEffect(() => {
     const handler = () => {
-      void refreshUnreadMessages();
+      void refreshUnreadMessages(activeUserId);
     };
     window.addEventListener("aw-messages-changed", handler);
     return () => window.removeEventListener("aw-messages-changed", handler);
-  }, [refreshUnreadMessages]);
+  }, [refreshUnreadMessages, activeUserId]);
 
   useEffect(() => {
     setProfileMenuOpen(false);
@@ -805,7 +944,16 @@ export default function AuthShell({ children }: AuthShellProps) {
     setLogoutLoading(true);
 
     try {
+      if (isCloudflareBackend) {
+        await signOutCloudflare().catch(() => undefined);
+        safeClearLastActive();
+        setSession(null);
+        setProfile(null);
+        redirectToLogin(router);
+        return;
+      }
       try {
+        const supabase = await getLegacySupabase();
         await supabase.auth.signOut({ scope: "local" });
       } catch (e) {
         console.warn("AuthShell: signOut(local) rejected", e);
@@ -852,7 +1000,7 @@ export default function AuthShell({ children }: AuthShellProps) {
     );
   }
 
-  if (isAuthEntryRoute(pathname || "/")) {
+  if ((isDemoSession && !demoPersona && pathname !== DEMO_PATH) || isAuthEntryRoute(pathname || "/")) {
     return (
       <AwDialogProvider>
         <AuthProvider session={session}>
@@ -886,9 +1034,25 @@ export default function AuthShell({ children }: AuthShellProps) {
 
   return (
     <AwDialogProvider>
-      <AuthProvider session={session} isPrivilegedViewer={isPrivilegedViewer}>
-        <div className="min-h-screen bg-slate-50" style={{ ["--aw-topbar-h" as any]: `${topbarH}px` }}>
-        <header ref={headerRef as any} className="sticky top-0 z-50 bg-white/90 backdrop-blur">
+      <AuthProvider session={session} isPrivilegedViewer={!isDemoSession && isPrivilegedViewer} isDemoSession={isDemoSession}>
+        <div className="min-h-screen bg-slate-50" style={{
+          "--aw-topbar-h": `${topbarH}px`,
+        } as React.CSSProperties}>
+        <header ref={headerRef as any} className="aw-theme-header sticky top-0 z-[100] bg-white/90 backdrop-blur">
+          {isDemoSession && demoPersona && (
+            <div className="border-b border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
+              <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+                <span><strong>DEMO</strong> · Prohlížíš jako {demoPersona.name} · Pouze pro čtení</span>
+                <div className="flex items-center gap-3">
+                  <details className="relative">
+                    <summary className="cursor-pointer font-semibold">O DEMU</summary>
+                    <p className="absolute right-0 top-full z-10 mt-2 w-60 rounded-xl border bg-white p-3 shadow-lg">Vidíš AgeWinners z pohledu vybraného AI účtu. Tvoje prohlížení ani zkušební tipy se k účtu neukládají.</p>
+                  </details>
+                  <Link className="font-semibold underline underline-offset-4" href={DEMO_PATH}>Změnit AI účet</Link>
+                </div>
+              </div>
+            </div>
+          )}
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 min-[380px]:gap-3 min-[380px]:px-4 md:gap-4 md:py-3">
             <BrandLogo
               pathname={pathname || "/"}
@@ -1038,8 +1202,11 @@ export default function AuthShell({ children }: AuthShellProps) {
 
         <div className={`mx-auto grid grid-cols-1 gap-6 px-4 py-6 ${isAdminRoute ? "max-w-[1600px]" : "max-w-6xl md:grid-cols-[288px_minmax(0,1fr)]"}`}>
           {!isAdminRoute ? (
-            <aside className={`${showSidebarOnMobile ? "block" : "hidden"} space-y-4 overflow-x-hidden md:sticky md:block md:top-24 md:h-[calc(100vh-160px)] md:overflow-auto`}>
-              <LeftSidebar loadingProfile={loadingProfile} profile={profileForSidebar} />
+            <aside className={`${showSidebarOnMobile ? "block" : "hidden"} aw-sidebar-scroll space-y-4 overflow-x-hidden md:sticky md:block md:top-24 md:h-[calc(100vh-160px)] md:overflow-auto`}>
+              <LeftSidebar
+                loadingProfile={loadingProfile}
+                profile={profileForSidebar}
+              />
             </aside>
           ) : null}
 

@@ -12,9 +12,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabaseClient";
 import { signOut } from "@/lib/api/auth";
 import { getCloudflareBrowserSession, isCloudflareBackend } from "@/lib/cloudflare/client-auth";
+
+async function getLegacySupabase() {
+  return (await import("@/lib/supabaseClient")).supabase;
+}
 
 export function AuthBar() {
   const router = useRouter();
@@ -30,6 +33,7 @@ export function AuthBar() {
         setEmail(session?.user.email ?? null);
         return;
       }
+      const supabase = await getLegacySupabase();
       const { data } = await supabase.auth.getUser();
       if (!alive) return;
       setEmail(data.user?.email ?? null);
@@ -39,11 +43,16 @@ export function AuthBar() {
 
     if (isCloudflareBackend) return () => { alive = false; };
 
-    const { data: sub } = supabase.auth.onAuthStateChange(() => sync());
+    let unsubscribeLegacyAuth = () => undefined;
+    void getLegacySupabase().then((supabase) => {
+      if (!alive) return;
+      const { data: sub } = supabase.auth.onAuthStateChange(() => void sync());
+      unsubscribeLegacyAuth = () => sub.subscription.unsubscribe();
+    });
 
     return () => {
       alive = false;
-      sub.subscription.unsubscribe();
+      unsubscribeLegacyAuth();
     };
   }, []);
 

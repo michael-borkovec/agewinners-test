@@ -11,6 +11,7 @@
 
 "use client";
 
+import { PHOTO_CAPTION_MAX_LENGTH } from "@/lib/image/photo-caption";
 import React, { useEffect, useMemo, useState } from "react";
 import AwButton from "@/components/AwButton";
 import CloseButton from "@/components/CloseButton";
@@ -86,7 +87,7 @@ function resolveImageId(initial: EditImageInitial | null): number | null {
 }
 
 function normalizeComment(value: string | null | undefined) {
-  return (value ?? "").trim().slice(0, 50);
+  return (value ?? "").trim().slice(0, PHOTO_CAPTION_MAX_LENGTH);
 }
 
 export default function EditImageModal({
@@ -144,7 +145,7 @@ export default function EditImageModal({
     setDirectionTagsOpen(false);
     setCustomTagDraft("");
     setIsExperimental((initial.include_in_global_aw ?? true) === false);
-    setComment((initial.comment ?? "").slice(0, 50));
+    setComment((initial.comment ?? "").slice(0, PHOTO_CAPTION_MAX_LENGTH));
     setBlurEditorOpen(false);
     setBlurSourceFile(null);
     setBlurSourcePreviewUrl(null);
@@ -432,9 +433,10 @@ export default function EditImageModal({
                       key={direction.key}
                       type="button"
                       onClick={() => toggleAwDirection(direction.key)}
+                      aria-pressed={selected}
                       disabled={busy}
                       className={[
-                        "rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-60",
+                        "aw-choice-chip rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-60",
                         selected ? "bg-[#32CD32] text-white shadow-sm" : "bg-emerald-50 text-emerald-900 hover:bg-emerald-100",
                       ].join(" ")}
                     >
@@ -468,16 +470,16 @@ export default function EditImageModal({
                               key={`${option.directionKey}-${option.tag}`}
                               type="button"
                               onClick={() => toggleDirectionTag(option.tag)}
+                              aria-pressed={selected}
                               disabled={busy}
                               title={AW_DIRECTION_LABELS[option.directionKey]}
                               className={[
-                                "rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-60",
+                                "aw-choice-chip rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-60",
                                 selected
                                   ? "border border-emerald-500 bg-white text-emerald-800"
                                   : "border border-transparent bg-white/80 text-slate-700 hover:bg-white",
                               ].join(" ")}
                             >
-                              {selected ? "✓ " : ""}
                               {option.label}
                             </button>
                           );
@@ -570,14 +572,14 @@ export default function EditImageModal({
             <label className="block">
               <div className="flex items-center justify-between gap-3">
                 <div className="text-xs font-semibold uppercase tracking-[0.04em] text-slate-500">Komentář</div>
-                <div className="text-xs text-slate-400">{comment.length}/50</div>
+                <div className="text-xs text-slate-400">{comment.length}/{PHOTO_CAPTION_MAX_LENGTH}</div>
               </div>
               <input
                 value={comment}
-                onChange={(e) => setComment(e.target.value.slice(0, 50))}
+                onChange={(e) => setComment(e.target.value.slice(0, PHOTO_CAPTION_MAX_LENGTH))}
                 className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-300"
                 placeholder="Krátký komentář k fotce..."
-                maxLength={50}
+                maxLength={PHOTO_CAPTION_MAX_LENGTH}
               />
             </label>
 

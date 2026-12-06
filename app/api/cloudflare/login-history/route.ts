@@ -1,6 +1,6 @@
 /** Authenticated D1 activity history, grouped in the user's Europe/Prague calendar. */
 import { env } from "cloudflare:workers";
-import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
+import { CloudflareAuthUnavailableError, getCloudflareReadSession, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
 
 export const runtime = "edge";
 type View = "50d" | "1y" | "life";
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   try {
-    const session = await getCloudflareSession(request); if (!session) return Response.json({ error: "Přihlášení je vyžadováno." }, { status: 401 });
+    const session = await getCloudflareReadSession(request); if (!session) return Response.json({ error: "Přihlášení je vyžadováno." }, { status: 401 });
     const value = new URL(request.url).searchParams.get("view"); const view: View = value === "1y" || value === "life" ? value : "50d";
     const since = view === "50d" ? "datetime('now','-49 days')" : view === "1y" ? "datetime('now','-1 year')" : "'0001-01-01'";
     const userId = session.user.id;

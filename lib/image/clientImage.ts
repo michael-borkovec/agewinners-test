@@ -220,7 +220,7 @@ export async function inspectImageFile(file: File): Promise<ImageDimensions> {
   const loaded = await loadDrawableFromFile(file);
   try {
     const dimensions = getDimensions(loaded);
-    if (!dimensions.width || !dimensions.height) throw new Error("ObrÃ¡zek mÃ¡ neplatnÃ© rozmÄ›ry.");
+    if (!dimensions.width || !dimensions.height) throw new Error("Obrázek má neplatné rozměry.");
     return dimensions;
   } finally {
     closeDrawable(loaded);
@@ -234,7 +234,7 @@ export async function checkImageQuality(file: File): Promise<ImageQualityCheck> 
     return {
       ...dimensions,
       status: "too_small",
-      message: "Fotka mÃ¡ pÅ™Ã­liÅ¡ nÃ­zkÃ© rozliÅ¡enÃ­ pro pÅ™esnÃ© tipovÃ¡nÃ­.",
+      message: "Fotka má příliš nízké rozlišení pro přesné tipování.",
     };
   }
 
@@ -242,7 +242,7 @@ export async function checkImageQuality(file: File): Promise<ImageQualityCheck> 
     return {
       ...dimensions,
       status: "usable_with_warning",
-      message: "Fotka mÅ¯Å¾e bÃ½t mÃ©nÄ› pÅ™esnÃ¡ pro tipovÃ¡nÃ­. DoporuÄujeme vyÅ¡Å¡Ã­ kvalitu.",
+      message: "Fotka může být méně přesná pro tipování. Doporučujeme vyšší kvalitu.",
     };
   }
 
@@ -269,7 +269,7 @@ async function renderVariant(params: {
   canvas.height = th;
 
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas nenÃ­ podporovÃ¡n.");
+  if (!ctx) throw new Error("Canvas není podporován.");
 
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
@@ -297,7 +297,7 @@ async function renderVariant(params: {
 export async function prepareImageUploadVariants(file: File): Promise<PreparedUploadImage> {
   const source = await checkImageQuality(file);
   if (source.status === "too_small") {
-    throw new Error(source.message ?? "Fotka mÃ¡ pÅ™Ã­liÅ¡ nÃ­zkÃ© rozliÅ¡enÃ­ pro pÅ™esnÃ© tipovÃ¡nÃ­.");
+    throw new Error(source.message ?? "Fotka má příliš nízké rozlišení pro přesné tipování.");
   }
 
   const loaded = await loadDrawableFromFile(file);

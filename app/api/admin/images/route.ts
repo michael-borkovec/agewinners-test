@@ -26,6 +26,7 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { adminDeleteImage } from "@/lib/server/adminDeleteImage";
+import { PHOTO_TAG_OPTIONS } from "@/lib/api/posts";
 
 type GateResult =
   | {
@@ -82,13 +83,24 @@ export async function GET(req: Request) {
   const statusFilter = String(url.searchParams.get("statusFilter") ?? "all") as StatusFilter;
   const ownerQuery = String(url.searchParams.get("owner") ?? "").trim().toLowerCase();
   const reportReason = String(url.searchParams.get("reportReason") ?? "").trim();
+  const photoType = url.searchParams.get("photoType") || null;
+  if (photoType && !PHOTO_TAG_OPTIONS.some(({ value }) => value === photoType)) {
+    return NextResponse.json({ error: "Neplatný typ fotografie." }, { status: 400 });
+  }
   const admin = getSupabaseAdmin();
 
   let imageQuery = admin
     .from("images")
     .select(
-      "id, uploader_user_id, public_url, public_url_medium, public_url_thumb, taken_at, created_at, verified_at, verified_by, hidden_by_admin, hidden_by_admin_at, hidden_by_admin_by, real_age_years, aw_age_image, avg_guessed_age, guesses_count, include_in_global_aw, comment, photo_category"
+      "id, uploader_user_id, public_url, public_url_medium, public_url_thumb, taken_at, created_at, verified_at, verified_by, hidden_by_admin, hidden_by_admin_at, hidden_by_admin_by, real_age_years, aw_age_image, avg_guessed_age, guesses_count, include_in_global_aw, comment, photo_category" +
+        (photoType ? ", matching_tags:image_tags()" : "")
     );
+
+  if (photoType) {
+    imageQuery = imageQuery
+      .eq("matching_tags.tag", photoType)
+      .or(`photo_category.eq.${photoType},matching_tags.not.is.null`);
+  }
 
   if (statusFilter === "hidden" || visibilityFilter === "hidden") {
     imageQuery = imageQuery.eq("hidden_by_admin", true);

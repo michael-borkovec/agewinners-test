@@ -11,6 +11,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import AwButton from "@/components/AwButton";
 
 const MIN_GUESS_AGE = 16;
 const MAX_GUESS_AGE = 116;
@@ -20,6 +21,7 @@ type AgeGuessSliderProps = {
   disabled?: boolean;
   initialAge?: number | null;
   lockAfterSubmit?: boolean;
+  showTextControls?: boolean;
   onSubmit: (imageId: number, age: number) => Promise<{ ok: boolean; message?: string }>;
 };
 
@@ -34,6 +36,7 @@ export default function AgeGuessSlider({
   disabled,
   initialAge,
   lockAfterSubmit = true,
+  showTextControls = false,
   onSubmit,
 }: AgeGuessSliderProps) {
   const [age, setAge] = useState(() => clampAge(initialAge));
@@ -157,6 +160,7 @@ export default function AgeGuessSlider({
 
   return (
     <div className="flex flex-col gap-2">
+      {showTextControls && !submitted ? <p className="text-center text-base font-semibold text-slate-900">Na kolik let tipuješ?</p> : null}
       <div className="flex items-center gap-3">
         <input
           ref={inputRef}
@@ -195,6 +199,7 @@ export default function AgeGuessSlider({
 
         <input
           type="range"
+          aria-label="Posuvník tipovaného věku"
           min={MIN_GUESS_AGE}
           max={MAX_GUESS_AGE}
           value={age}
@@ -204,10 +209,10 @@ export default function AgeGuessSlider({
           }}
           disabled={submitting || submitted}
           title={disabledFieldTitle}
-          className={`flex-1 ${submitted ? "cursor-not-allowed accent-slate-400 opacity-60" : "accent-[#32CD32]"}`}
+          className={`min-w-0 flex-1 ${submitted ? "cursor-not-allowed accent-slate-400 opacity-60" : "accent-[#32CD32]"}`}
         />
 
-        <button
+        {!showTextControls ? <button
           type="button"
           onClick={() => void handleSubmit()}
           disabled={submitDisabled}
@@ -219,10 +224,18 @@ export default function AgeGuessSlider({
             alt="Potvrdit tip"
             className={`h-6 w-6 transition ${submitDisabled ? "grayscale opacity-35" : "hover:scale-110"}`}
           />
-        </button>
+        </button> : null}
       </div>
 
-      {error ? <div className="text-xs font-medium text-rose-600">{error}</div> : null}
+      {showTextControls ? (
+        submitted ? <p className="text-sm font-medium text-emerald-800">Tvůj tip: {age} let</p> : (
+          <AwButton variant="primary" onClick={() => void handleSubmit()} disabled={submitDisabled}
+            className="min-h-11 self-center text-sm">
+            {submitting ? "Ukládám tip…" : "Potvrdit tip"}
+          </AwButton>
+        )
+      ) : null}
+      {error ? <div role="alert" className="text-xs font-medium text-rose-600">{error}</div> : null}
     </div>
   );
 }

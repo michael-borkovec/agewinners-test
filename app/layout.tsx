@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 import AuthShell from "@/components/AuthShell";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export const metadata: Metadata = {
   title: "AgeWinners",
@@ -14,12 +15,31 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="cs" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try{const theme=localStorage.getItem('aw-theme');if(theme==='light'||theme==='dark')document.documentElement.dataset.awTheme=theme}catch{}` }} />
+      </head>
       {/* 
         MVP fix: overflow-x-hidden prevents any accidental horizontal scroll caused by layout overflow
         (common reasons: 100vw/w-screen, negative margins, wide flex children, etc.)
       */}
-      <body className="bg-slate-50 text-slate-900 w-full overflow-x-hidden">
+      <body className="w-full overflow-x-hidden" style={{
+        "--aw-menu-shadow-filter": "url(#aw-icon-shadow-lift)",
+      } as React.CSSProperties}>
+        <svg width="0" height="0" className="absolute" aria-hidden="true">
+          <defs>
+            <filter id="aw-icon-shadow-lift" colorInterpolationFilters="sRGB">
+              <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="luminance" />
+              <feComponentTransfer in="luminance" result="shadows">
+                <feFuncA type="linear" slope="-2.4" intercept=".5" />
+              </feComponentTransfer>
+              <feFlood floodColor="#a3aaa6" result="tint" />
+              <feComposite in="tint" in2="shadows" operator="in" result="lift" />
+              <feComposite in="lift" in2="SourceGraphic" operator="atop" />
+            </filter>
+          </defs>
+        </svg>
         <AuthShell>{children}</AuthShell>
+        <ThemeToggle />
       </body>
     </html>
   );

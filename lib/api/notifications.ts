@@ -11,6 +11,7 @@
  * - app/notifications/page.tsx
  */
 
+import { isDemoBrowserSession } from "@/lib/demo-account";
 import { supabase } from "@/lib/supabaseClient";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
@@ -197,6 +198,7 @@ export async function listMyNotifications(limit = 50): Promise<AppNotification[]
 }
 
 export async function markMyNotificationsRead(notificationIds?: number[]): Promise<void> {
+  if (isDemoBrowserSession()) return;
   if (isCloudflareBackend) {
     const response = await fetch("/api/cloudflare/notifications", {
       method: "PATCH",

@@ -215,6 +215,7 @@ export async function createAgeGuess(
       if (!response.ok || !payload?.guess?.id) {
         return { ok: false, message: payload?.error ?? "Nepodařilo se uložit tip." };
       }
+      if (typeof window !== "undefined") window.dispatchEvent(new Event("aw-age-guess-saved"));
       return { ok: true, guessId: payload.guess.id, guessedAge: payload.guess.guessedAge ?? guessedAge };
     } catch {
       return { ok: false, message: "Nepodařilo se spojit se serverem." };

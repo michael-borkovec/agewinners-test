@@ -17,8 +17,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { supabase } from "@/lib/supabaseClient";
 import { isCloudflareBackend, signOutCloudflare } from "@/lib/cloudflare/client-auth";
+
+async function getLegacySupabase() {
+  return (await import("@/lib/supabaseClient")).supabase;
+}
 
 type Options = {
   /** Idle timeout in milliseconds (e.g. 2 hours = 2 * 60 * 60 * 1000) */
@@ -52,7 +55,7 @@ export function useIdleLogout(options: Options) {
         // One last check: if session already gone, still cleanly redirect
         try {
           if (isCloudflareBackend) await signOutCloudflare();
-          else await supabase.auth.signOut();
+          else await (await getLegacySupabase()).auth.signOut();
         } catch {
           // ignore
         } finally {

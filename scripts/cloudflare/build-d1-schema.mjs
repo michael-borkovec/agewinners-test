@@ -12,7 +12,7 @@ const sourcePath = path.resolve(
   process.argv[2] ?? "backups/before-aw-migration-20260802-schema.sql",
 );
 const outputPath = path.resolve(
-  process.argv[3] ?? "cloudflare/d1/migrations/0001_aw_schema.generated.sql",
+  process.argv[3] ?? "cloudflare/d1/aw-schema.draft.sql",
 );
 const reportPath = path.resolve(
   process.argv[4] ?? "cloudflare/d1/schema-conversion-report.json",

@@ -8,6 +8,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export type ReportStatus = "open" | "accepted" | "rejected";
 
@@ -51,6 +52,12 @@ export async function adminListImageReports(params: {
   offset?: number;
 }): Promise<AdminReportListItem[]> {
   const { status = "open", limit = 50, offset = 0 } = params;
+  if (isCloudflareBackend) {
+    const query = new URLSearchParams({ action: "image-reports", status, limit: String(limit), offset: String(offset) });
+    const res = await fetch("/api/cloudflare/admin?" + query.toString(), { credentials: "include" });
+    if (!res.ok) throw new Error(await res.text());
+    return (await res.json()) as AdminReportListItem[];
+  }
 
   const { data, error } = await supabase.rpc("admin_list_image_reports", {
     p_status: status,
@@ -63,6 +70,13 @@ export async function adminListImageReports(params: {
 }
 
 export async function adminGetImageReport(reportId: number): Promise<AdminReportDetail | null> {
+  if (isCloudflareBackend) {
+    const query = new URLSearchParams({ action: "image-reports", status: "open", reportId: String(reportId) });
+    const res = await fetch("/api/cloudflare/admin?" + query.toString(), { credentials: "include" });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(await res.text());
+    return (await res.json()) as AdminReportDetail;
+  }
   const { data, error } = await supabase.rpc("admin_get_image_report", {
     p_report_id: reportId,
   });
@@ -85,6 +99,16 @@ export async function adminResolveImageReport(params: {
   decision: "accepted" | "rejected";
   note?: string | null;
 }): Promise<void> {
+  if (isCloudflareBackend) {
+    const res = await fetch("/api/cloudflare/admin", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "image", reportId: params.reportId, action: params.decision === "accepted" ? "confirm" : "reject", adminNote: params.note ?? null }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return;
+  }
   const res = await fetch("/api/admin/image-reports", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

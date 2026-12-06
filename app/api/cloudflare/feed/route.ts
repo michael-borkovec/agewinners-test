@@ -6,7 +6,7 @@
 import { env } from "cloudflare:workers";
 import {
   CloudflareAuthUnavailableError,
-  getCloudflareSession,
+  getCloudflareReadSession,
 } from "@/lib/cloudflare/runtime-auth";
 import {
   type CloudflareFeedHiddenMode,
@@ -40,7 +40,7 @@ function parseRequestUrl(request: Request) {
 
 export async function GET(request: Request) {
   try {
-    const session = await getCloudflareSession(request);
+    const session = await getCloudflareReadSession(request);
     if (!session) {
       return Response.json({ error: "Přihlášení je vyžadováno." }, { status: 401 });
     }

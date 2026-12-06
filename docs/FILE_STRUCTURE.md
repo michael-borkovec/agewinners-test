@@ -1,5 +1,18 @@
 app/
 
+Photo-period recommendations:
+- `lib/aw/photo-gaps.ts` groups missing completed years of age and unrated periods.
+- `lib/cloudflare/photo-gaps-repository.ts` reads owner-only yearly coverage, including unrated/private/experimental photos.
+- `components/stats/PhotoGapNote.tsx` explains coverage below the AW timeline.
+- `scripts/verify-photo-gaps.mjs` verifies ranges and SQL isolation independently of AW curve values.
+
+AW trajectory correction (October 2026):
+
+- `lib/aw/trajectory.ts` reconstructs long-range AW points from photo dates and immutable guess weights, using five-year windows (1y weekly, 10y monthly, life yearly from age 16).
+- `lib/cloudflare/aw-trajectory-repository.ts` reads only the authenticated owner's eligible photos, with D1 tag/experimental filters.
+- `app/api/cloudflare/stats/route.ts?action=trajectory` retains daily snapshots for 50d and uses photo reconstruction for longer ranges.
+- `scripts/verify-aw-trajectory.mjs` checks interval bounds, weighted values, missing periods, SQL ownership/filters, and rendering of the actual chart.
+
 &#x20; layout.tsx — root layout aplikace
 
 

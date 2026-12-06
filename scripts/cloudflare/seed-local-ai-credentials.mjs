@@ -1,6 +1,6 @@
 /**
  * File purpose
- * - Create local-only Better Auth credential accounts for imported AI profiles.
+ * - Create isolated Better Auth credential accounts for imported AI test profiles.
  * - Write generated passwords and SQL only into ignored Cloudflare D1 data files.
  * - Related APIs, components, or modules
  *   - lib/cloudflare/auth.ts
@@ -20,6 +20,11 @@ const snapshotPath = path.join(dataDir, "ai-export.latest.json");
 const credentialsPath = path.join(dataDir, "local-ai-credentials.json");
 const sqlPath = path.join(dataDir, "local-ai-credentials.sql");
 const shouldRotate = process.argv.includes("--rotate");
+const forcedPassword = process.env.AW_AI_TEST_PASSWORD;
+
+if (forcedPassword !== undefined && forcedPassword.length < 8) {
+  throw new Error("AW_AI_TEST_PASSWORD musí mít alespoň 8 znaků.");
+}
 
 function sql(value) {
   if (value === null || value === undefined) return "NULL";
@@ -32,7 +37,7 @@ function password() {
 }
 
 if (!existsSync(snapshotPath)) {
-  throw new Error("Chybí AI export. Nejdřív spusť npm run cf:export-ai-data.");
+  throw new Error("Chybí AI export. Nejdřív vytvořte soukromý AI export dat.");
 }
 
 const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
@@ -54,7 +59,9 @@ const issuedAt = new Date().toISOString();
 const accounts = [];
 for (const user of authUsers) {
   const previous = existingByUserId.get(user.id);
-  const plainPassword = previous?.password ?? password();
+  // A caller may set the ignored AW_AI_TEST_PASSWORD environment variable to
+  // deliberately synchronize every AI test account without placing it in Git.
+  const plainPassword = forcedPassword ?? previous?.password ?? password();
   accounts.push({
     userId: user.id,
     email: user.email,
@@ -68,13 +75,13 @@ const credentialUserIds = accounts.map((account) => sql(account.userId)).join(",
 const statements = [
   "-- Generated locally. This file is ignored and must never be committed or deployed.",
   "PRAGMA foreign_keys = ON;",
-  `DELETE FROM auth_accounts\nWHERE provider_id = 'credential'\n  AND issuer = 'local:credential'\n  AND user_id IN (${credentialUserIds});`,
+  `DELETE FROM auth_accounts\nWHERE provider_id = 'credential'\n  AND account_id = user_id\n  AND user_id IN (${credentialUserIds});`,
   ...accounts.map((account) => [
     "INSERT INTO auth_accounts (",
-    "  id, issuer, account_id, provider_id, user_id, password, created_at, updated_at",
+    "  id, account_id, provider_id, user_id, password, created_at, updated_at",
     ")",
     "SELECT",
-    `  ${sql(randomUUID())}, 'local:credential', ${sql(account.userId)}, 'credential', ${sql(account.userId)}, ${sql(account.passwordHash)}, ${sql(issuedAt)}, ${sql(issuedAt)}`,
+    `  ${sql(randomUUID())}, ${sql(account.userId)}, 'credential', ${sql(account.userId)}, ${sql(account.passwordHash)}, ${sql(issuedAt)}, ${sql(issuedAt)}`,
     "WHERE EXISTS (SELECT 1 FROM auth_users WHERE id = " + sql(account.userId) + ")",
     "  AND EXISTS (SELECT 1 FROM user_profiles WHERE user_id = " + sql(account.userId) + " AND is_ai_test_user = 1);",
   ].join("\n")),
@@ -85,7 +92,7 @@ writeFileSync(
   credentialsPath,
   `${JSON.stringify({
     generatedAt: issuedAt,
-    purpose: "Local-only AI test logins for the AgeWinners Cloudflare D1 experiment.",
+    purpose: "AI test logins for an isolated AgeWinners Cloudflare D1 experiment.",
     accounts: accounts.map((account) => ({
       userId: account.userId,
       email: account.email,

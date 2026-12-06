@@ -16,11 +16,11 @@ import * as exifr from "exifr";
 export async function tryGetTakenAtFromExif(file: File): Promise<string | null> {
   try {
     // Vytáhneme jen relevantní tagy, ať je to rychlé
-    const data: any = await exifr.parse(file, {
+    const data = (await exifr.parse(file, {
       pick: ["DateTimeOriginal", "CreateDate", "ModifyDate"],
-    });
+    })) as { DateTimeOriginal?: unknown; CreateDate?: unknown; ModifyDate?: unknown } | null;
 
-    const dt: Date | undefined =
+    const dt =
       data?.DateTimeOriginal ?? data?.CreateDate ?? data?.ModifyDate;
 
     if (!dt || !(dt instanceof Date) || Number.isNaN(dt.getTime())) {
@@ -33,7 +33,7 @@ export async function tryGetTakenAtFromExif(file: File): Promise<string | null> 
     const day = String(dt.getDate()).padStart(2, "0");
 
     return `${year}-${month}-${day}`;
-  } catch (e) {
+  } catch {
     // EXIF nemusí být, nebo formát není podporovaný
     return null;
   }

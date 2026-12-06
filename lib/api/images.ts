@@ -15,6 +15,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { PHOTO_CAPTION_MAX_LENGTH } from "@/lib/image/photo-caption";
 import { supabase } from "@/lib/supabaseClient";
 import { getLegacyPhotoCategoryFromTags, normalizeImageTags } from "@/lib/api/posts";
 import { normalizeAwDirectionKeys, type AwDirectionKey } from "@/lib/awDirections";
@@ -186,7 +187,7 @@ export async function uploadAndCreateImage(params: UploadAndCreateImageParams) {
           tags: finalTags,
           awDirections: finalDirections,
           includeInGlobalAw: !!includeInGlobalAw,
-          comment: comment?.trim() ? comment.trim().slice(0, 50) : null,
+          comment: comment?.trim() ? comment.trim().slice(0, PHOTO_CAPTION_MAX_LENGTH) : null,
         }),
       });
       reportProgress(100, "Fotka je nahraná");
@@ -228,7 +229,7 @@ export async function uploadAndCreateImage(params: UploadAndCreateImageParams) {
     onProgress: reportProgress,
   });
 
-  const safeComment = comment?.trim() ? comment.trim().slice(0, 50) : null;
+  const safeComment = comment?.trim() ? comment.trim().slice(0, PHOTO_CAPTION_MAX_LENGTH) : null;
 
   reportProgress(90, "Ukladam fotku");
   const { data: inserted, error: insErr } = await supabase
@@ -452,12 +453,12 @@ export async function updateMyImageMetadata(params: {
         tags: finalTags,
         awDirections: finalDirections,
         includeInGlobalAw: !!includeInGlobalAw,
-        comment: comment?.trim() ? comment.trim().slice(0, 50) : null,
+        comment: comment?.trim() ? comment.trim().slice(0, PHOTO_CAPTION_MAX_LENGTH) : null,
       }),
     });
   }
 
-  const safeComment = comment?.trim() ? comment.trim().slice(0, 50) : null;
+  const safeComment = comment?.trim() ? comment.trim().slice(0, PHOTO_CAPTION_MAX_LENGTH) : null;
 
   const { data, error } = await supabase
     .from("images")

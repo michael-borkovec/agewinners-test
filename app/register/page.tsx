@@ -11,7 +11,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import AuthProviderButtons from "@/components/auth/AuthProviderButtons";
 import { signUpWithEmail } from "../../lib/api/auth";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
+
+const minimumPasswordLength = isCloudflareBackend ? 8 : 6;
 
 function calculateAge(dateOfBirth: string): number {
   const dob = new Date(dateOfBirth);
@@ -101,8 +105,8 @@ export default function RegisterPage() {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Heslo musí mít alespoň 6 znaků.");
+    if (password.length < minimumPasswordLength) {
+      setError(`Heslo musí mít alespoň ${minimumPasswordLength} znaků.`);
       return;
     }
 
@@ -148,10 +152,9 @@ export default function RegisterPage() {
         <section className="relative mx-auto flex min-h-screen w-full max-w-7xl items-center justify-center px-5 py-10 sm:px-8 lg:px-12 xl:px-16">
           <div className="w-full max-w-[520px] rounded-lg border border-white/12 bg-black/45 p-6 shadow-2xl shadow-black/45 backdrop-blur-md sm:p-8">
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#98f398]">AgeWinners</p>
-            <h1 className="mt-3 text-3xl font-extrabold leading-tight text-white sm:text-4xl">Zkontroluj email</h1>
+            <h1 className="mt-3 text-3xl font-extrabold leading-tight text-white sm:text-4xl">Zkontroluj e-mail</h1>
             <p className="mt-4 text-base leading-7 text-white/86">
-              Poslali jsme ti potvrzovací odkaz. Po kliknutí se účet aktivuje a otevře se dokončení
-              profilu.
+              Poslali jsme ti potvrzovací odkaz. Po kliknutí můžeš dokončit svůj profil.
             </p>
             <Link
               className="mt-6 inline-flex rounded-lg bg-[#32CD32] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-black/25 transition hover:-translate-y-0.5 hover:bg-[#28b828] focus:outline-none focus:ring-2 focus:ring-[#98f398] focus:ring-offset-2 focus:ring-offset-black"
@@ -195,6 +198,12 @@ export default function RegisterPage() {
               </p>
             ) : null}
 
+            {!isCloudflareBackend ? (
+              <div className="mt-5 border-b border-white/20 pb-5">
+                <AuthProviderButtons email={email} />
+              </div>
+            ) : null}
+
             <form className="mt-6 space-y-5" onSubmit={handleRegister}>
               <label className="block text-sm font-medium text-white/90">
                 E-mail
@@ -215,7 +224,7 @@ export default function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   type="password"
-                  placeholder="min. 6 znaků"
+                  placeholder={`min. ${minimumPasswordLength} znaků`}
                   autoComplete="new-password"
                 />
               </label>
@@ -242,6 +251,14 @@ export default function RegisterPage() {
               >
                 {loading ? "Zakládám účet..." : "Zaregistrovat se"}
               </button>
+
+              <p className="rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-xs leading-5 text-white/85">
+                Registrací souhlasíš se zpracováním údajů potřebných pro provoz profilu a výpočet AW statistik. Viditelnost obsahu si nastavíš v následujícím kroku a později ji můžeš kdykoliv změnit. Podrobnosti najdeš v sekci{" "}
+                <Link href="/privacy-terms" className="font-semibold text-[#98f398] underline underline-offset-2 hover:text-white">
+                  Soukromí a podmínky
+                </Link>
+                .
+              </p>
 
               <p className="text-center text-sm text-white/88">
                 Už máš účet?{" "}

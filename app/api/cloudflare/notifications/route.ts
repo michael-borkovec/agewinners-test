@@ -3,7 +3,7 @@
  * Notification creation remains a server-side responsibility of domain routes.
  */
 import { env } from "cloudflare:workers";
-import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
+import { CloudflareAuthUnavailableError, getCloudflareReadSession, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
 
 export const runtime = "edge";
 const fail = (error: string, status: number) => Response.json({ error }, { status });
@@ -21,7 +21,7 @@ function asIds(value: unknown) {
 
 export async function GET(request: Request) {
   try {
-    const session = await getCloudflareSession(request);
+    const session = await getCloudflareReadSession(request);
     if (!session) return fail("Přihlášení je vyžadováno.", 401);
     const url = new URL(request.url);
     if (url.searchParams.get("countOnly") === "1") {

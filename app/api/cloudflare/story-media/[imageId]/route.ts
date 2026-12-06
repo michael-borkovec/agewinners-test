@@ -7,7 +7,7 @@
  */
 
 import { env } from "cloudflare:workers";
-import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
+import { CloudflareAuthUnavailableError, getCloudflareReadSession } from "@/lib/cloudflare/runtime-auth";
 
 export const runtime = "edge";
 
@@ -15,7 +15,7 @@ function fail(error: string, status: number) { return Response.json({ error }, {
 
 export async function GET(request: Request, context: { params: Promise<{ imageId: string }> }) {
   try {
-    const session = await getCloudflareSession(request);
+    const session = await getCloudflareReadSession(request);
     if (!session) return fail("Přihlášení je vyžadováno.", 401);
     const imageId = Number((await context.params).imageId);
     if (!Number.isSafeInteger(imageId) || imageId < 1) return fail("Obrázek příběhu není platný.", 400);

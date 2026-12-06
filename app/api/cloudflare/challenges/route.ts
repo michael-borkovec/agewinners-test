@@ -8,7 +8,7 @@
  */
 
 import { env } from "cloudflare:workers";
-import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
+import { CloudflareAuthUnavailableError, getCloudflareReadSession, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
 
 export const runtime = "edge";
 
@@ -74,7 +74,7 @@ async function ownChallengeStats(userId: string) {
 
 export async function GET(request: Request) {
   try {
-    const session = await getCloudflareSession(request);
+    const session = await getCloudflareReadSession(request);
     if (!session) return fail("Přihlášení je vyžadováno.", 401);
     const viewer = await env.DB.prepare("SELECT role,super_user FROM user_profiles WHERE user_id=? AND account_status='active'").bind(session.user.id).first<Row>();
     if (!viewer) return fail("Účet není aktivní.", 403);

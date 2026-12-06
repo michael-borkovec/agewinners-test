@@ -16,7 +16,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { awAlert } from "@/components/AwDialog";
+import { useAuth } from "@/components/auth/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 type PostMeta = {
   id: number;
@@ -59,6 +61,7 @@ function fmt1(n: number | null, fallback = "—") {
 }
 
 export default function ProfilePostPhotosPage() {
+  const { userId } = useAuth();
   const params = useParams<{ postId: string }>();
   const postIdStr = params?.postId;
 
@@ -88,13 +91,20 @@ export default function ProfilePostPhotosPage() {
           return;
         }
 
-        const { data: sess } = await supabase.auth.getSession();
-        const uid = sess.session?.user?.id ?? null;
-
-        if (!uid) {
+        if (!userId) {
           setError("Nejsi přihlášený.");
           setPost(null);
           setPhotos([]);
+          return;
+        }
+
+        if (isCloudflareBackend) {
+          const res = await fetch(`/api/cloudflare/profile-library?action=post-photos&id=${encodeURIComponent(String(postIdNum))}`, { credentials: "include" });
+          const data = await res.json().catch(() => null) as { post?: PostMeta; photos?: PhotoRow[]; error?: string } | null;
+          if (cancelled) return;
+          if (!res.ok || !data?.post) throw new Error(data?.error ?? "Post se nepodařilo načíst.");
+          setPost(data.post);
+          setPhotos((data.photos ?? []).map((photo) => ({ ...photo, id: Number(photo.id), public_url: photo.public_url ?? null, taken_at: photo.taken_at ?? null, guesses_count: safeInt(photo.guesses_count), aw_age_image: safeNumber(photo.aw_age_image), posted_count: safeInt(photo.posted_count), last_posted_at: photo.last_posted_at ?? null })));
           return;
         }
 
@@ -122,7 +132,7 @@ export default function ProfilePostPhotosPage() {
           author_user_id: (postRow as any).author_user_id ?? null,
         };
 
-        if (meta.author_user_id !== uid) {
+        if (meta.author_user_id !== userId) {
           setError("Tento post nepatří tobě (nebo k němu nemáš přístup).");
           setPost(null);
           setPhotos([]);
@@ -206,7 +216,7 @@ export default function ProfilePostPhotosPage() {
     return () => {
       cancelled = true;
     };
-  }, [postIdStr, postIdNum]);
+  }, [postIdStr, postIdNum, userId]);
 
   return (
     <section className="max-w-5xl">

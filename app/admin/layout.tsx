@@ -18,6 +18,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -31,6 +32,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     async function check() {
       setChecking(true);
       setMessage("Kontroluji přihlášení…");
+
+      if (isCloudflareBackend) {
+        const response = await fetch("/api/cloudflare/profile/me", { credentials: "include" });
+        const payload = await response.json().catch(() => null) as { profile?: { role?: unknown } } | null;
+        if (cancelled) return;
+        if (!response.ok) {
+          setMessage("Nejsi přihlášen. Přesměrovávám na login…");
+          router.replace("/login");
+          return;
+        }
+        const role = String(payload?.profile?.role ?? "user");
+        if (role !== "admin" && role !== "moderator") {
+          setMessage("Nemáš oprávnění pro administraci. Přesměrovávám…");
+          router.replace("/");
+          return;
+        }
+        setChecking(false);
+        return;
+      }
 
       // 1) Must have session in browser
       const { data, error } = await supabase.auth.getSession();

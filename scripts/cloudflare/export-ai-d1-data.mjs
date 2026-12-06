@@ -1,6 +1,7 @@
 /**
- * Export only AI test accounts and safely related rows from Supabase for D1.
- * Produces a private local JSON snapshot, import SQL, and a count/hash report.
+ * Export AI-only or all AgeWinners accounts and related rows from Supabase for D1.
+ * The --all mode is a private production-migration snapshot: it preserves IDs and
+ * application data, but intentionally excludes Supabase passwords and sessions.
  */
 
 import { createHash } from "node:crypto";
@@ -11,6 +12,7 @@ import { createClient } from "@supabase/supabase-js";
 import { profileTableForColumn } from "./profile-schema.mjs";
 
 const root = process.cwd();
+const exportAll = process.argv.includes("--all");
 const schemaPath = path.join(root, "cloudflare", "d1", "migrations", "0001_aw_schema.generated.sql");
 const outputDir = path.join(root, "cloudflare", "d1", "data");
 
@@ -156,20 +158,26 @@ function asInsert(table, rows, columnsByTable) {
   const columns = allowed.filter((column) => rows.some((row) => Object.hasOwn(row, column)));
   if (columns.length === 0) throw new Error(`No exportable columns for ${table}.`);
   const prefix = `INSERT INTO ${table} (${columns.join(", ")}) VALUES\n`;
+  // Migration 0003 creates a minimal profile as a side effect of importing a
+  // Better Auth user. Historical imports must enrich that placeholder rather
+  // than failing or replacing (which would risk cascading deletes).
+  const conflictClause = table === "user_profiles"
+    ? ` ON CONFLICT(user_id) DO UPDATE SET ${columns.filter((column) => column !== "user_id").map((column) => `${column} = excluded.${column}`).join(", ")}`
+    : "";
   const statements = [];
   let batch = [];
   let batchLength = prefix.length;
   for (const row of rows) {
     const tuple = `(${columns.map((column) => sqlValue(row[column])).join(", ")})`;
     if (batch.length > 0 && batchLength + tuple.length + 3 > 50_000) {
-      statements.push(`${prefix}${batch.join(",\n")};`);
+      statements.push(`${prefix}${batch.join(",\n")}${conflictClause};`);
       batch = [];
       batchLength = prefix.length;
     }
     batch.push(tuple);
     batchLength += tuple.length + 3;
   }
-  if (batch.length > 0) statements.push(`${prefix}${batch.join(",\n")};`);
+  if (batch.length > 0) statements.push(`${prefix}${batch.join(",\n")}${conflictClause};`);
   return statements.join("\n\n");
 }
 
@@ -210,10 +218,15 @@ const supabase = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE
 });
 const columnsByTable = schemaColumns(readFileSync(schemaPath, "utf8"));
 const sourceProfiles = await fetchAll(
-  () => supabase.from("user_profiles").select("*").eq("is_ai_test_user", true).order("user_id"),
-  "AI profiles",
+  () => {
+    const query = supabase.from("user_profiles").select("*");
+    return exportAll ? query.order("user_id") : query.eq("is_ai_test_user", true).order("user_id");
+  },
+  exportAll ? "All profiles" : "AI profiles",
 );
-if (sourceProfiles.length === 0) throw new Error("No AI profiles were found; refusing to create an empty migration.");
+if (sourceProfiles.length === 0) {
+  throw new Error(exportAll ? "No profiles were found; refusing to create an empty production migration." : "No AI profiles were found; refusing to create an empty migration.");
+}
 
 const aiUserIds = idSet(sourceProfiles, "user_id");
 const aiIds = [...aiUserIds];
@@ -230,10 +243,10 @@ for (const userId of aiIds) {
   if (result.error || !result.data?.user) throw new Error(`Auth user ${userId} could not be read.`);
   const user = result.data.user;
   const profile = exportProfiles.find((row) => row.user_id === userId);
-  if (!user.email) throw new Error(`AI auth user ${userId} has no email address.`);
+  if (!user.email) throw new Error(`Auth user ${userId} has no email address.`);
   authUsers.push({
     id: user.id,
-    name: profile?.display_name ?? user.user_metadata?.name ?? user.email?.split("@")[0] ?? "AI profil",
+    name: profile?.display_name ?? user.user_metadata?.name ?? user.email?.split("@")[0] ?? "AgeWinners uživatel",
     email: user.email,
     email_verified: user.email_confirmed_at ? 1 : 0,
     image: profile?.avatar_url ?? null,
@@ -352,7 +365,7 @@ const data = {
   message_thread_reports: (await fetchIn("message_thread_reports", "reporter_user_id", aiIds, supabase))
     .filter((row) => has(retainedThreadIds, row.thread_id))
     .map((row) => scrubUserReferences(row, ["reviewed_by"], aiUserIds)),
-  notifications: [],
+  notifications: exportAll ? await fetchAll(() => supabase.from("notifications").select("*").order("created_at"), "notifications") : [],
   post_images: (await fetchIn("post_images", "post_id", [...postIds], supabase)).filter((row) => has(imageIds, row.image_id)),
   post_reports: (await fetchIn("post_reports", "reporter_user_id", aiIds, supabase))
     .filter((row) => has(postIds, row.post_id))
@@ -397,32 +410,31 @@ if (missingMappings.length > 0) throw new Error(`Unmapped D1 tables: ${missingMa
 
 const report = {
   generated_at: new Date().toISOString(),
-  scope: "AI test users plus non-personal public reference data",
-  ai_user_ids: aiIds.sort(),
+  scope: exportAll ? "All AgeWinners user data and shared reference data" : "AI test users plus non-personal public reference data",
+  selected_user_ids: aiIds.sort(),
   counts: Object.fromEntries(orderedTables.map((table) => [table, data[table]?.length ?? 0])),
   sha256: Object.fromEntries(orderedTables.map((table) => [table, canonicalHash(data[table] ?? [])])),
   excluded_or_transformed: [
-    "No real-user auth record or password hash is exported.",
+    exportAll ? "Supabase password hashes are never exported; existing users must reset a password or sign in through a configured provider." : "No real-user auth record or password hash is exported.",
     "Auth sessions, provider accounts and verification tokens are excluded.",
-    "Notifications are excluded because entity_id is polymorphic and cannot be proven AI-only safely.",
-    "Message threads are retained only when every participant is an AI test user.",
-    "Relationships, guesses, comments, reports and visits are retained only when every personal endpoint is AI-only.",
+    exportAll ? "Notifications are retained because every referenced user is in scope; their polymorphic entity_id is preserved unchanged." : "Notifications are excluded because entity_id is polymorphic and cannot be proven AI-only safely.",
+    exportAll ? "Message threads, relationships, guesses, comments, reports and visits are retained because all profiles are in the migration scope." : "Message threads are retained only when every participant is an AI test user.",
+    exportAll ? "Reviewer and moderator references are preserved when their related rows are in scope." : "Relationships, guesses, comments, reports and visits are retained only when every personal endpoint is AI-only.",
     "Login event session identifiers are irreversibly hashed.",
-    "Reviewer/moderator references to non-AI users are removed or their row is excluded when the field is required.",
+    exportAll ? "Supabase provider accounts are excluded and will be re-established through Cloudflare Better Auth OAuth." : "Reviewer/moderator references to non-AI users are removed or their row is excluded when the field is required.",
     "Mutable profile and image guess aggregates are reset and rebuilt deterministically from exported age_guesses by D1 triggers.",
   ],
 };
 
 mkdirSync(outputDir, { recursive: true });
-const snapshotPath = path.join(outputDir, "ai-export.latest.json");
-const sqlPath = path.join(outputDir, "ai-export.latest.sql");
-const reportPath = path.join(outputDir, "ai-export-report.latest.json");
+const outputPrefix = exportAll ? "production-export" : "ai-export";
+const snapshotPath = path.join(outputDir, `${outputPrefix}.latest.json`);
+const sqlPath = path.join(outputDir, `${outputPrefix}.latest.sql`);
+const reportPath = path.join(outputDir, `${outputPrefix}-report.latest.json`);
 const sql = [
-  "/** Private local AI-only D1 import. Generated; do not commit. */",
+  `/** Private local ${exportAll ? "production" : "AI-only"} D1 import. Generated; do not commit. */`,
   "PRAGMA foreign_keys = OFF;",
-  "BEGIN TRANSACTION;",
   ...orderedTables.map((table) => asInsert(table, data[table] ?? [], columnsByTable)).filter(Boolean),
-  "COMMIT;",
   "PRAGMA foreign_keys = ON;",
   "",
 ].join("\n\n");

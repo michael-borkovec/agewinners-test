@@ -6,9 +6,10 @@
 import { env } from "cloudflare:workers";
 import {
   CloudflareAuthUnavailableError,
-  getCloudflareSession,
+  getCloudflareReadSession, getCloudflareSession,
 } from "@/lib/cloudflare/runtime-auth";
 import { findCloudflareOwnProfile } from "@/lib/cloudflare/profile-repository";
+import { isAgeWithinAwRange } from "@/lib/cloudflare/registration";
 
 export const runtime = "edge";
 
@@ -47,7 +48,7 @@ async function loadProfile(database: D1Database, userId: string) {
 
 export async function GET(request: Request) {
   try {
-    const session = await getCloudflareSession(request);
+    const session = await getCloudflareReadSession(request);
     if (!session) {
       return Response.json({ error: "Přihlášení je vyžadováno." }, { status: 401 });
     }
@@ -93,6 +94,7 @@ export async function PATCH(request: Request) {
     const body = await request.json() as Record<string, unknown>;
     if (body.action === "backfill") { const entity=String(body.entity??""); const visibility=String(body.visibility??""); if(!["posts","albums","images"].includes(entity)||!["everyone","contacts","private"].includes(visibility))return Response.json({error:"Zpětná změna není platná."},{status:400}); const config=entity==="posts"?["posts","visibility","author_user_id"]:entity==="albums"?["albums","visibility","owner_user_id"]:["images","visibility","uploader_user_id"]; const result=await env.DB.prepare(`UPDATE ${config[0]} SET ${config[1]}=? WHERE ${config[2]}=?`).bind(visibility,session.user.id).run(); return Response.json({ok:true,count:Number(result.meta.changes??0)}); }
     if (body.date_of_birth !== undefined && !(existing.superUser || !existing.dateOfBirth)) return Response.json({ error: "Datum narození po aktivaci může změnit jen správce." }, { status: 403 });
+    if (body.date_of_birth !== undefined && !isAgeWithinAwRange(body.date_of_birth)) return Response.json({ error: "Datum narození musí odpovídat věku od 16 do 116 let." }, { status: 400 });
     const requestCoreColumns = body.date_of_birth !== undefined ? new Set([...coreColumns, "date_of_birth"]) : coreColumns;
     const privacyHidden: Record<string, string[]> = { profile_occupation_visibility:["occupation_hidden"], profile_education_visibility:["is_student_hidden","education_level_hidden"], profile_languages_visibility:["native_languages_hidden","other_languages_hidden"], profile_relationship_visibility:["relationship_status_hidden"], profile_motivation_visibility:["motivation_text_hidden"], profile_body_visibility:["height_cm_hidden","weight_kg_hidden"], social_links_visibility:["instagram_url_hidden","facebook_url_hidden","tiktok_url_hidden","youtube_url_hidden","linkedin_url_hidden","x_url_hidden"] };
     for(const [privacyKey,hiddenKeys] of Object.entries(privacyHidden)){if(body[privacyKey]===undefined)continue;for(const hiddenKey of hiddenKeys)body[hiddenKey]=body[privacyKey]==="private";} if(body.profile_age_visibility!==undefined)body.allow_age_visible=body.profile_age_visibility!=="private";

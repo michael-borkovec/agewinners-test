@@ -13,9 +13,10 @@
 
 import React from "react";
 import HelpIconButton from "@/components/HelpIconButton";
-import AwButton from "@/components/AwButton";
 import CloseButton from "@/components/CloseButton";
-import { getMyRealVsGuessedRows, type RealVsGuessedRawRow } from "@/lib/api/stats";
+import SeasonalChartBackground from "@/components/stats/SeasonalChartBackground";
+import { getMyRealVsGuessedRows, type AwAgeTrajectoryView, type RealVsGuessedRawRow } from "@/lib/api/stats";
+import { computeAwScoreNormPct, formatAwScore } from "@/lib/aw/score";
 
 const CATEGORY_LABELS: Record<string, string> = {
   oblicej: "Obličej",
@@ -28,7 +29,18 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const SCATTER_HELP_TEXT =
-  "Graf porovnává skutečný věk na fotce s AW věkem, tedy tím, jak fotka působí podle tipů.\n\nKaždý zelený bod je jedna fotka. Čím níž je bod proti diagonále, tím mladší dojem fotka vyvolává. Čím výš je, tím starší dojem vyvolává.\n\nKliknutím na zelený bod otevřeš zvětšenou fotku a pod ní základní hodnoty: Věk, AW věk a AW skóre.";
+  "Každá značka představuje jednu fotku. Červený trojúhelník nahoře znamená starší dojem, zelený dole mladší dojem. Šedá tečka označuje rozdíl menší než půl roku.\n\nKliknutím na značku otevřeš fotku a její hodnoty.";
+
+const APPEARANCE = {
+  older: { label: "Působíš starší", color: "var(--aw-chart-older)", symbol: "▲" },
+  neutral: { label: "Působíš na svůj věk", color: "var(--aw-chart-neutral)", symbol: "●" },
+  younger: { label: "Působíš mladší", color: "var(--aw-chart-younger)", symbol: "▼" },
+} as const;
+
+function getAppearance(difference: number) {
+  if (Math.abs(difference) < 0.5) return "neutral";
+  return difference > 0 ? "older" : "younger";
+}
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n));
@@ -83,9 +95,7 @@ function pickAwAge(row: RealVsGuessedRawRow): number | null {
 }
 
 function computeScorePct(realAge: number | null, awAge: number | null): number | null {
-  if (typeof realAge !== "number" || !Number.isFinite(realAge) || realAge <= 0) return null;
-  if (typeof awAge !== "number" || !Number.isFinite(awAge)) return null;
-  return ((awAge - realAge) / realAge) * 100;
+  return computeAwScoreNormPct(realAge, awAge);
 }
 
 function buildTicks(min: number, max: number, count = 6): number[] {
@@ -111,8 +121,24 @@ function buildTicks(min: number, max: number, count = 6): number[] {
   return Array.from(new Set(ticks));
 }
 
-export default function RealVsGuessedScatter(props: { tags: string[]; includeExperimental: boolean; refreshKey?: number }) {
-  const { tags, includeExperimental, refreshKey = 0 } = props;
+function getViewStartDate(view: AwAgeTrajectoryView): Date | null {
+  if (view === "life") return null;
+  const start = new Date();
+  if (view === "50d") start.setDate(start.getDate() - 49);
+  if (view === "1y") start.setFullYear(start.getFullYear() - 1);
+  if (view === "10y") start.setFullYear(start.getFullYear() - 10);
+  return start;
+}
+
+function viewLabel(view: AwAgeTrajectoryView) {
+  if (view === "50d") return "Posledních 50 dní";
+  if (view === "1y") return "Poslední rok";
+  if (view === "10y") return "Posledních 10 let";
+  return "Celý život";
+}
+
+export default function RealVsGuessedScatter(props: { view: AwAgeTrajectoryView; tags: string[]; includeExperimental: boolean; refreshKey?: number }) {
+  const { view, tags, includeExperimental, refreshKey = 0 } = props;
   const [rows, setRows] = React.useState<RealVsGuessedRawRow[]>([]);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -154,7 +180,17 @@ export default function RealVsGuessedScatter(props: { tags: string[]; includeExp
     };
   }, [tags, includeExperimental, refreshKey]);
 
-  const data = rows.map((row, idx) => {
+  const visibleRows = React.useMemo(() => {
+    const start = getViewStartDate(view);
+    if (!start) return rows;
+
+    return rows.filter((row) => {
+      const takenAt = row.taken_at ? new Date(row.taken_at) : null;
+      return !!takenAt && !Number.isNaN(takenAt.getTime()) && takenAt >= start;
+    });
+  }, [rows, view]);
+
+  const data = visibleRows.map((row, idx) => {
     const aw = pickAwAge(row);
     return {
       x: row.real_age_years,
@@ -170,7 +206,10 @@ export default function RealVsGuessedScatter(props: { tags: string[]; includeExp
   function renderHeader() {
     return (
       <div className="flex items-start justify-between gap-3">
-        <div className="text-sm font-semibold text-gray-900">Po jednotlivých fotkách</div>
+        <div>
+          <div className="text-sm font-semibold text-gray-900">Po jednotlivých fotkách</div>
+          <div className="mt-1 text-xs text-slate-500">Období: {viewLabel(view)}</div>
+        </div>
         <HelpIconButton
           helpText={SCATTER_HELP_TEXT}
           helpKey="photo-scatter"
@@ -219,20 +258,20 @@ export default function RealVsGuessedScatter(props: { tags: string[]; includeExp
   const domainMax = clamp(Math.max(maxX, maxY), 1, 120);
 
   const W = 820;
-  const H = 420;
   const padLeft = 56;
   const padRight = 18;
   const padTop = 20;
   const padBottom = 56;
   const plotW = W - padLeft - padRight;
-  const plotH = H - padTop - padBottom;
+  const plotH = plotW * 0.75;
+  const H = padTop + plotH + padBottom;
 
   const sx = (x: number) => padLeft + ((x - domainMin) / (domainMax - domainMin)) * plotW;
   const sy = (y: number) => padTop + plotH - ((y - domainMin) / (domainMax - domainMin)) * plotH;
-  const ticks = buildTicks(domainMin, domainMax, 6);
+  const ticks = buildTicks(domainMin, domainMax, 4);
 
   function openZoomByImageId(imageId: number) {
-    const row = rows.find((x) => Number(x.id) === Number(imageId)) ?? null;
+    const row = visibleRows.find((x) => Number(x.id) === Number(imageId)) ?? null;
     if (!row) return;
     const url = row.public_url ?? null;
     if (!url) return;
@@ -282,7 +321,7 @@ export default function RealVsGuessedScatter(props: { tags: string[]; includeExp
               <div className="rounded-xl bg-slate-50 p-2">
                 <div className="font-semibold text-slate-600">AW skóre</div>
                 <div className="text-slate-900">
-                  {modalScore == null ? "—" : `${modalScore >= 0 ? "+" : ""}${modalScore.toFixed(1)} %`}
+                  {formatAwScore(modalScore)}
                 </div>
               </div>
             </div>
@@ -296,31 +335,37 @@ export default function RealVsGuessedScatter(props: { tags: string[]; includeExp
 
       {renderHeader()}
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 h-auto w-full" role="img" aria-label="Real vs AW věk graf">
+      <ul aria-label="Význam značek" className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700 sm:text-sm">
+        {Object.entries(APPEARANCE).map(([key, appearance]) => (
+          <li key={key} className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" style={{ color: appearance.color }}>{appearance.symbol}</span>
+            {appearance.label}
+          </li>
+        ))}
+      </ul>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-auto w-full" role="group" aria-label="Graf AW věku po jednotlivých fotkách">
+        <SeasonalChartBackground x={padLeft} y={padTop} width={plotW} height={plotH} />
         {ticks.map((t) => (
-          <g key={`grid-${t}`}>
-            <line x1={sx(t)} y1={padTop} x2={sx(t)} y2={padTop + plotH} stroke="#e5e7eb" strokeWidth={1} />
-            <line x1={padLeft} y1={sy(t)} x2={padLeft + plotW} y2={sy(t)} stroke="#e5e7eb" strokeWidth={1} />
-          </g>
+          <line key={`grid-${t}`} x1={padLeft} y1={sy(t)} x2={padLeft + plotW} y2={sy(t)} stroke="var(--aw-chart-grid)" />
         ))}
 
-        <line x1={padLeft} y1={padTop + plotH} x2={padLeft + plotW} y2={padTop + plotH} stroke="#94a3b8" />
-        <line x1={padLeft} y1={padTop} x2={padLeft} y2={padTop + plotH} stroke="#94a3b8" />
+        <line x1={padLeft} y1={padTop + plotH} x2={padLeft + plotW} y2={padTop + plotH} stroke="var(--aw-chart-axis)" />
+        <line x1={padLeft} y1={padTop} x2={padLeft} y2={padTop + plotH} stroke="var(--aw-chart-axis)" />
 
         <line
           x1={sx(domainMin)}
           y1={sy(domainMin)}
           x2={sx(domainMax)}
           y2={sy(domainMax)}
-          stroke="#111827"
-          strokeWidth={1}
-          opacity={0.45}
+          stroke="var(--aw-chart-reference)"
+          strokeWidth={1.25}
+          strokeDasharray="5 4"
         />
 
         {ticks.map((t) => (
           <g key={`x-${t}`}>
-            <line x1={sx(t)} y1={padTop + plotH} x2={sx(t)} y2={padTop + plotH + 6} stroke="#94a3b8" />
-            <text x={sx(t)} y={padTop + plotH + 20} textAnchor="middle" fontSize="11" fill="#64748b">
+            <line x1={sx(t)} y1={padTop + plotH} x2={sx(t)} y2={padTop + plotH + 6} stroke="var(--aw-chart-axis)" />
+            <text x={sx(t)} y={padTop + plotH + 20} textAnchor="middle" fontSize="11" fill="var(--aw-chart-label)">
               {t}
             </text>
           </g>
@@ -328,24 +373,27 @@ export default function RealVsGuessedScatter(props: { tags: string[]; includeExp
 
         {ticks.map((t) => (
           <g key={`y-${t}`}>
-            <line x1={padLeft - 6} y1={sy(t)} x2={padLeft} y2={sy(t)} stroke="#94a3b8" />
-            <text x={padLeft - 10} y={sy(t) + 4} textAnchor="end" fontSize="11" fill="#64748b">
+            <line x1={padLeft - 6} y1={sy(t)} x2={padLeft} y2={sy(t)} stroke="var(--aw-chart-axis)" />
+            <text x={padLeft - 10} y={sy(t) + 4} textAnchor="end" fontSize="11" fill="var(--aw-chart-label)">
               {t}
             </text>
           </g>
         ))}
 
-        <text x={padLeft + plotW / 2} y={H - 10} textAnchor="middle" fontSize="12" fill="#475569">
-          Věk (roky)
+        <text x={padLeft + plotW / 2} y={H - 10} textAnchor="middle" fontSize="12" fill="var(--aw-chart-label)">
+          Věk při pořízení (roky)
         </text>
 
-        <text transform={`translate(16 ${padTop + plotH / 2}) rotate(-90)`} textAnchor="middle" fontSize="12" fill="#475569">
-          AW věk / tipovaný věk (roky)
+        <text transform={`translate(16 ${padTop + plotH / 2}) rotate(-90)`} textAnchor="middle" fontSize="12" fill="var(--aw-chart-label)">
+          AW věk fotky (roky)
         </text>
 
         {data.map((d) => {
           const cx = sx(d.x);
           const cy = sy(d.y);
+          const kind = getAppearance(d.y - d.x);
+          const appearance = APPEARANCE[kind];
+          const label = `${appearance.label}. ${d.tooltip}`;
 
           return (
             <g
@@ -353,14 +401,29 @@ export default function RealVsGuessedScatter(props: { tags: string[]; includeExp
               onClick={() => openZoomByImageId(d.imageId)}
               style={{ cursor: "pointer" }}
               role="button"
+              aria-label={label}
               tabIndex={0}
               onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") openZoomByImageId(d.imageId);
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  openZoomByImageId(d.imageId);
+                }
               }}
             >
-              <title>{d.tooltip}</title>
+              <title>{label}</title>
               <circle cx={cx} cy={cy} r={10} fill="transparent" />
-              <circle cx={cx} cy={cy} r={3.5} fill="#10b981" opacity={0.85} />
+              {kind === "neutral" ? (
+                <circle cx={cx} cy={cy} r={4.5} fill={appearance.color} stroke="var(--aw-chart-plot)" strokeWidth={2} />
+              ) : (
+                <path
+                  d="M0 -7 L7 5 H-7 Z"
+                  transform={`translate(${cx} ${cy}) rotate(${kind === "younger" ? 180 : 0})`}
+                  fill={appearance.color}
+                  stroke="var(--aw-chart-plot)"
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                />
+              )}
             </g>
           );
         })}

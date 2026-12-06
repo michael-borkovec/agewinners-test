@@ -7,7 +7,7 @@
  */
 
 import { env } from "cloudflare:workers";
-import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
+import { CloudflareAuthUnavailableError, getCloudflareReadSession } from "@/lib/cloudflare/runtime-auth";
 import { getCloudflareFeedBatch } from "@/lib/cloudflare/feed-repository";
 import { hydrateCloudflareFeedCards } from "@/lib/cloudflare/post-card-repository";
 
@@ -15,7 +15,7 @@ export const runtime = "edge";
 
 export async function GET(request: Request) {
   try {
-    const session = await getCloudflareSession(request);
+    const session = await getCloudflareReadSession(request);
     if (!session) return Response.json({ error: "Přihlášení je vyžadováno." }, { status: 401 });
     const url = new URL(request.url);
     const requested = Number(url.searchParams.get("limit") ?? 8);

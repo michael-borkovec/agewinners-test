@@ -10,6 +10,7 @@
 
 "use client";
 
+import { IntroductoryGuessModeSetting } from "@/components/auth/IntroductoryGuessMode";
 import { useEffect, useMemo, useRef, useState } from "react";
 import AwInvitesCard from "@/components/AwInvitesCard";
 import EmojiTextarea from "@/components/EmojiTextarea";
@@ -266,6 +267,8 @@ export default function BasicProfilePage() {
           ) : null
         }
       />
+
+      <IntroductoryGuessModeSetting />
 
       <ProfileSectionCard
         title="Základní údaje"

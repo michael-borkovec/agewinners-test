@@ -96,6 +96,7 @@ export type DbUserProfile = {
   // onboarding + identity
   date_of_birth: string | null;
   super_user?: boolean | null;
+  is_ai_test_user?: boolean | null;
 
   /** Role-based access (admin/moderator/user) */
   role?: DbUserRole | null;

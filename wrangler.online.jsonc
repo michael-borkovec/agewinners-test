@@ -1,0 +1,60 @@
+/**
+ * Cloudflare Worker bindings for the public AgeWinners copy.
+ * This file intentionally never references agewinners-local or aw-local.
+ * Secrets are configured only with Wrangler secrets, never in this file.
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agewinners-online",
+  "account_id": "77ac6d7419f288e9264e6ec7bf4dbfb1",
+  "compatibility_date": "2026-09-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "agewinners.cz/*",
+      "zone_id": "8b2a53f483c5a0aedd431d860c5f00bc"
+    },
+    {
+      "pattern": "www.agewinners.cz/*",
+      "zone_id": "8b2a53f483c5a0aedd431d860c5f00bc"
+    }
+  ],
+  "vars": {
+    "BETTER_AUTH_URL": "https://agewinners.cz",
+    "BETTER_AUTH_TRUSTED_ORIGINS": "https://www.agewinners.cz",
+    "CLOUDFLARE_AUTH_ENABLED": "true",
+    "BETTER_AUTH_REQUIRE_EMAIL_VERIFICATION": "true",
+    "CLOUDFLARE_AUTH_ALLOW_SIGN_UP": "true",
+    "AW_REGISTRATION_NOTICE_EMAIL": "m.borkovec@gmail.com",
+    "MICROSOFT_CLIENT_ID": "852d3f17-8759-4204-ae4c-b3c7b353e392",
+    "GOOGLE_CLIENT_ID": "12681266950-qg2prpogj0pdegnq2v24fecp19kpslv5.apps.googleusercontent.com"
+  },
+  "main": "vinext/server/fetch-handler",
+  "assets": {
+    "directory": "dist/client",
+    "not_found_handling": "none",
+    "binding": "ASSETS"
+  },
+  "cache": { "enabled": true },
+  "ratelimits": [
+    { "name": "DEMO_REQUEST_LIMITER", "namespace_id": "24817", "simple": { "limit": 3, "period": 60 } }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "agewinners-online",
+      "database_id": "5044d5c0-29ae-4308-b6b2-7324506c6ccc",
+      "migrations_dir": "cloudflare/d1/migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "PHOTOS", "bucket_name": "aw-online" }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
+  },
+  "version_metadata": { "binding": "CF_VERSION_METADATA" }
+}

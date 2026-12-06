@@ -17,9 +17,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
+import { useAuth } from "@/components/auth/AuthContext";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 type PhotosMode = "my_photos" | "my_albums" | "my_posts" | "my_guesses";
 
@@ -149,7 +150,7 @@ function GridSkeleton() {
 }
 
 export default function ProfilePhotosPage() {
-  const [session, setSession] = useState<Session | null>(null);
+  const { userId } = useAuth();
 
   const [mode, setMode] = useState<PhotosMode>("my_photos");
   const [sort, setSort] = useState<SortOption>("last_posted_desc");
@@ -162,26 +163,7 @@ export default function ProfilePhotosPage() {
   const [myPosts, setMyPosts] = useState<MyPostRow[]>([]);
   const [myGuesses, setMyGuesses] = useState<MyGuessRow[]>([]);
 
-  // Load session (client-side)
-  useEffect(() => {
-    let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      setSession(data.session ?? null);
-    });
-
-    const { data: sub } = supabase.auth.onAuthStateChange((_evt, s) => {
-      setSession(s ?? null);
-    });
-
-    return () => {
-      mounted = false;
-      sub.subscription.unsubscribe();
-    };
-  }, []);
-
-  const isLoggedIn = !!session?.user?.id;
+  const isLoggedIn = !!userId;
 
   const sortOptions = useMemo(() => {
     if (mode === "my_photos") {
@@ -238,7 +220,7 @@ export default function ProfilePhotosPage() {
     async function loadMyPhotos() {
       if (mode !== "my_photos") return;
 
-      if (!session?.user?.id) {
+      if (!userId) {
         setMyPhotos([]);
         return;
       }
@@ -247,8 +229,13 @@ export default function ProfilePhotosPage() {
       setError(null);
 
       try {
-        const userId = session.user.id;
-
+        if (isCloudflareBackend) {
+          const response = await fetch("/api/cloudflare/profile-library?action=photos", { credentials: "include" });
+          const payload = await response.json().catch(() => null) as { error?: string; rows?: MyPhotoRow[] } | null;
+          if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se načíst fotky.");
+          if (!cancelled) setMyPhotos(payload?.rows ?? []);
+          return;
+        }
         const { data: images, error: imagesError } = await supabase
           .from("images")
           .select("id, public_url, taken_at, guesses_count, aw_age_image")
@@ -358,7 +345,7 @@ export default function ProfilePhotosPage() {
     return () => {
       cancelled = true;
     };
-  }, [mode, session?.user?.id]);
+  }, [mode, userId]);
 
   /* -----------------------------
    * LOAD: My Albums
@@ -369,7 +356,7 @@ export default function ProfilePhotosPage() {
     async function loadMyAlbums() {
       if (mode !== "my_albums") return;
 
-      if (!session?.user?.id) {
+      if (!userId) {
         setMyAlbums([]);
         return;
       }
@@ -378,8 +365,13 @@ export default function ProfilePhotosPage() {
       setError(null);
 
       try {
-        const userId = session.user.id;
-
+        if (isCloudflareBackend) {
+          const response = await fetch("/api/cloudflare/profile-library?action=albums", { credentials: "include" });
+          const payload = await response.json().catch(() => null) as { error?: string; rows?: MyAlbumRow[] } | null;
+          if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se načíst alba.");
+          if (!cancelled) setMyAlbums(payload?.rows ?? []);
+          return;
+        }
         const { data: albums, error: albumsError } = await supabase
           .from("albums")
           .select("id, title, description, aw_age, created_at")
@@ -595,7 +587,7 @@ export default function ProfilePhotosPage() {
     return () => {
       cancelled = true;
     };
-  }, [mode, session?.user?.id]);
+  }, [mode, userId]);
 
   /* -----------------------------
    * LOAD: My Posts
@@ -606,7 +598,7 @@ export default function ProfilePhotosPage() {
     async function loadMyPosts() {
       if (mode !== "my_posts") return;
 
-      if (!session?.user?.id) {
+      if (!userId) {
         setMyPosts([]);
         return;
       }
@@ -615,8 +607,13 @@ export default function ProfilePhotosPage() {
       setError(null);
 
       try {
-        const userId = session.user.id;
-
+        if (isCloudflareBackend) {
+          const response = await fetch("/api/cloudflare/profile-library?action=posts", { credentials: "include" });
+          const payload = await response.json().catch(() => null) as { error?: string; rows?: MyPostRow[] } | null;
+          if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se načíst posty.");
+          if (!cancelled) setMyPosts(payload?.rows ?? []);
+          return;
+        }
         const { data: posts, error: postsError } = await supabase
           .from("posts")
           .select("id, title, text, created_at")
@@ -709,7 +706,7 @@ export default function ProfilePhotosPage() {
     return () => {
       cancelled = true;
     };
-  }, [mode, session?.user?.id]);
+  }, [mode, userId]);
 
   /* -----------------------------
    * LOAD: My Guesses (my tips)
@@ -720,7 +717,7 @@ export default function ProfilePhotosPage() {
     async function loadMyGuesses() {
       if (mode !== "my_guesses") return;
 
-      if (!session?.user?.id) {
+      if (!userId) {
         setMyGuesses([]);
         return;
       }
@@ -729,8 +726,13 @@ export default function ProfilePhotosPage() {
       setError(null);
 
       try {
-        const userId = session.user.id;
-
+        if (isCloudflareBackend) {
+          const response = await fetch("/api/cloudflare/profile-library?action=guesses", { credentials: "include" });
+          const payload = await response.json().catch(() => null) as { error?: string; rows?: MyGuessRow[] } | null;
+          if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se načíst moje tipy.");
+          if (!cancelled) setMyGuesses(payload?.rows ?? []);
+          return;
+        }
         const { data: guesses, error: gErr } = await supabase
           .from("age_guesses")
           .select("id, image_id, guessed_age, created_at")
@@ -806,7 +808,7 @@ export default function ProfilePhotosPage() {
     return () => {
       cancelled = true;
     };
-  }, [mode, session?.user?.id]);
+  }, [mode, userId]);
 
   /* -----------------------------
    * SORT: Photos

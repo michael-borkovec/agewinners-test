@@ -21,6 +21,7 @@ import { useAuth } from "@/components/auth/AuthContext";
 import { ProfileHero, ProfileSectionCard } from "@/app/profile/components/ProfileSurface";
 import { signOut, updatePassword } from "@/lib/api/auth";
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 function formatDate(value: string | null | undefined) {
   if (!value) return "—";
@@ -44,6 +45,10 @@ export default function ProfileSecurityPage() {
   }, [session?.user?.identities]);
 
   async function handlePasswordSave() {
+    if (isCloudflareBackend) {
+      await awAlert("Změnu hesla v lokální Cloudflare verzi zapneme společně s bezpečným e-mailovým obnovením.");
+      return;
+    }
     if (password.length < 8) {
       await awAlert("Nové heslo musí mít alespoň 8 znaků.");
       return;
@@ -84,10 +89,14 @@ export default function ProfileSecurityPage() {
 
     setSigningOut(true);
     try {
-      try {
-        await supabase.auth.signOut({ scope: "global" });
-      } catch {
+      if (isCloudflareBackend) {
         await signOut();
+      } else {
+        try {
+          await supabase.auth.signOut({ scope: "global" });
+        } catch {
+          await signOut();
+        }
       }
       window.location.replace("/login");
     } finally {
@@ -140,7 +149,7 @@ export default function ProfileSecurityPage() {
       <ProfileSectionCard title="Bezpečnostní kontrola" description="První verze přehledu. Některé položky vyžadují doplnění podpory v Supabase Auth.">
         <div className="grid gap-3 sm:grid-cols-2">
           <SecurityItem title="E-mail" status="Aktivní" text={email} tone="good" />
-          <SecurityItem title="Přihlášení" status="Aktivní" text={providers} tone="good" />
+          <SecurityItem title="Přihlášení" status="Aktivní" text={isCloudflareBackend ? "E-mail a heslo" : providers} tone="good" />
           <SecurityItem title="Poslední přihlášení" status="Info" text={formatDate(session?.user?.last_sign_in_at)} tone="neutral" />
           <SecurityItem title="Silné heslo" status={password.length >= 8 ? "Rozpracováno" : "Doporučeno"} text="Používej alespoň 8 znaků a unikátní kombinaci." tone="neutral" />
           <SecurityItem title="Dvoufaktorové ověření" status="Připravit" text="2FA zatím není napojené v UI. Doporučený další krok." tone="private" />

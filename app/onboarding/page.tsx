@@ -216,9 +216,17 @@ export default function OnboardingPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow p-6 space-y-5">
-        <h1 className="text-xl font-bold">Nastavení profilu</h1>
+    <main className="flex min-h-screen items-start justify-center bg-slate-50 p-4 sm:p-6 md:items-center">
+      <div className="w-full max-w-3xl space-y-6 rounded-3xl bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.10)] sm:p-8">
+        <div>
+          <div className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Poslední krok před startem</div>
+          <h1 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">Nastav si soukromí podle sebe</h1>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 text-xs font-semibold sm:text-sm">
+          <div className="rounded-xl bg-[#effdef] px-3 py-3 text-emerald-900">1. Základní údaje</div>
+          <div className="rounded-xl bg-[#effdef] px-3 py-3 text-emerald-900">2. Kdo co uvidí</div>
+        </div>
 
         <p className="text-sm text-gray-600">
           Prosím nastav základní údaje. Datum narození lze nastavit pouze jednou.
@@ -227,7 +235,8 @@ export default function OnboardingPage() {
         </p>
 
         {/* Datum narození */}
-        <div>
+        <section className="rounded-2xl border border-slate-200 p-4 sm:p-5">
+          <h2 className="mb-3 text-lg font-bold text-slate-900">1. Datum narození</h2>
           <label className="block text-sm font-semibold mb-1">
             Datum narození
           </label>
@@ -268,7 +277,7 @@ export default function OnboardingPage() {
                 </div>
               )}
 
-              <label className="mt-3 flex items-center gap-2 text-sm text-amber-900">
+              <label className="mt-3 flex min-h-11 items-start gap-3 text-sm text-amber-900">
                 <input
                   type="checkbox"
                   checked={dobConfirm}
@@ -278,10 +287,13 @@ export default function OnboardingPage() {
               </label>
             </div>
           )}
-        </div>
+        </section>
 
         {/* Default visibility – měnitelné i později v Settings */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <section className="rounded-2xl border border-slate-200 p-4 sm:p-5">
+          <h2 className="text-lg font-bold text-slate-900">2. Výchozí soukromí</h2>
+          <p className="mt-1 text-sm text-slate-600">Zvol, kdo uvidí tvůj nový obsah. Každý post nebo album může mít později vlastní nastavení.</p>
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
           <div>
             <label className="block text-sm font-semibold mb-1">
               Viditelnost postů
@@ -335,7 +347,7 @@ export default function OnboardingPage() {
         </div>
 
         {/* Age reveal */}
-        <div>
+        <div className="mt-5 border-t border-slate-100 pt-5">
           <label className="block text-sm font-semibold mb-1">
             Kdy se tipér dozví můj věk?
           </label>
@@ -364,11 +376,12 @@ export default function OnboardingPage() {
             </div>
           )}
         </div>
+        </section>
 
         <button
           onClick={handleSave}
           disabled={saving}
-          className="w-full bg-blue-600 text-white font-semibold rounded-xl py-2 disabled:opacity-60"
+          className="min-h-12 w-full rounded-xl bg-[#32CD32] px-5 py-3 font-bold text-white transition hover:bg-[#28b828] focus:outline-none focus:ring-2 focus:ring-emerald-200 disabled:opacity-60"
         >
           {saving ? "Ukládám…" : "Uložit a pokračovat"}
         </button>

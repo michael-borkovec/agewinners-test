@@ -56,9 +56,16 @@ const STATS_LINKS = [
   { href: "/stats?section=challenges", section: "challenges", label: "Výzvy" },
   { href: "/stats?section=my-tips", section: "my-tips", label: "Moje přesnost" },
   { href: "/stats?section=aw-score", section: "aw-score", label: "AW skóre" },
+  { href: "/stats?section=power-score", section: "power-score", label: "Power skóre" },
   { href: "/stats?section=aw-invites", section: "aw-invites", label: "AW pozvánky" },
-  { href: "/stats?section=recommendations", section: "recommendations", label: "Chytré doporučení" },
 ] as const;
+
+type SectionNavItem = {
+  href: string;
+  label: string;
+  active: boolean;
+  badgeCount?: number;
+};
 
 const NETWORK_LINKS = [
   { href: "/network?panel=search", label: "Vyhledat uživatele" },
@@ -185,12 +192,12 @@ export default function LeftSidebar({ loadingProfile, profile }: LeftSidebarProp
   );
 
   return (
-    <aside className="w-full shrink-0 rounded-2xl bg-white px-4 py-5">
+    <aside className="w-full shrink-0 rounded-2xl bg-white px-3 py-2 md:px-4 md:py-5">
       <div className="hidden md:block">
         {loadingProfile ? <UserCardSkeleton /> : <UserCard displayName={displayName} avatarUrl={avatarUrl} bio={bio} />}
       </div>
 
-      <div className="mt-6 hidden md:block">
+      <div className="mt-4 hidden md:block">
         <MyStatsSummary />
       </div>
 
@@ -222,8 +229,9 @@ export default function LeftSidebar({ loadingProfile, profile }: LeftSidebarProp
           {loadingThreads ? (
             <div className="mt-3 text-sm text-gray-500">Načítám konverzace...</div>
           ) : visibleThreads.length === 0 ? (
-            <div className="mt-3 text-sm text-gray-500">
-              {activeFolder === "blocked" ? "Zatím tu nejsou žádné blokované konverzace." : "Zatím tu nejsou žádné konverzace."}
+            <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-gray-600">
+              <div>{activeFolder === "blocked" ? "Zatím tu nejsou žádné blokované konverzace." : "Zatím tu nejsou žádné konverzace."}</div>
+              {activeFolder === "inbox" ? <Link href="/network?panel=search" className="mt-2 inline-flex min-h-10 items-center font-semibold text-emerald-700 hover:underline">Najít lidi</Link> : null}
             </div>
           ) : (
             <div className="mt-3 space-y-2">
@@ -279,59 +287,26 @@ export default function LeftSidebar({ loadingProfile, profile }: LeftSidebarProp
       ) : null}
 
       {showProfileMenu ? (
-        <div className="mt-6 rounded-2xl bg-white p-4">
-          <div className="text-sm font-semibold text-gray-900">Můj profil</div>
-
-          <nav className="mt-3 flex flex-col gap-1">
-            {profileLinks.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={[
-                    "block rounded-xl px-3 py-2 text-sm font-semibold transition",
-                    active ? "bg-gray-50 text-gray-900" : "text-gray-700 hover:bg-gray-50",
-                  ].join(" ")}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+        <SectionNavigation
+          title="Můj profil"
+          activeTone="slate"
+          items={profileLinks.map((item) => ({ ...item, active: pathname === item.href }))}
+        />
       ) : null}
 
       {showStatsMenu ? (
-        <div className="mt-6 rounded-2xl bg-white p-4">
-          <div className="text-sm font-semibold text-gray-900">Můj vývoj</div>
-
-          <nav className="mt-3 flex flex-col gap-1">
-            {STATS_LINKS.map((item) => {
-              const active = activeStatsSection === item.section;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={[
-                    "block rounded-xl px-3 py-2 text-sm font-semibold transition",
-                    active ? "bg-[#effdef] text-emerald-800" : "text-gray-700 hover:bg-gray-50",
-                  ].join(" ")}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+        <SectionNavigation
+          title="Můj vývoj"
+          activeTone="emerald"
+          items={STATS_LINKS.map((item) => ({ ...item, active: activeStatsSection === item.section }))}
+        />
       ) : null}
 
       {showNetworkMenu ? (
-        <div className="mt-6 rounded-2xl bg-white p-4">
-          <div className="text-sm font-semibold text-gray-900">Moje síť</div>
-
-          <nav className="mt-3 flex flex-col gap-1">
-            {NETWORK_LINKS.map((item) => {
+        <SectionNavigation
+          title="Moje síť"
+          activeTone="slate"
+          items={NETWORK_LINKS.map((item) => {
               const itemUrl = new URL(`https://agewinners.local${item.href}`);
               const itemTab = itemUrl.searchParams.get("tab") ?? "";
               const itemSection = itemUrl.searchParams.get("section") ?? "";
@@ -346,28 +321,65 @@ export default function LeftSidebar({ loadingProfile, profile }: LeftSidebarProp
                     ? networkCounts.outgoingRequests
                     : 0;
 
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={[
-                    "flex items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition",
-                    active ? "bg-gray-50 text-gray-900" : "text-gray-700 hover:bg-gray-50",
-                  ].join(" ")}
-                >
-                  <span>{item.label}</span>
-                  {badgeCount > 0 ? (
-                    <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#32CD32] px-1.5 py-0.5 text-[11px] font-bold text-white">
-                      {badgeCount > 99 ? "99+" : badgeCount}
-                    </span>
-                  ) : null}
-                </Link>
-              );
+              return { ...item, active, badgeCount };
             })}
-          </nav>
-        </div>
+        />
       ) : null}
     </aside>
+  );
+}
+
+function SectionNavigation({
+  title,
+  items,
+  activeTone,
+}: {
+  title: string;
+  items: SectionNavItem[];
+  activeTone: "slate" | "emerald";
+}) {
+  const [open, setOpen] = useState(false);
+  const activeItem = items.find((item) => item.active) ?? items[0];
+  const activeClass = activeTone === "emerald" ? "bg-[#effdef] text-emerald-800" : "bg-gray-50 text-gray-900";
+
+  return (
+    <div className="mt-0 rounded-2xl bg-white md:mt-6 md:p-4">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-semibold text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-200 md:hidden"
+        aria-expanded={open}
+      >
+        <span className="min-w-0">
+          <span className="block text-xs font-medium text-slate-500">{title}</span>
+          <span className="block truncate">{activeItem?.label ?? title}</span>
+        </span>
+        <span className={`shrink-0 text-emerald-700 transition ${open ? "rotate-180" : ""}`} aria-hidden="true">
+          <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none">
+            <path d="M5 8l5 5 5-5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </button>
+
+      <div className="hidden text-sm font-semibold text-gray-900 md:block">{title}</div>
+      <nav className={`${open ? "mt-2 flex" : "hidden"} flex-col gap-1 rounded-xl border border-slate-100 bg-white p-1 shadow-sm md:mt-3 md:flex md:border-0 md:p-0 md:shadow-none`}>
+        {items.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={() => setOpen(false)}
+            className={`flex min-h-11 items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition ${item.active ? activeClass : "text-gray-700 hover:bg-gray-50"}`}
+          >
+            <span>{item.label}</span>
+            {item.badgeCount && item.badgeCount > 0 ? (
+              <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#32CD32] px-1.5 py-0.5 text-[11px] font-bold text-white">
+                {item.badgeCount > 99 ? "99+" : item.badgeCount}
+              </span>
+            ) : null}
+          </Link>
+        ))}
+      </nav>
+    </div>
   );
 }
 

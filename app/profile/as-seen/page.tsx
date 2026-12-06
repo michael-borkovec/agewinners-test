@@ -12,6 +12,9 @@ import { useAuth } from "@/components/auth/AuthContext";
 import HelpIconButton from "@/components/HelpIconButton";
 import { ProfileHero } from "@/app/profile/components/ProfileSurface";
 import { supabase } from "@/lib/supabaseClient";
+import { getProfileAwMetrics } from "@/lib/api/stats";
+import { computeAwScoreNormPct, formatAwScore } from "@/lib/aw/score";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 type PreviewMode = "connected" | "disconnected";
 
@@ -202,25 +205,11 @@ function average(values: number[]) {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function computeAwScoreNormPct(realAge: unknown, awAge: unknown) {
-  const real = Number(realAge);
-  const aw = Number(awAge);
-  if (!Number.isFinite(real) || real <= 0 || !Number.isFinite(aw)) return null;
-  return ((aw - real) / real) * 100 + 100;
-}
-
 function formatDateCZ(value: string | null | undefined) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString("cs-CZ");
-}
-
-function formatAwScore(value: number | null) {
-  if (value == null || !Number.isFinite(value)) return "—";
-  if (value === 100) return "0.0 %";
-  if (value > 100) return `+${(value - 100).toFixed(1)} %`;
-  return `-${(100 - value).toFixed(1)} %`;
 }
 
 function isMissingOptionalContactColumn(error: unknown) {
@@ -257,6 +246,38 @@ export default function ProfileAsSeenPage() {
       setError(null);
 
       try {
+        if (isCloudflareBackend) {
+          const [ownResponse, publicResponse, imagesResponse] = await Promise.all([
+            fetch("/api/cloudflare/profile/me", { credentials: "include" }),
+            fetch(`/api/cloudflare/profiles/${encodeURIComponent(userId)}`, { credentials: "include" }),
+            fetch("/api/cloudflare/stats?action=images", { credentials: "include" }),
+          ]);
+          const ownPayload = await ownResponse.json().catch(() => null) as { error?: string; profile?: Record<string, unknown> } | null;
+          const publicPayload = await publicResponse.json().catch(() => null) as { metrics?: { awAge?: unknown; awScoreNormPct?: unknown }; coverImages?: string[] } | null;
+          const imagePayload = await imagesResponse.json().catch(() => null) as { images?: Array<Record<string, unknown>> } | null;
+          if (!ownResponse.ok || !ownPayload?.profile) throw new Error(ownPayload?.error ?? "Profil se nepodařilo načíst.");
+
+          const canonicalMetrics = typeof publicPayload?.metrics?.awAge === "number" && typeof publicPayload.metrics.awScoreNormPct === "number"
+            ? { awAgeUser: publicPayload.metrics.awAge, awScoreNormPct: publicPayload.metrics.awScoreNormPct }
+            : null;
+          const fallbackImages = imagePayload?.images ?? [];
+          const currentWindowStart = new Date();
+          currentWindowStart.setFullYear(currentWindowStart.getFullYear() - CURRENT_AW_WINDOW_YEARS);
+          const filtered = fallbackImages.filter((row) => {
+            const takenAt = row.taken_at ? new Date(String(row.taken_at)) : null;
+            return Boolean(takenAt && !Number.isNaN(takenAt.getTime()) && takenAt >= currentWindowStart);
+          });
+          const awAges = filtered.map((row) => Number(row.aw_age_image)).filter((value) => Number.isFinite(value));
+          const awScores = filtered.map((row) => computeAwScoreNormPct(row.real_age_years, row.aw_age_image)).filter((value): value is number => value != null && Number.isFinite(value));
+          if (cancelled) return;
+          setProfile({ ...EMPTY_CONTACT_PROFILE_FIELDS, ...ownPayload.profile } as MyProfilePreview);
+          setStats(canonicalMetrics && Number.isFinite(canonicalMetrics.awAgeUser) && Number.isFinite(canonicalMetrics.awScoreNormPct)
+            ? { awAge: canonicalMetrics.awAgeUser, awScoreNormPct: canonicalMetrics.awScoreNormPct }
+            : { awAge: average(awAges), awScoreNormPct: average(awScores) });
+          setCoverImages(Array.isArray(publicPayload?.coverImages) ? publicPayload.coverImages : []);
+          return;
+        }
+
         const { data: p, error: profileError } = await supabase
           .from("user_profiles")
           .select(BASE_PROFILE_COLUMNS)
@@ -273,17 +294,18 @@ export default function ProfileAsSeenPage() {
 
         if (contactError && !isMissingOptionalContactColumn(contactError)) throw contactError;
 
-        const currentWindowStart = new Date();
-        currentWindowStart.setFullYear(currentWindowStart.getFullYear() - CURRENT_AW_WINDOW_YEARS);
-
-        const { data: images, error: imagesError } = await supabase
-          .from("images")
-          .select("taken_at, real_age_years, aw_age_image, include_in_global_aw")
-          .eq("uploader_user_id", userId)
-          .eq("include_in_global_aw", true)
-          .not("aw_age_image", "is", null);
-
-        if (imagesError) throw imagesError;
+        const canonicalMetrics = await getProfileAwMetrics(userId);
+        let fallbackImages: Array<Record<string, unknown>> = [];
+        if (!canonicalMetrics) {
+          const { data: images, error: imagesError } = await supabase
+            .from("images")
+            .select("taken_at, real_age_years, aw_age_image, include_in_global_aw")
+            .eq("uploader_user_id", userId)
+            .eq("include_in_global_aw", true)
+            .not("aw_age_image", "is", null);
+          if (imagesError) throw imagesError;
+          fallbackImages = (images ?? []) as Array<Record<string, unknown>>;
+        }
 
         const { data: coverRows } = await supabase
           .from("images")
@@ -293,7 +315,9 @@ export default function ProfileAsSeenPage() {
           .order("created_at", { ascending: false })
           .limit(4);
 
-        const filtered = ((images ?? []) as Array<Record<string, unknown>>).filter((row) => {
+        const currentWindowStart = new Date();
+        currentWindowStart.setFullYear(currentWindowStart.getFullYear() - CURRENT_AW_WINDOW_YEARS);
+        const filtered = fallbackImages.filter((row) => {
           const takenAt = row.taken_at ? new Date(String(row.taken_at)) : null;
           return Boolean(takenAt && !Number.isNaN(takenAt.getTime()) && takenAt >= currentWindowStart);
         });
@@ -305,10 +329,14 @@ export default function ProfileAsSeenPage() {
 
         if (cancelled) return;
         setProfile({ ...EMPTY_CONTACT_PROFILE_FIELDS, ...(p as object), ...((contactData ?? {}) as object) } as MyProfilePreview);
-        setStats({ awAge: average(awAges), awScoreNormPct: average(awScores) });
+        setStats(
+          canonicalMetrics
+            ? { awAge: canonicalMetrics.awAgeUser, awScoreNormPct: canonicalMetrics.awScoreNormPct }
+            : { awAge: average(awAges), awScoreNormPct: average(awScores) }
+        );
         setCoverImages(
           (coverRows ?? [])
-            .map((row: any) => row.public_url_thumb ?? row.public_url_medium ?? row.public_url)
+            .map((row) => row.public_url_thumb ?? row.public_url_medium ?? row.public_url)
             .filter((url: unknown): url is string => typeof url === "string" && url.trim().length > 0)
         );
       } catch (loadError: unknown) {

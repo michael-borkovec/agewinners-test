@@ -15,13 +15,24 @@
  * - updateMyPersonalProfile() applies full snake_case patches for /profile/personal
  */
 
-import { supabase } from "@/lib/supabaseClient";
+import { uploadR2File } from "@/lib/api/r2Storage";
+import { getCloudflareBrowserSession, isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import type { AgeRevealMode, ContentVisibility, DbUserProfile, ProfileGroupVisibility } from "@/types/db";
 
 export type ApiResult<T> = {
   data: T | null;
   errorMessage: string | null;
 };
+
+type LegacySupabaseClient = (typeof import("@/lib/supabaseClient"))["supabase"];
+
+let legacySupabasePromise: Promise<LegacySupabaseClient> | null = null;
+
+/** Loads the legacy client only in the rollback (non-Cloudflare) runtime. */
+function getLegacySupabase(): Promise<LegacySupabaseClient> {
+  legacySupabasePromise ??= import("@/lib/supabaseClient").then(({ supabase }) => supabase);
+  return legacySupabasePromise;
+}
 
 export type MyProfile = DbUserProfile & {
   userId: string;
@@ -88,6 +99,11 @@ function normalizeDateToYmd(input: string | Date): string {
 }
 
 export async function getAuthenticatedUserId(): Promise<ApiResult<string>> {
+  if (isCloudflareBackend) {
+    const session = await getCloudflareBrowserSession();
+    return session?.user.id ? { data: session.user.id, errorMessage: null } : { data: null, errorMessage: "Uživatel není přihlášen." };
+  }
+  const supabase = await getLegacySupabase();
   const { data, error } = await supabase.auth.getUser();
 
   if (error) {
@@ -170,6 +186,13 @@ function mapDbProfileToUi(row: DbUserProfile): MyProfile {
 }
 
 export async function getMyProfile(): Promise<ApiResult<MyProfile>> {
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/profile/me", { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { error?: string; profile?: Record<string, unknown> } | null;
+    if (!response.ok || !payload?.profile) return { data: null, errorMessage: payload?.error ?? "Profil se nepodařilo načíst." };
+    return { data: mapDbProfileToUi(payload.profile as DbUserProfile), errorMessage: null };
+  }
+  const supabase = await getLegacySupabase();
   const auth = await getAuthenticatedUserId();
   if (!auth.data) {
     return { data: null, errorMessage: auth.errorMessage };
@@ -223,6 +246,16 @@ export async function updateMyBasicProfile(payload: {
   bio?: string;
   avatarUrl?: string | null;
 }): Promise<ApiResult<null>> {
+  if (isCloudflareBackend) {
+    const body: Record<string, unknown> = {};
+    if (payload.displayName !== undefined) body.display_name = payload.displayName.trim().slice(0, 100);
+    if (payload.bio !== undefined) body.bio = payload.bio.trim().slice(0, 1_000);
+    if (payload.avatarUrl !== undefined) body.avatar_url = payload.avatarUrl;
+    const response = await fetch("/api/cloudflare/profile/me", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const result = await response.json().catch(() => null) as { error?: string } | null;
+    return response.ok ? { data: null, errorMessage: null } : { data: null, errorMessage: result?.error ?? "Profil se nepodařilo uložit." };
+  }
+  const supabase = await getLegacySupabase();
   const auth = await getAuthenticatedUserId();
   if (!auth.data) {
     return { data: null, errorMessage: auth.errorMessage };
@@ -248,6 +281,13 @@ export async function updateMyBasicProfile(payload: {
  * Full update helper for /profile/personal and other snake_case profile patches.
  */
 export async function updateMyPersonalProfile(payload: Record<string, unknown>): Promise<ApiResult<null>> {
+  if (isCloudflareBackend) {
+    const body = Object.fromEntries(Object.entries(payload).filter(([key]) => !["user_id", "created_at", "updated_at"].includes(key)));
+    const response = await fetch("/api/cloudflare/profile/me", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const result = await response.json().catch(() => null) as { error?: string } | null;
+    return response.ok ? { data: null, errorMessage: null } : { data: null, errorMessage: result?.error ?? "Profil se nepodařilo uložit." };
+  }
+  const supabase = await getLegacySupabase();
   const auth = await getAuthenticatedUserId();
   if (!auth.data) {
     return { data: null, errorMessage: auth.errorMessage };
@@ -286,19 +326,12 @@ export async function uploadMyAvatar(file: File): Promise<ApiResult<{ avatarUrl:
   const ext = file.name.split(".").pop()?.toLowerCase() || "png";
   const filePath = `${userId}/avatar.${ext}`;
 
-  const upload = await supabase.storage
-    .from("avatars")
-    .upload(filePath, file, { upsert: true, contentType: file.type });
-
-  if (upload.error) {
-    return { data: null, errorMessage: formatSupabaseError(upload.error) };
-  }
-
-  const { data: publicData } = supabase.storage.from("avatars").getPublicUrl(filePath);
-  const avatarUrl = publicData?.publicUrl;
-
-  if (!avatarUrl) {
-    return { data: null, errorMessage: "Nepodařilo se získat veřejnou URL avatara." };
+  let avatarUrl: string;
+  try {
+    const upload = await uploadR2File({ bucket: "avatars", path: filePath, file });
+    avatarUrl = upload.publicUrl;
+  } catch (error) {
+    return { data: null, errorMessage: formatSupabaseError(error) };
   }
 
   const save = await updateMyBasicProfile({ avatarUrl });
@@ -317,6 +350,10 @@ export async function updateMyDateOfBirthSuperUser(
   dateOfBirth: string | Date
 ): Promise<ApiResult<null>> {
   const p_date_of_birth = normalizeDateToYmd(dateOfBirth);
+  if (isCloudflareBackend) {
+    return updateMyPersonalProfile({ date_of_birth: p_date_of_birth });
+  }
+  const supabase = await getLegacySupabase();
 
   const { error } = await supabase.rpc("update_my_date_of_birth_super_user", {
     p_date_of_birth,
@@ -355,6 +392,40 @@ export async function updateMyPrivacySettings(payload: {
   profileMotivationVisibility?: ProfileGroupVisibility;
   profileBodyVisibility?: ProfileGroupVisibility;
 }): Promise<ApiResult<null>> {
+  if (isCloudflareBackend) {
+    const map: Record<string, string> = {
+      defaultPostVisibility: "default_post_visibility",
+      defaultAlbumVisibility: "default_album_visibility",
+      defaultImageVisibility: "default_image_visibility",
+      defaultAgeRevealMode: "default_age_reveal_mode",
+      defaultAgeRevealDelayDays: "default_age_reveal_delay_days",
+      allowAgeVisible: "allow_age_visible",
+      allowConnectionRequests: "allow_connection_requests",
+      allowFollowing: "allow_following",
+      anonymousGuessesDefault: "anonymous_guesses_default",
+      notifyConnectionRequests: "notify_connection_requests",
+      notifyConnectionDeclined: "notify_connection_declined",
+      notifyContactRemoved: "notify_contact_removed",
+      notifyFollowStarted: "notify_follow_started",
+      notifyFollowStopped: "notify_follow_stopped",
+      notifyPhotoCommented: "notify_photo_commented",
+      wellbeingDailyEntryVisibilityDefault: "wellbeing_daily_entry_visibility_default",
+      socialLinksVisibility: "social_links_visibility",
+      profileAgeVisibility: "profile_age_visibility",
+      profileOccupationVisibility: "profile_occupation_visibility",
+      profileEducationVisibility: "profile_education_visibility",
+      profileLanguagesVisibility: "profile_languages_visibility",
+      profileRelationshipVisibility: "profile_relationship_visibility",
+      profileMotivationVisibility: "profile_motivation_visibility",
+      profileBodyVisibility: "profile_body_visibility",
+    };
+    const body = Object.fromEntries(Object.entries(payload).flatMap(([key, value]) => map[key] && value !== undefined ? [[map[key], value]] : []));
+    if (Object.keys(body).length === 0) return { data: null, errorMessage: "Tato část nastavení se do cloudové verze zatím neukládá." };
+    const response = await fetch("/api/cloudflare/profile/me", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const result = await response.json().catch(() => null) as { error?: string } | null;
+    return response.ok ? { data: null, errorMessage: null } : { data: null, errorMessage: result?.error ?? "Nastavení se nepodařilo uložit." };
+  }
+  const supabase = await getLegacySupabase();
   const auth = await getAuthenticatedUserId();
   if (!auth.data) {
     return { data: null, errorMessage: auth.errorMessage };
@@ -473,6 +544,14 @@ export async function updateMyOnboarding(payload: {
   defaultAgeRevealMode?: AgeRevealMode;
   defaultAgeRevealDelayDays?: number;
 }): Promise<ApiResult<null>> {
+  if (isCloudflareBackend) {
+    const current = await getMyProfile();
+    if (current.errorMessage || !current.data) return { data: null, errorMessage: current.errorMessage ?? "Profil se nepodařilo načíst." };
+    const update: Record<string, unknown> = { default_post_visibility: payload.defaultPostVisibility, default_album_visibility: payload.defaultAlbumVisibility, default_image_visibility: payload.defaultImageVisibility, default_age_reveal_mode: payload.defaultAgeRevealMode, default_age_reveal_delay_days: payload.defaultAgeRevealDelayDays };
+    if (!current.data.date_of_birth) update.date_of_birth = normalizeDateToYmd(payload.dateOfBirth);
+    return updateMyPersonalProfile(update);
+  }
+  const supabase = await getLegacySupabase();
   const auth = await getAuthenticatedUserId();
   if (!auth.data) {
     return { data: null, errorMessage: auth.errorMessage };
@@ -511,6 +590,8 @@ export async function updateMyOnboarding(payload: {
 export async function applyMyPostVisibilityBackfill(
   visibility: ContentVisibility
 ): Promise<number> {
+  if (isCloudflareBackend) { const response=await fetch("/api/cloudflare/profile/me",{method:"PATCH",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"backfill",entity:"posts",visibility})});const payload=await response.json().catch(()=>null) as {count?:number;error?:string}|null;if(!response.ok)throw new Error(payload?.error??"Zpětná změna se nepodařila.");return Number(payload?.count??0); }
+  const supabase = await getLegacySupabase();
   const auth = await getAuthenticatedUserId();
   if (!auth.data) {
     throw new Error(auth.errorMessage ?? "Uživatel není přihlášen.");
@@ -532,6 +613,8 @@ export async function applyMyPostVisibilityBackfill(
 export async function applyMyAlbumVisibilityBackfill(
   visibility: ContentVisibility
 ): Promise<number> {
+  if (isCloudflareBackend) { const response=await fetch("/api/cloudflare/profile/me",{method:"PATCH",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"backfill",entity:"albums",visibility})});const payload=await response.json().catch(()=>null) as {count?:number;error?:string}|null;if(!response.ok)throw new Error(payload?.error??"Zpětná změna se nepodařila.");return Number(payload?.count??0); }
+  const supabase = await getLegacySupabase();
   const auth = await getAuthenticatedUserId();
   if (!auth.data) {
     throw new Error(auth.errorMessage ?? "Uživatel není přihlášen.");
@@ -553,6 +636,8 @@ export async function applyMyAlbumVisibilityBackfill(
 export async function applyMyImageVisibilityBackfill(
   visibility: ContentVisibility
 ): Promise<number> {
+  if (isCloudflareBackend) { const response=await fetch("/api/cloudflare/profile/me",{method:"PATCH",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"backfill",entity:"images",visibility})});const payload=await response.json().catch(()=>null) as {count?:number;error?:string}|null;if(!response.ok)throw new Error(payload?.error??"Zpětná změna se nepodařila.");return Number(payload?.count??0); }
+  const supabase = await getLegacySupabase();
   const auth = await getAuthenticatedUserId();
   if (!auth.data) {
     throw new Error(auth.errorMessage ?? "Uživatel není přihlášen.");

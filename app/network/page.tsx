@@ -10,6 +10,7 @@
 
 "use client";
 
+import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -532,7 +533,7 @@ export default function NetworkPage() {
       <div className="space-y-4">
         <SoftSectionIntro
           title="Moje síť"
-          iconPath="/ui/Menu-Moje-sit.ico"
+          iconPath={NAVIGATION_ICONS.network}
           actions={
             <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
             <HelpIconButton
@@ -980,9 +981,10 @@ function FilterChip(props: { active: boolean; label: string; onClick: () => void
     <AwButton
       type="button"
       onClick={props.onClick}
+      aria-pressed={props.active}
       variant={props.active ? "primary" : "secondary"}
       size="sm"
-      className="rounded-full text-xs"
+      className="aw-choice-chip rounded-full text-xs"
     >
       {props.label}
     </AwButton>
@@ -1227,6 +1229,16 @@ function SearchResultRow(props: {
               >
                 {user.is_following ? "Přestat sledovat" : user.allow_following ? "Sledovat" : "Sledování zakázáno"}
               </TextActionButton>
+              {user.is_ai_test_user ? (
+                <Link
+                  href={`/users/${user.user_id}?testPreview=1`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={SECONDARY_LINK_CLASS}
+                >
+                  Náhled testovacího profilu
+                </Link>
+              ) : null}
               <TextActionButton onClick={props.onOpenDetail}>Detail</TextActionButton>
             </div>
           </div>

@@ -13,11 +13,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { awAlert } from "@/components/AwDialog";
 import { supabase } from "@/lib/supabaseClient";
+import { useAuth } from "@/components/auth/AuthContext";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 type MyPhotoRow = {
   id: number;
@@ -66,7 +67,7 @@ export default function AlbumPhotosPage() {
   const albumIdStr = params?.albumId;
   const albumIdNum = Number(albumIdStr);
 
-  const [session, setSession] = useState<Session | null>(null);
+  const { userId } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -74,31 +75,7 @@ export default function AlbumPhotosPage() {
   const [album, setAlbum] = useState<AlbumMeta | null>(null);
   const [photos, setPhotos] = useState<MyPhotoRow[]>([]);
 
-  /* -----------------------------
-   * Auth session
-   * ----------------------------- */
-  useEffect(() => {
-    let mounted = true;
-
-    async function init() {
-      const { data } = await supabase.auth.getSession();
-      if (!mounted) return;
-      setSession(data.session ?? null);
-    }
-
-    init();
-
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-    });
-
-    return () => {
-      mounted = false;
-      sub?.subscription?.unsubscribe();
-    };
-  }, []);
-
-  const isLoggedIn = !!session?.user?.id;
+  const isLoggedIn = !!userId;
 
   /* -----------------------------
    * Load album meta + album photos
@@ -118,13 +95,21 @@ export default function AlbumPhotosPage() {
           return;
         }
 
-        if (!isLoggedIn) {
+        if (!userId) {
           setAlbum(null);
           setPhotos([]);
           return;
         }
 
-        const userId = session!.user!.id;
+        if (isCloudflareBackend) {
+          const res = await fetch(`/api/cloudflare/profile-library?action=album-photos&id=${encodeURIComponent(String(albumIdNum))}`, { credentials: "include" });
+          const data = await res.json().catch(() => null) as { album?: AlbumMeta; photos?: MyPhotoRow[]; error?: string } | null;
+          if (cancelled) return;
+          if (!res.ok || !data?.album) throw new Error(data?.error ?? "Album se nepodařilo načíst.");
+          setAlbum(data.album);
+          setPhotos((data.photos ?? []).map((photo) => ({ ...photo, id: Number(photo.id), public_url: photo.public_url ?? null, taken_at: photo.taken_at ?? null, guesses_count: safeInt(photo.guesses_count), aw_age_image: safeNumber(photo.aw_age_image), posted_count: safeInt(photo.posted_count), last_posted_at: photo.last_posted_at ?? null })));
+          return;
+        }
 
         // 1) Album meta (only my album)
         const { data: a, error: aErr } = await supabase
@@ -305,7 +290,7 @@ export default function AlbumPhotosPage() {
     return () => {
       cancelled = true;
     };
-  }, [albumIdStr, albumIdNum, isLoggedIn, session?.user?.id]);
+  }, [albumIdStr, albumIdNum, isLoggedIn, userId]);
 
   const sortedPhotos = useMemo(() => {
     // default: newest first by ID (simple & stable)

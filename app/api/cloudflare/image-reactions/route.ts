@@ -3,7 +3,7 @@
  * The authenticated account is the only identity accepted for a mutation.
  */
 import { env } from "cloudflare:workers";
-import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
+import { CloudflareAuthUnavailableError, getCloudflareReadSession, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
 
 export const runtime = "edge";
 const fail = (error: string, status: number) => Response.json({ error }, { status });
@@ -21,7 +21,7 @@ async function connected(a: string, b: string) {
 
 export async function GET(request: Request) {
   try {
-    const session = await getCloudflareSession(request); if (!session) return fail("Přihlášení je vyžadováno.", 401);
+    const session = await getCloudflareReadSession(request); if (!session) return fail("Přihlášení je vyžadováno.", 401);
     const me = session.user.id; if (!await activeUser(me)) return fail("Účet není aktivní.", 403);
     const url = new URL(request.url); const action = url.searchParams.get("action") ?? "summary";
     if (action === "details") {

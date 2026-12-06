@@ -1,11 +1,11 @@
 /** Own-posts D1 endpoint; identity is derived from the Better Auth session cookie. */
 import { env } from "cloudflare:workers";
-import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
+import { CloudflareAuthUnavailableError, getCloudflareReadSession } from "@/lib/cloudflare/runtime-auth";
 import { listCloudflareOwnPosts } from "@/lib/cloudflare/post-card-repository";
 export const runtime = "edge";
 export async function GET(request: Request) {
   try {
-    const session = await getCloudflareSession(request);
+    const session = await getCloudflareReadSession(request);
     if (!session) return Response.json({ error: "Přihlášení je vyžadováno." }, { status: 401 });
     const url = new URL(request.url);
     const limit = Number(url.searchParams.get("limit") ?? 12);

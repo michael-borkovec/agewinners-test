@@ -70,10 +70,10 @@ export const helpCatalog: HelpEntry[] = [
     cards: [
       { title: "Aktuální sada", text: "Feed načte 8 fotek, které můžeš tipovat. Vlastní fotky ani běžně už tipované fotky se ti nezobrazují." },
       { title: "Průběh 0 až 8", text: "Osm segmentů a údaj „x z 8“ ukazují postup v aktuální sadě. Po odtipování všech 8 fotek se automaticky načte další osmička." },
-      { title: "Filtr a ruční refresh", text: "Filtr upraví výběr podle tagů a skrytých fotek. Ikonou refresh můžeš kdykoliv ručně načíst novou sadu podle aktuálního nastavení, i když předchozí osmičku nedokončíš." },
+      { title: "Filtr a obnovení", text: "Filtr upraví výběr podle tagů a skrytých fotek. Ikonou Obnovit můžeš kdykoliv ručně načíst novou sadu podle aktuálního nastavení, i když předchozí osmičku nedokončíš." },
       { title: "Proč tipovat", text: "Každý tip pomáhá zpřesňovat AW výsledek ostatních a dává prostor i novým nebo méně tipovaným fotkám." },
     ],
-    tip: "Dokonči všech 8 fotek v sadě a další se načtou automaticky. Pro okamžitou změnu výběru použij ruční refresh.",
+    tip: "Dokonči všech 8 fotek v sadě a další se načtou automaticky. Pro okamžitou změnu výběru použij akci Obnovit.",
   },
   {
     key: "my-posts",
@@ -84,7 +84,7 @@ export const helpCatalog: HelpEntry[] = [
       "Moje posty jsou tvoje pracovní plocha pro vlastní obsah. Tady nahráváš nové příspěvky, vracíš se k už publikovaným fotkám, upravuješ jejich popis i zařazení a hlídáš, jak je tvůj profil poskládaný. Čím pečlivěji tu obsah připravíš, tím snáz se později filtruje, používá ve výzvách a promítá do statistik.",
     cards: [
       { title: "Co tu děláš", text: "Nahráváš, upravuješ a kontroluješ vlastní příspěvky a fotky." },
-      { title: "Filtr a refresh", text: "Filtr zúží zobrazení podle tagů fotek. Refresh načte aktuální stav po změnách obsahu." },
+      { title: "Filtr a obnovení", text: "Filtr zúží zobrazení podle tagů fotek. Akce Obnovit načte aktuální stav po změnách obsahu." },
       { title: "Proč popisovat fotky", text: "Dobře popsané fotky se lépe filtrují, snáz se používají ve výzvách a později dávají přehlednější statistiky." },
     ],
     tip: "Když si dáš záležet na tagách hned při nahrání, později se ti bude celý profil ovládat lehčeji.",
@@ -129,7 +129,7 @@ export const helpCatalog: HelpEntry[] = [
       { title: "Filtry", text: "Pracují s kategoriemi, stavem tipu, viditelností a typem obsahu." },
       { title: "Odhalení", text: "Obsah i autor se odhalují se zpožděním, aby tipování zůstalo nezávislé na jménu, profilu nebo sympatiích." },
     ],
-    tip: "Refresh načte aktuální stav odhalení, pokud čekáš na nové výsledky.",
+    tip: "Akce Obnovit načte aktuální stav odhalení, pokud čekáš na nové výsledky.",
   },
   {
     key: "network",
@@ -140,7 +140,7 @@ export const helpCatalog: HelpEntry[] = [
       "Moje síť je místo pro správu vztahů v AW. Vidíš tu své kontakty, sledování, příchozí i odchozí žádosti a můžeš vyhledávat další lidi podle toho, koho chceš najít nebo s kým chceš zůstat ve spojení. Sekce pomáhá držet sociální část aplikace přehlednou: jiné je vzájemné spojení, jiné pouhé sledování a jinou roli mají žádosti, které teprve čekají na rozhodnutí.",
     cards: [
       { title: "Spojení", text: "Spojení jsou rovnocenná, sledování je jednostranné." },
-      { title: "Hledání a refresh", text: "Filtr otevře pokročilé hledání lidí a refresh stáhne aktuální stav spojení, sledujících i žádostí." },
+      { title: "Hledání a obnovení", text: "Filtr otevře pokročilé hledání lidí a akce Obnovit stáhne aktuální stav spojení, sledujících i žádostí." },
       { title: "Blokace", text: "Vychází z aktuálního seznamu blokovaných uživatelů a ovlivňuje, kdo se ti může zobrazovat." },
     ],
     tip: "Příchozí žádosti najdeš i v upozorněních, ale úplný přehled drží právě Moje síť.",
@@ -157,7 +157,7 @@ export const helpCatalog: HelpEntry[] = [
       { title: "Nastavení", text: "Ikona nastavení otevře výběr typů upozornění, které chceš dostávat." },
       { title: "Rychlé akce", text: "Příchozí žádosti můžeš vyřídit přímo z upozornění." },
     ],
-    tip: "Refresh načte aktuální přehled, když čekáš na novou aktivitu.",
+    tip: "Akce Obnovit načte aktuální přehled, když čekáš na novou aktivitu.",
   },
   {
     key: "changes-overview",
@@ -254,12 +254,13 @@ export const helpCatalog: HelpEntry[] = [
     overviewTitle: "Můj vývoj",
     overviewText: statsOverviewIntro,
     intro:
-      "Aktivita ukazuje, jak se tvoje zapojení v AW skládá den po dni. Na jednom místě propojuje publikování, tipování i reakce ostatních, takže snadno poznáš, kdy byl tvůj profil živější, kdy ses více zapojoval a zda má tvoje používání AW určitý rytmus.",
+      "Aktivita spojuje vlastní přihlášení s publikováním, tipováním, komentáři a reakcemi. Denní pohled ukazuje přesné časy přihlášení, delší období používají týdenní nebo roční součty.",
     cards: [
-      { title: "Co sleduje", text: "Fotky, posty, komentáře, tipy a lajky." },
-      { title: "Časový rozsah", text: "Přehled pracuje s posledními až 50 dny." },
+      { title: "50 dní", text: "Přesné časy přihlášení a aktivita po dnech." },
+      { title: "Poslední rok", text: "Počet přihlášení a aktivita po týdnech." },
+      { title: "Celý život", text: "Počet přihlášení a aktivita po letech." },
     ],
-    tip: "Hledej rytmus a pravidelnost, ne jen jeden mimořádně silný den.",
+    tip: "Historické login-only dny před zavedením evidence nelze zpětně doplnit; starší historie proto vychází z prokazatelné aktivity.",
   },
   {
     key: "stats-posts",
@@ -395,11 +396,11 @@ export const helpCatalog: HelpEntry[] = [
     title: "Po jednotlivých fotkách",
     intro: "Graf porovnává skutečný věk na fotce s AW věkem.",
     cards: [
-      { title: "Zelený bod", text: "Každý bod představuje jednu fotku." },
-      { title: "Pod diagonálou", text: "Fotka působí mladším dojmem." },
-      { title: "Nad diagonálou", text: "Fotka působí starším dojmem." },
+      { title: "Zelený trojúhelník", text: "Fotka působí mladším dojmem." },
+      { title: "Červený trojúhelník", text: "Fotka působí starším dojmem." },
+      { title: "Šedá tečka", text: "Rozdíl mezi skutečným a AW věkem je menší než půl roku." },
     ],
-    tip: "Kliknutím na zelený bod otevřeš zvětšenou fotku a její základní hodnoty.",
+    tip: "Kliknutím na značku otevřeš zvětšenou fotku a její základní hodnoty.",
   },
   {
     key: "activity-days",

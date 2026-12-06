@@ -6,7 +6,7 @@
 import { env } from "cloudflare:workers";
 import {
   CloudflareAuthUnavailableError,
-  getCloudflareSession,
+  getCloudflareReadSession, getCloudflareSession,
 } from "@/lib/cloudflare/runtime-auth";
 import {
   CloudflareGuessError,
@@ -29,7 +29,7 @@ function positiveImageIds(value: string | null) {
 
 export async function GET(request: Request) {
   try {
-    const session = await getCloudflareSession(request);
+    const session = await getCloudflareReadSession(request);
     if (!session) return Response.json({ error: "Přihlášení je vyžadováno." }, { status: 401 });
     const url = new URL(request.url);
     const action = url.searchParams.get("action");

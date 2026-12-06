@@ -213,7 +213,7 @@ export default function ProfilePrivacyPage() {
       message:
         "Odtajnit všechny mé tipy z minulosti?\n\n" +
         "Je to nevratné: všechny dříve anonymní tipy se stanou veřejnými a ostatní uvidí, jak jsi tipoval/a.",
-      confirmLabel: "Odtajnit",
+      confirmLabel: "Ano, nevratně odtajnit",
       danger: true,
     });
     if (!ok) return;
@@ -318,12 +318,12 @@ export default function ProfilePrivacyPage() {
       <ProfileSectionCard title="Moje síť" description="Urči, jestli tě ostatní mohou sledovat nebo požádat o spojení.">
         <div className="space-y-3">
 
-        <div className="flex cursor-pointer items-center gap-3 rounded-xl bg-gray-50 px-3 py-3 text-sm text-gray-900" onClick={() => setAllowConnectionRequests(!allowConnectionRequests)}>
+        <div className="aw-choice-check-row flex cursor-pointer items-center gap-3 rounded-xl bg-gray-50 px-3 py-3 text-sm text-gray-900" onClick={() => setAllowConnectionRequests(!allowConnectionRequests)}>
           <PrivacyCheckbox checked={allowConnectionRequests} onChange={setAllowConnectionRequests} />
           <span className="font-semibold">Povolit žádosti o spojení</span>
         </div>
 
-        <div className="flex cursor-pointer items-center gap-3 rounded-xl bg-gray-50 px-3 py-3 text-sm text-gray-900" onClick={() => setAllowFollowing(!allowFollowing)}>
+        <div className="aw-choice-check-row flex cursor-pointer items-center gap-3 rounded-xl bg-gray-50 px-3 py-3 text-sm text-gray-900" onClick={() => setAllowFollowing(!allowFollowing)}>
           <PrivacyCheckbox checked={allowFollowing} onChange={setAllowFollowing} />
           <span className="font-semibold">Povolit sledování</span>
         </div>
@@ -351,7 +351,7 @@ export default function ProfilePrivacyPage() {
       <ProfileSectionCard title="Tipování" description="Nastavení výchozí anonymity a odtajnění starších tipů.">
         <div className="space-y-3">
 
-        <div className="flex cursor-pointer items-start gap-3 rounded-xl bg-gray-50 px-3 py-3 text-sm text-gray-900" onClick={() => setAnonymousGuessesDefault(!anonymousGuessesDefault)}>
+        <div className="aw-choice-check-row flex cursor-pointer items-start gap-3 rounded-xl bg-gray-50 px-3 py-3 text-sm text-gray-900" onClick={() => setAnonymousGuessesDefault(!anonymousGuessesDefault)}>
           <PrivacyCheckbox checked={anonymousGuessesDefault} onChange={setAnonymousGuessesDefault} className="mt-0.5" />
           <div>
             <div className="font-semibold">Tipovat anonymně (výchozí pro nové tipy)</div>
@@ -361,9 +361,10 @@ export default function ProfilePrivacyPage() {
           </div>
         </div>
 
-        <AwButton onClick={handleRevealAllMyGuesses} disabled={revealBusy} className="w-full">
+        <AwButton onClick={handleRevealAllMyGuesses} disabled={revealBusy} className="w-full border border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100 focus:ring-amber-200">
           {revealBusy ? "Pracuji…" : "Odtajnit všechny moje minulé tipy"}
         </AwButton>
+        <p className="text-xs font-medium text-amber-800">Tuto změnu nelze vrátit zpět.</p>
         </div>
       </ProfileSectionCard>
 

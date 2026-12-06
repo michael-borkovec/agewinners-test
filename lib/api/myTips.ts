@@ -16,6 +16,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import { DEFAULT_POST_REVEAL_DELAY_DAYS, getPostRevealDelayDays } from "@/lib/api/appSettings";
 import { getStoriesForPosts, type PostStory } from "@/lib/api/postStories";
 import type { ContentVisibility } from "@/types/db";
@@ -61,6 +62,12 @@ export type MyTipPostGroup = {
   photos: MyTipPhotoRow[];
 };
 
+export type MyTipPostPage = {
+  groups: MyTipPostGroup[];
+  nextOffset: number;
+  hasMore: boolean;
+};
+
 type ViewerProfile = {
   user_id: string;
   super_user: boolean | null;
@@ -95,6 +102,11 @@ function asVisibility(v: any): ContentVisibility {
   if (v === "contacts") return "contacts";
   if (v === "private") return "private";
   return "everyone";
+}
+
+function isMissingTippedPostPaginationRpc(error: unknown) {
+  const message = toMsg(error).toLowerCase();
+  return message.includes("get_my_tipped_post_ids_page") && (message.includes("could not find") || message.includes("schema cache"));
 }
 
 function msFromDays(days: number) {
@@ -160,16 +172,36 @@ async function getConnectedUserIds(currentUserId: string): Promise<Set<string>> 
 /**
  * Loads my latest guesses (per image) and returns photo rows.
  */
-export async function loadMyTipPhotos(params: { currentUserId: string; limit?: number }) {
-  const { currentUserId, limit = 200 } = params;
+export async function loadMyTipPhotos(params: { currentUserId: string; limit?: number; postIds?: number[] }) {
+  const { currentUserId, limit = 200, postIds: requestedPostIds } = params;
   if (!currentUserId) throw new Error("loadMyTipPhotos: missing currentUserId");
 
-  const { data: gRows, error: gErr } = await supabase
+  let postImageRows: Array<{ post_id: number; image_id: number }> | null = null;
+  let requestedImageIds: number[] | null = null;
+
+  if (requestedPostIds) {
+    const postIds = uniq(requestedPostIds.map(toInt).filter((id) => id > 0));
+    if (postIds.length === 0) return [] as MyTipPhotoRow[];
+
+    const { data, error } = await supabase
+      .from("post_images")
+      .select("post_id, image_id")
+      .in("post_id", postIds);
+
+    if (error) throw new Error(toMsg(error));
+    postImageRows = (data ?? []) as Array<{ post_id: number; image_id: number }>;
+    requestedImageIds = uniq(postImageRows.map((row) => toInt(row.image_id)).filter((id) => id > 0));
+    if (requestedImageIds.length === 0) return [] as MyTipPhotoRow[];
+  }
+
+  let guessesQuery = supabase
     .from("age_guesses")
     .select("image_id, guessed_age, created_at")
     .eq("guesser_user_id", currentUserId)
-    .order("created_at", { ascending: false })
-    .limit(limit);
+    .order("created_at", { ascending: false });
+
+  guessesQuery = requestedImageIds ? guessesQuery.in("image_id", requestedImageIds) : guessesQuery.limit(limit);
+  const { data: gRows, error: gErr } = await guessesQuery;
 
   if (gErr) throw new Error(toMsg(gErr));
 
@@ -204,12 +236,16 @@ export async function loadMyTipPhotos(params: { currentUserId: string; limit?: n
   const imgById = new Map<number, any>();
   (imgRows ?? []).forEach((r: any) => imgById.set(toInt(r.id), r));
 
-  const { data: piRows, error: piErr } = await supabase
-    .from("post_images")
-    .select("post_id, image_id")
-    .in("image_id", imageIds);
+  let piRows = postImageRows;
+  if (!piRows) {
+    const { data, error } = await supabase
+      .from("post_images")
+      .select("post_id, image_id")
+      .in("image_id", imageIds);
 
-  if (piErr) throw new Error(toMsg(piErr));
+    if (error) throw new Error(toMsg(error));
+    piRows = (data ?? []) as Array<{ post_id: number; image_id: number }>;
+  }
 
   const postByImageId = new Map<number, number>();
   (piRows ?? []).forEach((r: any) => {
@@ -254,15 +290,20 @@ export async function loadMyTipPhotos(params: { currentUserId: string; limit?: n
  * - if post is in album -> use album.visibility
  * - else -> use post.visibility
  */
-export async function loadMyTipPosts(params: { currentUserId: string; limit?: number; revealDelayDays?: number }) {
-  const { currentUserId, limit = 300, revealDelayDays: providedRevealDelayDays } = params;
+export async function loadMyTipPosts(params: {
+  currentUserId: string;
+  limit?: number;
+  revealDelayDays?: number;
+  postIds?: number[];
+}) {
+  const { currentUserId, limit = 300, revealDelayDays: providedRevealDelayDays, postIds: requestedPostIds } = params;
 
   const viewerProfile = await getViewerProfile(currentUserId);
   const privileged = isPrivilegedViewer(viewerProfile);
   const connectedUserIds = privileged ? new Set<string>() : await getConnectedUserIds(currentUserId);
 
   const [photos, revealDelayDays] = await Promise.all([
-    loadMyTipPhotos({ currentUserId, limit }),
+    loadMyTipPhotos({ currentUserId, limit, postIds: requestedPostIds }),
     providedRevealDelayDays == null
       ? getPostRevealDelayDays().catch(() => DEFAULT_POST_REVEAL_DELAY_DAYS)
       : Promise.resolve(providedRevealDelayDays),
@@ -392,4 +433,99 @@ export async function loadMyTipPosts(params: { currentUserId: string; limit?: nu
 
   out.sort((a, b) => String(b.photos?.[0]?.createdAt ?? "").localeCompare(String(a.photos?.[0]?.createdAt ?? "")));
   return out;
+}
+
+/**
+ * Loads one post-level page without downloading the user's complete guess history.
+ * The RPC returns only post IDs owned by the authenticated guess history; existing
+ * RLS and the visibility checks in loadMyTipPosts still decide which content is shown.
+ * Older database environments safely fall back to the original bounded loader until
+ * migration 20260802000200_paginate_my_tipped_posts.sql is deployed.
+ */
+export async function loadMyTipPostPage(params: {
+  currentUserId: string;
+  limit?: number;
+  offset?: number;
+  revealDelayDays?: number;
+}): Promise<MyTipPostPage> {
+  const { currentUserId, limit = 10, offset = 0, revealDelayDays } = params;
+  if (!currentUserId) throw new Error("loadMyTipPostPage: missing currentUserId");
+
+  const safeLimit = Math.max(1, Math.min(50, Math.trunc(limit)));
+  const safeOffset = Math.max(0, Math.trunc(offset));
+  if (isCloudflareBackend) {
+    const response = await fetch(`/api/cloudflare/my-tips?limit=${encodeURIComponent(safeLimit)}&offset=${encodeURIComponent(safeOffset)}`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { groups?: MyTipPostGroup[]; nextOffset?: number; hasMore?: boolean; error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Moje tipy se nepodařilo načíst.");
+    return { groups: payload?.groups ?? [], nextOffset: Number(payload?.nextOffset ?? safeOffset), hasMore: Boolean(payload?.hasMore) };
+  }
+  const { data, error } = await supabase.rpc("get_my_tipped_post_ids_page", {
+    p_limit: safeLimit + 1,
+    p_offset: safeOffset,
+  });
+
+  if (error) {
+    if (!isMissingTippedPostPaginationRpc(error)) throw new Error(toMsg(error));
+
+    console.warn("myTips: pagination RPC is not deployed; using bounded compatibility fallback.");
+    const legacyGroups = await loadMyTipPosts({
+      currentUserId,
+      limit: 1000,
+      revealDelayDays,
+    });
+    const groups = legacyGroups.slice(safeOffset, safeOffset + safeLimit);
+    return {
+      groups,
+      nextOffset: safeOffset + groups.length,
+      hasMore: legacyGroups.length > safeOffset + groups.length,
+    };
+  }
+
+  const rows = ((data ?? []) as Array<{ post_id: number | string }>).map((row) => toInt(row.post_id)).filter((id) => id > 0);
+  const pagePostIds = rows.slice(0, safeLimit);
+  const groups = pagePostIds.length
+    ? await loadMyTipPosts({ currentUserId, postIds: pagePostIds, revealDelayDays })
+    : [];
+  const order = new Map(pagePostIds.map((postId, index) => [postId, index]));
+  groups.sort((a, b) => (order.get(a.postId) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.postId) ?? Number.MAX_SAFE_INTEGER));
+
+  return {
+    groups,
+    nextOffset: safeOffset + pagePostIds.length,
+    hasMore: rows.length > safeLimit,
+  };
+}
+
+export async function loadMyTipPostForImage(params: {
+  currentUserId: string;
+  imageId: number;
+  revealDelayDays?: number;
+}): Promise<MyTipPostGroup | null> {
+  const imageId = toInt(params.imageId);
+  if (!params.currentUserId || imageId <= 0) return null;
+
+  if (isCloudflareBackend) {
+    const response = await fetch(`/api/cloudflare/my-tips?imageId=${encodeURIComponent(imageId)}&limit=1`, { credentials: "include" });
+    const payload = await response.json().catch(() => null) as { groups?: MyTipPostGroup[]; error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Tip se nepodařilo načíst.");
+    return payload?.groups?.[0] ?? null;
+  }
+
+  const { data, error } = await supabase
+    .from("post_images")
+    .select("post_id")
+    .eq("image_id", imageId)
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw new Error(toMsg(error));
+  const postId = toInt((data as { post_id?: unknown } | null)?.post_id);
+  if (!postId) return null;
+
+  const groups = await loadMyTipPosts({
+    currentUserId: params.currentUserId,
+    postIds: [postId],
+    revealDelayDays: params.revealDelayDays,
+  });
+  return groups[0] ?? null;
 }

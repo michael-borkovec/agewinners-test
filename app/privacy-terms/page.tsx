@@ -11,7 +11,7 @@ export default function PrivacyTermsPage() {
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="space-y-2">
           <h1 className="text-2xl font-bold text-slate-900">Soukromí a podmínky používání služby AgeWinners</h1>
-          <p className="text-sm text-slate-600">Účinnost od: [doplnit datum]</p>
+          <p className="text-sm text-slate-600">Pracovní verze pro lokální testování. Údaje provozovatele budou doplněny před veřejným spuštěním.</p>
         </div>
 
         <section className="space-y-3">
@@ -24,7 +24,7 @@ export default function PrivacyTermsPage() {
           <p className="text-sm leading-7 text-slate-700">
             Používáním služby souhlasíte s těmito podmínkami a se zpracováním osobních údajů v rozsahu uvedeném níže.
           </p>
-          <p className="text-sm leading-7 text-slate-700">Provozovatel: [doplnit název / IČO / sídlo / kontakt]</p>
+          <p className="text-sm leading-7 text-slate-700">Provozovatel: údaje budou zveřejněny před spuštěním veřejné verze služby.</p>
         </section>
 
         <section className="space-y-3">
@@ -56,16 +56,16 @@ export default function PrivacyTermsPage() {
             <li>analytiky, vývoje a zlepšování služby.</li>
           </ul>
           <p className="text-sm leading-7 text-slate-700">
-            „Provozovatel může využívat uživatelské údaje, včetně dobrovolně poskytnutých profilových a vybraných
+            Provozovatel může využívat uživatelské údaje, včetně dobrovolně poskytnutých profilových a vybraných
             citlivých údajů, pro účely personalizace služby, zobrazování relevantního obsahu a – na základě souhlasu
             uživatele – také pro cílení reklamy a komerční analýzy. Tyto činnosti mohou zahrnovat profilování
             uživatele za účelem zlepšení relevance služby a obchodních sdělení. Pro analytické, statistické a obchodní
             účely mohou být data dále využívána v agregované nebo anonymizované podobě, která neumožňuje identifikaci
             konkrétního uživatele. Provozovatel může v tomto rozsahu spolupracovat s třetími stranami, vždy v souladu
-            s platnými právními předpisy.“
+            s platnými právními předpisy.
           </p>
           <p className="text-sm leading-7 text-slate-700">
-            „Fotografie nahrané uživateli představují osobní údaje a mohou obsahovat biometrické prvky (např. podobu
+            Fotografie nahrané uživateli představují osobní údaje a mohou obsahovat biometrické prvky (např. podobu
             obličeje). Tyto fotografie jsou zpracovávány za účelem poskytování služby AgeWinners, zejména pro
             zobrazování ostatním uživatelům, komunitní interakci a hodnocení.
           </p>
@@ -81,7 +81,7 @@ export default function PrivacyTermsPage() {
           </p>
           <p className="text-sm leading-7 text-slate-700">
             Uživatel má právo kdykoli svou fotografii odstranit. Po odstranění již fotografie nebude nadále zobrazována
-            ani využívána v rámci služby, s výjimkou případů, kdy je její uchování vyžadováno právními předpisy.“
+            ani využívána v rámci služby, s výjimkou případů, kdy je její uchování vyžadováno právními předpisy.
           </p>
         </section>
 
@@ -101,8 +101,8 @@ export default function PrivacyTermsPage() {
             </li>
           </ul>
           <p className="text-sm leading-7 text-slate-700">
-            „Uživatel bere na vědomí, že fotografie může být hodnocena ostatními uživateli a že výsledky tohoto
-            hodnocení jsou součástí funkčnosti služby.“
+            Uživatel bere na vědomí, že fotografie může být hodnocena ostatními uživateli a že výsledky tohoto
+            hodnocení jsou součástí funkčnosti služby.
           </p>
         </section>
 

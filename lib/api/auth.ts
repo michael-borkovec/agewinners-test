@@ -9,8 +9,16 @@
  */
 
 import type { Provider } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabaseClient";
-import { isCloudflareBackend, signInWithCloudflareEmail, signOutCloudflare } from "@/lib/cloudflare/client-auth";
+import {
+  isCloudflareBackend,
+  requestCloudflarePasswordReset,
+  resetCloudflarePassword,
+  sendCloudflareMagicLink,
+  signInWithCloudflareEmail,
+  signInWithCloudflareSocial,
+  signOutCloudflare,
+  signUpWithCloudflareEmail,
+} from "@/lib/cloudflare/client-auth";
 
 const EMAIL_CONFIRM_REDIRECT =
   process.env.NEXT_PUBLIC_EMAIL_CONFIRM_REDIRECT ?? "http://localhost:3000/auth/callback";
@@ -18,6 +26,11 @@ const PASSWORD_RESET_REDIRECT =
   process.env.NEXT_PUBLIC_PASSWORD_RESET_REDIRECT ?? "http://localhost:3000/reset-password";
 
 type SocialAuthProvider = Extract<Provider, "google" | "azure">;
+
+/** Keep the legacy client out of the Cloudflare Worker path. */
+async function getLegacySupabase() {
+  return (await import("@/lib/supabaseClient")).supabase;
+}
 
 function getBrowserRedirect(pathname: "/auth/callback" | "/reset-password") {
   if (typeof window !== "undefined") return `${window.location.origin}${pathname}`;
@@ -35,6 +48,13 @@ export async function signUpWithEmail(params: {
   referralSlug?: string | null;
 }): Promise<{ user: { id: string } | null }> {
   const { email, password, dateOfBirth, referralSlug } = params;
+
+  if (isCloudflareBackend) {
+    await signUpWithCloudflareEmail({ email, password, dateOfBirth, referralSlug });
+    return { user: null };
+  }
+
+  const supabase = await getLegacySupabase();
 
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -60,6 +80,7 @@ export async function signInWithEmail(params: { email: string; password: string 
     await signInWithCloudflareEmail(params.email, params.password);
     return;
   }
+  const supabase = await getLegacySupabase();
   const { error } = await supabase.auth.signInWithPassword({
     email: params.email,
     password: params.password,
@@ -72,6 +93,11 @@ export async function signInWithEmail(params: { email: string; password: string 
 
 /** Start a Google or Microsoft OAuth login. The callback completes the PKCE exchange. */
 export async function signInWithSocialProvider(provider: SocialAuthProvider): Promise<void> {
+  if (isCloudflareBackend) {
+    await signInWithCloudflareSocial(provider === "azure" ? "microsoft" : "google");
+    return;
+  }
+  const supabase = await getLegacySupabase();
   const { error } = await supabase.auth.signInWithOAuth({
     provider,
     options: {
@@ -85,6 +111,11 @@ export async function signInWithSocialProvider(provider: SocialAuthProvider): Pr
 
 /** Send a passwordless login link to an existing user's email address. */
 export async function sendMagicLink(email: string): Promise<void> {
+  if (isCloudflareBackend) {
+    await sendCloudflareMagicLink(email);
+    return;
+  }
+  const supabase = await getLegacySupabase();
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { emailRedirectTo: getBrowserRedirect("/auth/callback") },
@@ -94,6 +125,11 @@ export async function sendMagicLink(email: string): Promise<void> {
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
+  if (isCloudflareBackend) {
+    await requestCloudflarePasswordReset(email);
+    return;
+  }
+  const supabase = await getLegacySupabase();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: getBrowserRedirect("/reset-password"),
   });
@@ -104,6 +140,13 @@ export async function requestPasswordReset(email: string): Promise<void> {
 }
 
 export async function updatePassword(newPassword: string): Promise<void> {
+  if (isCloudflareBackend) {
+    const token = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("token");
+    if (!token) throw new Error("Odkaz pro změnu hesla je neúplný nebo již neplatí.");
+    await resetCloudflarePassword(token, newPassword);
+    return;
+  }
+  const supabase = await getLegacySupabase();
   const { error } = await supabase.auth.updateUser({ password: newPassword });
 
   if (error) {
@@ -116,6 +159,7 @@ export async function signOut(): Promise<void> {
     await signOutCloudflare();
     return;
   }
+  const supabase = await getLegacySupabase();
   const { error } = await supabase.auth.signOut();
 
   if (error) {

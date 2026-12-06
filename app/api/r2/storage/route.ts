@@ -5,8 +5,6 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { deleteR2Objects, uploadR2Object } from "@/lib/server/r2Storage";
 
 export const runtime = "nodejs";
 
@@ -14,11 +12,19 @@ type AllowedBucket = "post-images" | "avatars";
 
 const ALLOWED_BUCKETS = new Set<AllowedBucket>(["post-images", "avatars"]);
 
+const isCloudflareWorkerBuild = process.env.NEXT_PUBLIC_AW_BACKEND === "cloudflare";
+
 function jsonError(error: string, status = 400) {
   return NextResponse.json({ error }, { status });
 }
 
 async function getAuthenticatedUserId(req: NextRequest) {
+  if (isCloudflareWorkerBuild) {
+    const { getCloudflareSession } = await import("@/lib/cloudflare/runtime-auth");
+    const session = await getCloudflareSession(req);
+    return { userId: session?.user?.id ?? null, error: session?.user?.id ? null : "invalid_session" };
+  }
+
   const authHeader = req.headers.get("authorization") ?? "";
   const token = authHeader.match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
   if (!token) return { userId: null, error: "missing_token" };
@@ -27,6 +33,7 @@ async function getAuthenticatedUserId(req: NextRequest) {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!supabaseUrl || !anonKey) return { userId: null, error: "missing_supabase_env" };
 
+  const { createClient } = await import("@supabase/supabase-js");
   const client = createClient(supabaseUrl, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
@@ -47,6 +54,9 @@ function isOwnerScopedPath(path: string, userId: string) {
 }
 
 export async function POST(req: NextRequest) {
+  if (isCloudflareWorkerBuild) {
+    return jsonError("Use /api/cloudflare/storage in the Cloudflare build.", 410);
+  }
   const auth = await getAuthenticatedUserId(req);
   if (!auth.userId) return jsonError(auth.error ?? "unauthorized", 401);
 
@@ -61,6 +71,7 @@ export async function POST(req: NextRequest) {
   if (!(file instanceof File)) return jsonError("missing_file");
 
   const bytes = Buffer.from(await file.arrayBuffer());
+  const { uploadR2Object } = await import("@/lib/server/r2Storage");
   const uploaded = await uploadR2Object({
     bucket,
     storagePath,
@@ -76,6 +87,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  if (isCloudflareWorkerBuild) {
+    return jsonError("Use /api/cloudflare/storage in the Cloudflare build.", 410);
+  }
   const auth = await getAuthenticatedUserId(req);
   if (!auth.userId) return jsonError(auth.error ?? "unauthorized", 401);
 
@@ -87,6 +101,7 @@ export async function DELETE(req: NextRequest) {
   if (paths.some((path) => !path || path.includes(".."))) return jsonError("invalid_path");
   if (paths.some((path) => !isOwnerScopedPath(path, auth.userId))) return jsonError("path_must_start_with_user_id", 403);
 
+  const { deleteR2Objects } = await import("@/lib/server/r2Storage");
   const failures = await deleteR2Objects(bucket, paths);
   return NextResponse.json({ ok: failures.length === 0, failures });
 }

@@ -9,6 +9,7 @@
  */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export type StaffThreadScope = "admin_support" | "moderator_outreach";
 
@@ -45,6 +46,11 @@ async function getAuthUserId() {
 }
 
 export async function getOrCreateModeratorOutreachThread(targetUserId: string): Promise<number> {
+  if (isCloudflareBackend) {
+    const res = await fetch("/api/cloudflare/messages", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "createStaff", reason: "moderator_outreach", otherUserId: targetUserId }) });
+    if (!res.ok) throw new Error(await res.text());
+    return toInt((await res.json() as { threadId?: unknown }).threadId);
+  }
   const { data, error } = await supabase.rpc("get_or_create_moderator_outreach_thread", {
     p_target_user_id: targetUserId,
   });
@@ -54,6 +60,11 @@ export async function getOrCreateModeratorOutreachThread(targetUserId: string): 
 }
 
 export async function getOrCreateAdminSupportThread(targetUserId: string): Promise<number> {
+  if (isCloudflareBackend) {
+    const res = await fetch("/api/cloudflare/messages", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "createStaff", reason: "admin_support", otherUserId: targetUserId }) });
+    if (!res.ok) throw new Error(await res.text());
+    return toInt((await res.json() as { threadId?: unknown }).threadId);
+  }
   const { data, error } = await supabase.rpc("get_or_create_admin_support_thread", {
     p_target_user_id: targetUserId,
   });
@@ -63,6 +74,11 @@ export async function getOrCreateAdminSupportThread(targetUserId: string): Promi
 }
 
 export async function listStaffThreads(scope: StaffThreadScope): Promise<StaffThreadListItem[]> {
+  if (isCloudflareBackend) {
+    const res = await fetch(`/api/cloudflare/messages?action=staff&scope=${encodeURIComponent(scope)}`, { credentials: "include" });
+    if (!res.ok) throw new Error(await res.text());
+    return ((await res.json() as { threads?: StaffThreadListItem[] }).threads ?? []);
+  }
   const me = await getAuthUserId();
 
   const { data: participantRows, error: participantError } = await supabase
@@ -176,7 +192,9 @@ export async function searchStaffInboxUsers(query: string, limit = 12): Promise<
   if (query.trim()) params.set("q", query.trim());
   params.set("limit", String(limit));
 
-  const res = await fetch(`/api/admin/staff-users?${params.toString()}`, { method: "GET" });
+  const baseUrl = isCloudflareBackend ? "/api/cloudflare/messages?action=staff-users" : "/api/admin/staff-users";
+  const separator = isCloudflareBackend ? "&" : "?";
+  const res = await fetch(`${baseUrl}${separator}${params.toString()}`, { method: "GET", credentials: "include" });
   if (!res.ok) throw new Error(await res.text());
 
   const data = (await res.json()) as { users?: StaffInboxUserOption[] };

@@ -35,10 +35,6 @@ function fmtMonthCZ(ms: number) {
   return `${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
-function clamp(n: number, a: number, b: number) {
-  return Math.max(a, Math.min(b, n));
-}
-
 export default function GuessTimelineChart({ points }: { points: GuessTimelinePoint[] }) {
   const sorted = React.useMemo(() => {
     return [...(points ?? [])]
@@ -124,7 +120,7 @@ export default function GuessTimelineChart({ points }: { points: GuessTimelinePo
       <div className="w-full overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} className="h-[260px] w-full min-w-[760px]">
           {/* background */}
-          <rect x={0} y={0} width={W} height={H} fill="white" />
+          <rect x={0} y={0} width={W} height={H} fill="var(--aw-chart-plot)" />
 
           {/* grid + y labels */}
           {yTickVals.map((v, i) => {
@@ -132,8 +128,8 @@ export default function GuessTimelineChart({ points }: { points: GuessTimelinePo
             const label = Math.round(v);
             return (
               <g key={i}>
-                <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#F1F5F9" strokeWidth="1" />
-                <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="#64748B">
+                <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="var(--aw-chart-grid-soft)" strokeWidth="1" />
+                <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="var(--aw-chart-label)">
                   {label}
                 </text>
               </g>
@@ -141,15 +137,15 @@ export default function GuessTimelineChart({ points }: { points: GuessTimelinePo
           })}
 
           {/* x axis line */}
-          <line x1={padL} y1={padT + innerH} x2={W - padR} y2={padT + innerH} stroke="#E2E8F0" strokeWidth="1" />
+          <line x1={padL} y1={padT + innerH} x2={W - padR} y2={padT + innerH} stroke="var(--aw-chart-axis)" strokeWidth="1" />
 
           {/* x ticks */}
           {xTickMs.map((ms, i) => {
             const x = xOf(ms);
             return (
               <g key={i}>
-                <line x1={x} y1={padT + innerH} x2={x} y2={padT + innerH + 6} stroke="#CBD5E1" strokeWidth="1" />
-                <text x={x} y={padT + innerH + 22} textAnchor="middle" fontSize="11" fill="#64748B">
+                <line x1={x} y1={padT + innerH} x2={x} y2={padT + innerH + 6} stroke="var(--aw-chart-axis)" strokeWidth="1" />
+                <text x={x} y={padT + innerH + 22} textAnchor="middle" fontSize="11" fill="var(--aw-chart-label)">
                   {labelX(ms)}
                 </text>
               </g>
@@ -157,7 +153,7 @@ export default function GuessTimelineChart({ points }: { points: GuessTimelinePo
           })}
 
           {/* polyline */}
-          <polyline fill="none" stroke="#10B981" strokeWidth="2.5" points={poly} />
+          <polyline fill="none" stroke="var(--aw-chart-series)" strokeWidth="2.5" points={poly} />
 
           {/* points */}
           {sorted.map((p, idx) => {
@@ -165,7 +161,7 @@ export default function GuessTimelineChart({ points }: { points: GuessTimelinePo
             const y = yOf(p.guessedAge);
             return (
               <g key={idx}>
-                <circle cx={x} cy={y} r={4} fill="#10B981" stroke="white" strokeWidth="2" />
+                <circle cx={x} cy={y} r={4} fill="var(--aw-chart-series)" stroke="var(--aw-chart-plot)" strokeWidth="2" />
               </g>
             );
           })}

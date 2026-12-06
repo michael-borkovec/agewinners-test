@@ -1,10 +1,10 @@
 /** List and create only the authenticated owner's albums in D1. */
 import { env } from "cloudflare:workers";
-import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
+import { CloudflareAuthUnavailableError, getCloudflareReadSession, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
 export const runtime = "edge";
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 export async function GET(request: Request) {
-  try { const s = await getCloudflareSession(request); if (!s) return fail("Přihlášení je vyžadováno.", 401);
+  try { const s = await getCloudflareReadSession(request); if (!s) return fail("Přihlášení je vyžadováno.", 401); if(!await env.DB.prepare("SELECT 1 FROM user_profiles WHERE user_id=? AND account_status='active' LIMIT 1").bind(s.user.id).first())return fail("Účet není aktivní.",403);
     if (new URL(request.url).searchParams.get("includePosts") === "1") {
       const rows = await env.DB.prepare(`SELECT a.id album_id,a.title album_title,a.description album_description,a.visibility album_visibility,a.created_at album_created_at,a.updated_at album_updated_at,pa.post_id,pa.sort_order,post.title post_title,post.text post_text,post.created_at post_created_at,image.id image_id,image.public_url,image.public_url_medium,image.public_url_thumb,image.taken_at,image.photo_category,image.include_in_global_aw,image.comment,image.real_age_years,image.aw_age_image,image.avg_guessed_age,image.guesses_count FROM albums a LEFT JOIN post_albums pa ON pa.album_id=a.id LEFT JOIN posts post ON post.id=pa.post_id LEFT JOIN post_images pi ON pi.post_id=post.id LEFT JOIN images image ON image.id=pi.image_id WHERE a.owner_user_id=? ORDER BY a.created_at DESC,a.id DESC,pa.sort_order ASC,pi.sort_order ASC`).bind(s.user.id).all<Record<string, unknown>>();
       const albums = new Map<number, Record<string, unknown>>(); const posts = new Map<string, Record<string, unknown>>();
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   } catch (e) { return fail(e instanceof CloudflareAuthUnavailableError ? e.message : "Alba se nepodařilo načíst.", e instanceof CloudflareAuthUnavailableError ? 503 : 500); }
 }
 export async function POST(request: Request) {
-  try { const s = await getCloudflareSession(request); if (!s) return fail("Přihlášení je vyžadováno.", 401);
+  try { const s = await getCloudflareSession(request); if (!s) return fail("Přihlášení je vyžadováno.", 401); if(!await env.DB.prepare("SELECT 1 FROM user_profiles WHERE user_id=? AND account_status='active' LIMIT 1").bind(s.user.id).first())return fail("Účet není aktivní.",403);
     const b = await request.json() as { title?: unknown; description?: unknown; visibility?: unknown }; const title = typeof b.title === "string" ? b.title.trim() : ""; const description = typeof b.description === "string" ? b.description.trim().slice(0, 2000) : null; const visibility = b.visibility === "contacts" || b.visibility === "private" ? b.visibility : "everyone";
     if (!title || title.length > 160) return fail("Název alba není platný.", 400);
     const album = await env.DB.prepare("INSERT INTO albums (owner_user_id,title,description,visibility) VALUES (?,?,?,?) RETURNING id,owner_user_id,title,description,visibility,created_at,updated_at").bind(s.user.id,title,description,visibility).first();
@@ -25,9 +25,13 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  try { const s = await getCloudflareSession(request); if (!s) return fail("Přihlášení je vyžadováno.", 401);
-    const b = await request.json() as { albumId?: unknown; postId?: unknown; action?: unknown; sortOrder?: unknown }; const albumId = Number(b.albumId); const postId = Number(b.postId);
-    if (!Number.isSafeInteger(albumId) || !Number.isSafeInteger(postId) || albumId < 1 || postId < 1 || (b.action !== "add" && b.action !== "remove")) return fail("Přiřazení alba není platné.", 400);
+  try { const s = await getCloudflareSession(request); if (!s) return fail("Přihlášení je vyžadováno.", 401); if(!await env.DB.prepare("SELECT 1 FROM user_profiles WHERE user_id=? AND account_status='active' LIMIT 1").bind(s.user.id).first())return fail("Účet není aktivní.",403);
+    const b = await request.json() as { albumId?: unknown; postId?: unknown; action?: unknown; sortOrder?: unknown; title?: unknown; description?: unknown; visibility?: unknown }; const albumId = Number(b.albumId); const postId = Number(b.postId);
+    if (b.action === "remove-any") { if(!Number.isSafeInteger(postId)||postId<1)return fail("Příspěvek není platný.",400);const owned=await env.DB.prepare("SELECT 1 FROM posts WHERE id=? AND author_user_id=?").bind(postId,s.user.id).first();if(!owned)return fail("Příspěvek nebyl nalezen.",404);await env.DB.prepare("DELETE FROM post_albums WHERE post_id=?").bind(postId).run();return Response.json({ok:true}); }
+    if (!Number.isSafeInteger(albumId) || albumId < 1) return fail("Album není platné.", 400);
+    if (b.action === "details") { const title=typeof b.title==="string"?b.title.trim():"";const description=typeof b.description==="string"?b.description.trim().slice(0,2000):null;if(!title||title.length>160)return fail("Název alba není platný.",400);const result=await env.DB.prepare("UPDATE albums SET title=?,description=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_user_id=?").bind(title,description||null,albumId,s.user.id).run();if((result.meta.changes??0)!==1)return fail("Album nebylo nalezeno.",404);return Response.json({ok:true}); }
+    if (b.action === "visibility") { const visibility=b.visibility==="contacts"||b.visibility==="private"?b.visibility:b.visibility==="everyone"?"everyone":null;if(!visibility)return fail("Viditelnost alba není platná.",400);const result=await env.DB.prepare("UPDATE albums SET visibility=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_user_id=?").bind(visibility,albumId,s.user.id).run();if((result.meta.changes??0)!==1)return fail("Album nebylo nalezeno.",404);return Response.json({ok:true}); }
+    if (!Number.isSafeInteger(postId) || postId < 1 || (b.action !== "add" && b.action !== "remove")) return fail("Přiřazení alba není platné.", 400);
     const owned = await env.DB.prepare("SELECT 1 FROM albums a JOIN posts p ON p.id=? WHERE a.id=? AND a.owner_user_id=? AND p.author_user_id=? LIMIT 1").bind(postId,albumId,s.user.id,s.user.id).first();
     if (!owned) return fail("Album nebo příspěvek nebyl nalezen.", 404);
     if (b.action === "remove") await env.DB.prepare("DELETE FROM post_albums WHERE post_id=? AND album_id=?").bind(postId,albumId).run();
@@ -36,7 +40,6 @@ export async function PATCH(request: Request) {
   } catch (e) { return fail(e instanceof CloudflareAuthUnavailableError ? e.message : "Přiřazení se nepodařilo uložit.", e instanceof CloudflareAuthUnavailableError ? 503 : 500); }
 }
 export async function DELETE(request: Request) {
-  try { const s=await getCloudflareSession(request); if(!s) return fail("Přihlášení je vyžadováno.",401); const b=await request.json() as { albumId?:unknown }; const id=Number(b.albumId); if(!Number.isSafeInteger(id)||id<1)return fail("Album není platné.",400);
-    const result=await env.DB.prepare("DELETE FROM albums WHERE id=? AND owner_user_id=?").bind(id,s.user.id).run(); if((result.meta.changes??0)!==1)return fail("Album nebylo nalezeno.",404); return Response.json({ok:true});
+  try { const s=await getCloudflareSession(request); if(!s) return fail("Přihlášení je vyžadováno.",401);if(!await env.DB.prepare("SELECT 1 FROM user_profiles WHERE user_id=? AND account_status='active' LIMIT 1").bind(s.user.id).first())return fail("Účet není aktivní.",403); const b=await request.json() as { albumId?:unknown;deletePosts?:unknown }; const id=Number(b.albumId); if(!Number.isSafeInteger(id)||id<1)return fail("Album není platné.",400);const owned=await env.DB.prepare("SELECT 1 FROM albums WHERE id=? AND owner_user_id=?").bind(id,s.user.id).first();if(!owned)return fail("Album nebylo nalezeno.",404);if(b.deletePosts===true){const posts=await env.DB.prepare("SELECT p.id FROM posts p JOIN post_albums pa ON pa.post_id=p.id WHERE pa.album_id=? AND p.author_user_id=?").bind(id,s.user.id).all<{id:number}>();if(posts.results.length)await env.DB.batch(posts.results.map(post=>env.DB.prepare("DELETE FROM posts WHERE id=? AND author_user_id=?").bind(post.id,s.user.id)));}const result=await env.DB.prepare("DELETE FROM albums WHERE id=? AND owner_user_id=?").bind(id,s.user.id).run(); if((result.meta.changes??0)!==1)return fail("Album nebylo nalezeno.",404); return Response.json({ok:true});
   } catch(e){return fail(e instanceof CloudflareAuthUnavailableError?e.message:"Album se nepodařilo odstranit.",e instanceof CloudflareAuthUnavailableError?503:500);}
 }

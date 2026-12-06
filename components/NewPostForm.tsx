@@ -13,6 +13,7 @@
 
 "use client";
 
+import { PHOTO_CAPTION_MAX_LENGTH } from "@/lib/image/photo-caption";
 import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 import AwButton from "@/components/AwButton";
@@ -31,11 +32,11 @@ import {
   normalizeAwDirectionKeys,
   type AwDirectionKey,
 } from "@/lib/awDirections";
-import { createAlbum, getAlbumsByOwner } from "@/lib/api/albums";
+import { addPostToAlbum, createAlbum, getAlbumsByOwner } from "@/lib/api/albums";
 import { createPostStory } from "@/lib/api/postStories";
 import { listMyAwChallenges, type AwChallenge } from "@/lib/api/challenges";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/components/auth/AuthContext";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import { checkImageQuality, IMAGE_UPLOAD_LIMIT_BYTES } from "@/lib/image/clientImage";
 
 type PickedPhoto = {
@@ -263,7 +264,7 @@ function TagSelectionModal({
 
   function chipClass(selected: boolean) {
     return [
-      "inline-flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:ring-offset-2",
+      "aw-choice-chip inline-flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:ring-offset-2",
       selected
         ? "bg-[#32CD32] text-white shadow-sm"
         : "bg-emerald-50 text-emerald-900 hover:bg-emerald-100",
@@ -300,9 +301,9 @@ function TagSelectionModal({
                   key={option.value}
                   type="button"
                   onClick={() => onToggleTag(photo.id, option.value)}
+                  aria-pressed={selected}
                   className={chipClass(selected)}
                 >
-                  {selected ? <span aria-hidden="true">?</span> : null}
                   {option.label}
                 </button>
               );
@@ -325,13 +326,13 @@ function TagSelectionModal({
                     key={challenge.id}
                     type="button"
                     onClick={() => onToggleTag(photo.id, challengeTag)}
+                    aria-pressed={selected}
                     className={`${chipClass(selected)} justify-between text-left`}
                   >
                     <span>
-                      {selected ? <span aria-hidden="true">? </span> : null}
                       Výzva: {challenge.title}
                     </span>
-                    <span className={selected ? "text-emerald-50" : "text-slate-400"}>#{challenge.challenge_tag}</span>
+                    <span className={selected ? "text-current opacity-80" : "text-slate-500"}>#{challenge.challenge_tag}</span>
                   </button>
                 );
               })
@@ -354,10 +355,10 @@ function TagSelectionModal({
                       key={`${option.directionKey}-${option.tag}`}
                       type="button"
                       onClick={() => onToggleTag(photo.id, option.tag)}
+                      aria-pressed={selected}
                       className={chipClass(selected)}
                       title={AW_DIRECTION_LABELS[option.directionKey]}
                     >
-                      {selected ? <span aria-hidden="true">?</span> : null}
                       {option.label}
                     </button>
                   );
@@ -409,9 +410,9 @@ function TagSelectionModal({
                         key={normalized}
                         type="button"
                         onClick={() => (selected ? onToggleTag(photo.id, normalized) : onAddCustomTag(photo.id, normalized, option.label))}
+                        aria-pressed={selected}
                         className={chipClass(selected)}
                       >
-                        {selected ? <span aria-hidden="true">?</span> : null}
                         {option.label}
                       </button>
                     );
@@ -783,7 +784,7 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
           photoTags: p.photoTags,
           awDirections: p.awDirections,
           includeInGlobalAw: p.includeInGlobalAw,
-          comment: p.comment?.trim() ? p.comment.trim().slice(0, 50) : null,
+          comment: p.comment?.trim() ? p.comment.trim().slice(0, PHOTO_CAPTION_MAX_LENGTH) : null,
           onProgress: ({ percent, label }) =>
             setOverallUploadProgress({
               photoIndex: index,
@@ -836,15 +837,7 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
           throw new Error("Nepodařilo se určit album pro tento post.");
         }
 
-        await supabase.from("post_albums").delete().eq("post_id", postId);
-
-        const { error: relErr } = await supabase.from("post_albums").insert({
-          post_id: postId,
-          album_id: albumIdToUse,
-          sort_order: 0,
-        });
-
-        if (relErr) throw relErr;
+        await addPostToAlbum({ postId, albumId: albumIdToUse, sortOrder: 0 });
       }
 
       if (storyText.trim() || storyImageFiles.length > 0) {
@@ -1071,6 +1064,19 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
           <label className="block text-sm text-slate-700">
             Fotky <span className="text-rose-700">*</span>
           </label>
+          <aside aria-label="Viditelnost a AW věk fotek" className="mt-2 space-y-2 rounded-xl bg-emerald-50 px-3 py-3 text-sm text-emerald-950">
+            <p>
+              <strong>Kdo fotku uvidí?</strong>{" "}
+              {isCloudflareBackend
+                ? "Nové fotky v příspěvku jsou při zveřejnění dostupné členům AgeWinners. Po přiřazení mohou přístup omezit pravidla alba."
+                : "Přístup k fotce závisí na viditelnosti příspěvku, fotky a případného alba."}
+              {" "}<Link href="/privacy-terms" className="font-semibold underline underline-offset-2">Jak funguje soukromí</Link>
+            </p>
+            <p>
+              <strong>Kdy uvidíš výsledek?</strong> Jakmile fotka získá tipy, její AW věk najdeš u fotky v Mých postech.
+              Ukazuje, na kolik let na snímku podle tipů působíš. Vývoj z více fotek uvidíš v sekci Můj vývoj.
+            </p>
+          </aside>
 
           <input
             ref={fileInputRef}
@@ -1254,9 +1260,10 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
                                 key={direction.key}
                                 type="button"
                                 onClick={() => togglePhotoDirection(p.id, direction.key)}
+                                aria-pressed={selected}
                                 disabled={busy}
                                 className={[
-                                  "rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-60",
+                                  "aw-choice-chip rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-60",
                                   selected
                                     ? "bg-[#32CD32] text-white shadow-sm"
                                     : "bg-emerald-50 text-emerald-900 hover:bg-emerald-100",
@@ -1351,11 +1358,12 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
                       </div>
 
                       <div className="md:col-span-2">
-                        <label className="block text-xs text-slate-600">Komentář (max 50)</label>
+                        <label className="block text-xs text-slate-600">Popisek (max. {PHOTO_CAPTION_MAX_LENGTH} znaků)</label>
                         <input
                           className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
                           value={p.comment}
-                          onChange={(e) => updatePhoto(p.id, { comment: e.target.value.slice(0, 50) })}
+                          maxLength={PHOTO_CAPTION_MAX_LENGTH}
+                          onChange={(e) => updatePhoto(p.id, { comment: e.target.value.slice(0, PHOTO_CAPTION_MAX_LENGTH) })}
                           placeholder="Krátký komentář k fotce..."
                           disabled={busy}
                         />
@@ -1369,25 +1377,13 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
           </div>
         ) : null}
 
-        <div className="mt-2 flex items-center gap-3">
-          <AwButton
-            type="button"
-            disabled={!canSubmit}
-            onClick={submit}
-            variant="primary"
-            size="lg"
-          >
-            {busy ? "Ukládám..." : "Vytvořit post"}
-          </AwButton>
-        </div>
-
-        <label className="mt-3 flex items-start gap-3 text-sm text-slate-700">
+        <label className="mt-3 flex min-h-11 items-start gap-3 rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-700">
           <input
             type="checkbox"
             checked={photoProcessingConsentChecked}
             onChange={(e) => setPhotoProcessingConsentChecked(e.target.checked)}
             disabled={busy}
-            className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            className="mt-0.5 h-5 w-5 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
           />
           <span>
             Souhlasím se zpracováním fotografie v rámci služby AgeWinners, včetně jejího hodnocení ostatními uživateli
@@ -1398,6 +1394,18 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
             .
           </span>
         </label>
+
+        <div className="mt-3 flex items-center gap-3">
+          <AwButton
+            type="button"
+            disabled={!canSubmit}
+            onClick={submit}
+            variant="primary"
+            size="lg"
+          >
+            {busy ? "Ukládám..." : "Vytvořit post"}
+          </AwButton>
+        </div>
       </div>
     </div>
   );

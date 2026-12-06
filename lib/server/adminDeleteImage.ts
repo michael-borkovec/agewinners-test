@@ -13,10 +13,11 @@
  *    - Else: event_type='deleted_by_admin'
  * - Deletes image row from DB (CASCADE removes post_images)
  * - Cleans up empty posts; albums may remain empty
- * - Removes storage objects from bucket "post-images" (best-effort; returns warning on failure)
+ * - Removes R2 objects from logical bucket "post-images" (best-effort; returns warning on failure)
  */
 
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { deleteR2Objects } from "@/lib/server/r2Storage";
 
 async function countRows(admin: ReturnType<typeof getSupabaseAdmin>, table: string, column: string, value: any) {
   const { count, error } = await admin.from(table).select("*", { count: "exact", head: true }).eq(column, value);
@@ -114,7 +115,7 @@ export async function adminDeleteImage(params: {
     }
   }
 
-  // 5) Delete files from Storage bucket "post-images" (best-effort)
+  // 5) Delete files from R2 logical bucket "post-images" (best-effort)
   const pathsToDelete: string[] = [];
   if ((img as any).storage_path) pathsToDelete.push(String((img as any).storage_path));
   if ((img as any).storage_path_medium) pathsToDelete.push(String((img as any).storage_path_medium));
@@ -122,8 +123,8 @@ export async function adminDeleteImage(params: {
 
   let storageWarning: string | null = null;
   if (pathsToDelete.length > 0) {
-    const { error: stErr } = await admin.storage.from("post-images").remove(pathsToDelete);
-    if (stErr) storageWarning = stErr.message;
+    const failures = await deleteR2Objects("post-images", pathsToDelete);
+    if (failures.length > 0) storageWarning = failures.join(" | ");
   }
 
   return {

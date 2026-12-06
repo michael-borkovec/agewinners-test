@@ -3,7 +3,7 @@
  * Visibility and ownership are evaluated on the server for every request.
  */
 import { env } from "cloudflare:workers";
-import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
+import { CloudflareAuthUnavailableError, getCloudflareReadSession, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
 
 export const runtime = "edge";
 
@@ -62,7 +62,7 @@ function commentFields() {
 
 export async function GET(request: Request) {
   try {
-    const session = await getCloudflareSession(request);
+    const session = await getCloudflareReadSession(request);
     if (!session) return fail("Přihlášení je vyžadováno.", 401);
     const url = new URL(request.url);
     const targetType = url.searchParams.get("targetType");

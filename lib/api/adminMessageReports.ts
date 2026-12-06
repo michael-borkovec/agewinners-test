@@ -9,6 +9,8 @@
  * - app/api/admin/message-thread-reports/[reportId]/route.ts
  */
 
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
+
 export type MessageReportStatus = "open" | "accepted" | "rejected";
 
 export type AdminMessageReportListItem = {
@@ -91,10 +93,16 @@ export async function adminListMessageReports(params: {
     limit: String(limit),
     offset: String(offset),
   });
-  return getJson<AdminMessageReportListItem[]>(`/api/admin/message-thread-reports?${query.toString()}`);
+  const path = isCloudflareBackend
+    ? `/api/cloudflare/admin?action=message-reports&${query.toString()}`
+    : `/api/admin/message-thread-reports?${query.toString()}`;
+  return getJson<AdminMessageReportListItem[]>(path);
 }
 
 export async function adminGetMessageReport(reportId: number) {
+  if (isCloudflareBackend) {
+    return getJson<AdminMessageReportDetail>(`/api/cloudflare/admin?action=message-reports&status=open&reportId=${encodeURIComponent(String(reportId))}`);
+  }
   return getJson<AdminMessageReportDetail>(`/api/admin/message-thread-reports/${reportId}`);
 }
 
@@ -103,6 +111,14 @@ export async function adminResolveMessageReport(params: {
   action: "confirm" | "reject";
   adminNote?: string | null;
 }) {
+  if (isCloudflareBackend) {
+    return postJson<{ ok: true }>("/api/cloudflare/admin", {
+      kind: "message",
+      reportId: params.reportId,
+      action: params.action,
+      adminNote: params.adminNote ?? null,
+    });
+  }
   return postJson<{ ok: true }>("/api/admin/message-thread-reports", {
     reportId: params.reportId,
     action: params.action,

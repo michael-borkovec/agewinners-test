@@ -11,19 +11,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { getAwChallengeById, type PublicAwChallenge } from "@/lib/api/challenges";
+import { formatAwScore } from "@/lib/aw/score";
 
 function formatDate(value: string | null | undefined) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString("cs-CZ");
-}
-
-function formatAwScore(value: number | null | undefined) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "—";
-  if (value === 100) return "0.0 %";
-  if (value > 100) return `+${(value - 100).toFixed(1)} %`;
-  return `-${(100 - value).toFixed(1)} %`;
 }
 
 function visibilityLabel(value: PublicAwChallenge["visibility"]) {

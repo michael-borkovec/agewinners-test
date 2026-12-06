@@ -3,7 +3,7 @@
  * The authenticated user is derived solely from the Better Auth session.
  */
 import { env } from "cloudflare:workers";
-import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
+import { CloudflareAuthUnavailableError, getCloudflareReadSession, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
 
 export const runtime = "edge";
 const fail = (error: string, status: number) => Response.json({ error }, { status });
@@ -69,7 +69,7 @@ async function getInsights(me: string, targetId: string) {
 
 export async function GET(request: Request) {
   try {
-    const session = await getCloudflareSession(request); if (!session) return fail("Přihlášení je vyžadováno.",401);
+    const session = await getCloudflareReadSession(request); if (!session) return fail("Přihlášení je vyžadováno.",401);
     const url = new URL(request.url); const action=url.searchParams.get("action") ?? "counts"; const me=session.user.id;
     if (action === "counts") return Response.json({ counts:await getCounts(me) });
     if (["connections","following","followers","blocked"].includes(action)) return Response.json({ users:await getList(me,action) });

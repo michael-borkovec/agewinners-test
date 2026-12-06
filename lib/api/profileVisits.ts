@@ -8,6 +8,7 @@
  *   - supabase/migrations/20260419_profile_visits.sql
  */
 
+import { isDemoBrowserSession } from "@/lib/demo-account";
 import { supabase } from "@/lib/supabaseClient";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
@@ -63,6 +64,7 @@ function buildEmptyTrend(days: number): ProfileVisitTrendPoint[] {
 }
 
 export async function recordProfileVisit(viewedUserId: string): Promise<void> {
+  if (isDemoBrowserSession()) return;
   const targetUserId = String(viewedUserId ?? "").trim();
   if (!targetUserId) return;
 

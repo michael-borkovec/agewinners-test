@@ -15,6 +15,7 @@ import { useMemo } from "react";
 import type { StatsHistoryRow, StatsHistoryView } from "@/lib/api/stats";
 import AwButton from "@/components/AwButton";
 import CloseButton from "@/components/CloseButton";
+import { formatAwScore as formatAwScoreForUi } from "@/lib/aw/score";
 
 export type StatsHistoryMetric = "aw_age" | "aw_score_norm_pct" | "avg_accuracy_pct";
 
@@ -42,13 +43,6 @@ type MetricConfig = {
 function fmt1(value: number | null, suffix = "") {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
   return `${value.toFixed(1)}${suffix}`;
-}
-
-function formatAwScoreForUi(rawAwScoreNormPct: number | null) {
-  if (rawAwScoreNormPct == null || !Number.isFinite(rawAwScoreNormPct)) return "—";
-  if (rawAwScoreNormPct === 100) return "0.0 %";
-  if (rawAwScoreNormPct > 100) return `+${(rawAwScoreNormPct - 100).toFixed(1)} %`;
-  return `-${(100 - rawAwScoreNormPct).toFixed(1)} %`;
 }
 
 function formatDateShort(iso: string) {

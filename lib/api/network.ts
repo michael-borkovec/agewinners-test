@@ -12,6 +12,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { supabase } from "@/lib/supabaseClient";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import { createNetworkNotification } from "@/lib/api/notifications";
 import {
   createDeclineMessageThread,
@@ -24,6 +25,7 @@ export type NetworkUserLite = {
   display_name: string | null;
   avatar_url: string | null;
   bio: string | null;
+  is_ai_test_user?: boolean | null;
   connection_since?: string | null;
   following_since?: string | null;
   follows_me?: boolean;
@@ -83,6 +85,7 @@ type SearchProfileRow = {
   display_name: string | null;
   avatar_url: string | null;
   bio: string | null;
+  is_ai_test_user?: boolean | null;
   allow_connections: boolean | null;
   allow_following: boolean | null;
   education_level?: string | null;
@@ -119,6 +122,21 @@ type EnrichStats = {
   connected_ids: Set<string>;
   following_ids: Set<string>;
 };
+
+async function cloudflareNetworkRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, { credentials: "include", ...init });
+  const payload = await response.json().catch(() => null) as ({ error?: string } & T) | null;
+  if (!response.ok) throw new Error(payload?.error ?? "Síť se nepodařilo načíst.");
+  return payload as T;
+}
+
+async function cloudflareNetworkAction(action: string, values: Record<string, unknown>) {
+  await cloudflareNetworkRequest<{ ok?: boolean }>("/api/cloudflare/network", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, ...values }),
+  });
+}
 
 const LEGACY_RELATIONSHIP_STATUS_VALUES: Record<string, string[]> = {
   Single: ["Single", "single"],
@@ -175,6 +193,7 @@ function toNetworkUserLite(row: any): NetworkUserLite {
     display_name: row?.display_name ?? null,
     avatar_url: suspended ? null : row?.avatar_url ?? null,
     bio: suspended ? "Tento uživatel byl pozastaven." : row?.bio ?? null,
+    is_ai_test_user: Boolean(row?.is_ai_test_user),
     account_status: row?.account_status ?? "active",
   };
 }
@@ -477,6 +496,7 @@ function decorateSearchRows(params: {
       display_name: row.display_name ?? null,
       avatar_url: suspended ? null : row.avatar_url ?? null,
       bio: suspended ? "Tento uživatel byl pozastaven." : row.bio ?? null,
+      is_ai_test_user: Boolean(row.is_ai_test_user),
       account_status: row.account_status ?? "active",
       allow_connections: suspended ? false : Boolean(row.allow_connections ?? true),
       allow_following: suspended ? false : Boolean(row.allow_following ?? true),
@@ -598,6 +618,10 @@ export async function getMyNetworkCounts(): Promise<{
   outgoingRequests: number;
   blocked: number;
 }> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareNetworkRequest<{ counts?: { connections: number; following: number; followers: number; incomingRequests: number; outgoingRequests: number; blocked: number } }>("/api/cloudflare/network?action=counts");
+    return payload.counts ?? { connections: 0, following: 0, followers: 0, incomingRequests: 0, outgoingRequests: 0, blocked: 0 };
+  }
   const me = await getAuthUserId();
 
   const [
@@ -640,6 +664,7 @@ export async function getMyNetworkCounts(): Promise<{
 }
 
 export async function listMyConnections(): Promise<NetworkUserLite[]> {
+  if (isCloudflareBackend) return (await cloudflareNetworkRequest<{ users?: NetworkUserLite[] }>("/api/cloudflare/network?action=connections")).users ?? [];
   const me = await getAuthUserId();
 
   const { data, error } = await supabase
@@ -662,6 +687,7 @@ export async function listMyConnections(): Promise<NetworkUserLite[]> {
 }
 
 export async function listMyFollowing(): Promise<NetworkUserLite[]> {
+  if (isCloudflareBackend) return (await cloudflareNetworkRequest<{ users?: NetworkUserLite[] }>("/api/cloudflare/network?action=following")).users ?? [];
   const me = await getAuthUserId();
 
   const { data, error } = await supabase
@@ -683,6 +709,7 @@ export async function listMyFollowing(): Promise<NetworkUserLite[]> {
 }
 
 export async function listMyFollowers(): Promise<NetworkUserLite[]> {
+  if (isCloudflareBackend) return (await cloudflareNetworkRequest<{ users?: NetworkUserLite[] }>("/api/cloudflare/network?action=followers")).users ?? [];
   const me = await getAuthUserId();
 
   const { data, error } = await supabase
@@ -705,6 +732,7 @@ export async function listMyFollowers(): Promise<NetworkUserLite[]> {
 }
 
 export async function listBlockedUsers(): Promise<NetworkUserLite[]> {
+  if (isCloudflareBackend) return (await cloudflareNetworkRequest<{ users?: NetworkUserLite[] }>("/api/cloudflare/network?action=blocked")).users ?? [];
   const me = await getAuthUserId();
   const { data, error } = await supabase
     .from("blocked_users")
@@ -731,6 +759,9 @@ export async function listMyRequests(): Promise<{
   incoming: Array<ConnectionRequestRow & { requester?: NetworkUserLite }>;
   outgoing: Array<ConnectionRequestRow & { target?: NetworkUserLite }>;
 }> {
+  if (isCloudflareBackend) {
+    return cloudflareNetworkRequest<{ incoming: Array<ConnectionRequestRow & { requester?: NetworkUserLite }>; outgoing: Array<ConnectionRequestRow & { target?: NetworkUserLite }> }>("/api/cloudflare/network?action=requests");
+  }
   const me = await getAuthUserId();
 
   const [{ data: incoming, error: e1 }, { data: outgoing, error: e2 }] = await Promise.all([
@@ -794,6 +825,7 @@ export async function listMyRequests(): Promise<{
 }
 
 export async function requestConnection(targetUserId: string, initialMessage?: string | null): Promise<void> {
+  if (isCloudflareBackend) return cloudflareNetworkAction("request", { targetUserId, message: initialMessage ?? "" });
   const me = await getAuthUserId();
   if (me === targetUserId) throw new Error("Nemůžeš poslat žádost sám/sama sobě.");
 
@@ -828,6 +860,7 @@ export async function requestConnection(targetUserId: string, initialMessage?: s
 }
 
 export async function removeConnection(targetUserId: string): Promise<void> {
+  if (isCloudflareBackend) return cloudflareNetworkAction("removeConnection", { targetUserId });
   const me = await getAuthUserId();
   if (me === targetUserId) throw new Error("Nemůžeš zrušit spojení sám/sama se sebou.");
 
@@ -850,6 +883,7 @@ export async function removeConnection(targetUserId: string): Promise<void> {
 }
 
 export async function cancelConnectionRequest(requestId: string): Promise<void> {
+  if (isCloudflareBackend) return cloudflareNetworkAction("cancel", { requestId });
   const me = await getAuthUserId();
 
   const { data, error } = await supabase
@@ -872,6 +906,7 @@ export async function cancelConnectionRequest(requestId: string): Promise<void> 
 }
 
 export async function acceptConnectionRequest(requestId: string): Promise<void> {
+  if (isCloudflareBackend) return cloudflareNetworkAction("accept", { requestId });
   const me = await getAuthUserId();
 
   const { data, error } = await supabase
@@ -908,6 +943,7 @@ export async function acceptConnectionRequest(requestId: string): Promise<void> 
 }
 
 export async function declineConnectionRequest(requestId: string, declineMessage?: string | null): Promise<void> {
+  if (isCloudflareBackend) return cloudflareNetworkAction("decline", { requestId, message: declineMessage ?? "" });
   const me = await getAuthUserId();
 
   const { data, error } = await supabase
@@ -944,6 +980,7 @@ export async function declineConnectionRequest(requestId: string, declineMessage
 }
 
 export async function followUser(targetUserId: string): Promise<void> {
+  if (isCloudflareBackend) return cloudflareNetworkAction("follow", { targetUserId });
   const me = await getAuthUserId();
   if (me === targetUserId) throw new Error("Nemůžeš sledovat sám/sama sebe.");
 
@@ -968,6 +1005,7 @@ export async function followUser(targetUserId: string): Promise<void> {
 }
 
 export async function unfollowUser(targetUserId: string): Promise<void> {
+  if (isCloudflareBackend) return cloudflareNetworkAction("unfollow", { targetUserId });
   const me = await getAuthUserId();
   const { error } = await supabase.from("follows").delete().eq("follower_id", me).eq("following_id", targetUserId);
   if (error) throw error;
@@ -979,12 +1017,20 @@ export async function unfollowUser(targetUserId: string): Promise<void> {
 }
 
 export async function unblockUser(targetUserId: string): Promise<void> {
+  if (isCloudflareBackend) return cloudflareNetworkAction("unblock", { targetUserId });
   const me = await getAuthUserId();
   const { error } = await supabase.from("blocked_users").delete().eq("blocker_user_id", me).eq("blocked_user_id", targetUserId);
   if (error && !isMissingBlockedUsersTableError(error)) throw error;
 }
 
 export async function searchNetworkUsers(query: string, filters?: NetworkSearchFilters): Promise<NetworkSearchResult[]> {
+  if (isCloudflareBackend) {
+    if (Object.values(filters ?? {}).some((value) => typeof value === "boolean" ? true : String(value ?? "").trim().length > 0)) {
+      throw new Error("Rozšířené filtry budou v Cloudflare variantě doplněny spolu s profilem. Zkus prosím jméno nebo bio.");
+    }
+    const payload = await cloudflareNetworkRequest<{ users?: NetworkSearchResult[] }>(`/api/cloudflare/network?action=search&q=${encodeURIComponent(query)}`);
+    return payload.users ?? [];
+  }
   const me = await getAuthUserId();
   const q = query.trim();
   const hasAdvancedFilters = Object.values(filters ?? {}).some((value) =>
@@ -996,7 +1042,7 @@ export async function searchNetworkUsers(query: string, filters?: NetworkSearchF
   let queryBuilder = supabase
     .from("user_profiles")
     .select(`
-      user_id, display_name, avatar_url, bio, account_status, allow_connections, allow_following,
+      user_id, display_name, avatar_url, bio, is_ai_test_user, account_status, allow_connections, allow_following,
       occupation, occupation_hidden, education_level, education_level_hidden, is_student, is_student_hidden,
       native_languages, native_languages_hidden,
       relationship_status, relationship_status_hidden,
@@ -1037,6 +1083,10 @@ export async function searchNetworkUsers(query: string, filters?: NetworkSearchF
 }
 
 export async function listSuggestedNetworkUsers(limit = 12): Promise<NetworkSearchResult[]> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareNetworkRequest<{ users?: NetworkSearchResult[] }>(`/api/cloudflare/network?action=suggestions&limit=${encodeURIComponent(Math.max(1, Math.min(Math.trunc(limit), 100)))}`);
+    return payload.users ?? [];
+  }
   const me = await getAuthUserId();
 
   const { data, error } = await supabase
@@ -1081,6 +1131,14 @@ export async function listSuggestedNetworkUsers(limit = 12): Promise<NetworkSear
 }
 
 export async function getNetworkProfileInsights(targetUserId: string): Promise<NetworkProfileInsights> {
+  if (isCloudflareBackend) {
+    const payload = await cloudflareNetworkRequest<{ insights?: NetworkProfileInsights }>(`/api/cloudflare/network?action=insights&userId=${encodeURIComponent(targetUserId)}`);
+    return payload.insights ?? {
+      connections_count: 0, following_count: 0, followers_count: 0,
+      mutual_connections_count: 0, common_following_count: 0,
+      mutual_connections: [], common_following: [], is_blocked_by_me: false, blocked_reason: null,
+    };
+  }
   const me = await getAuthUserId();
   const statsMap = await buildUserNetworkStats(me, [targetUserId]);
   const stats = statsMap.get(targetUserId) ?? createEmptyStats();

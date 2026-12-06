@@ -1,6 +1,7 @@
 /** Create an authenticated owner's image record and its immutable upload metadata in D1. */
+import { PHOTO_CAPTION_MAX_LENGTH } from "@/lib/image/photo-caption";
 import { env } from "cloudflare:workers";
-import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
+import { CloudflareAuthUnavailableError, getCloudflareReadSession, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
 
 export const runtime = "edge";
 const MIN_AGE = 16;
@@ -50,7 +51,7 @@ async function imagePayload(imageId: number, image: Record<string, unknown>) {
 
 export async function GET(request: Request) {
   try {
-    const session = await getCloudflareSession(request);
+    const session = await getCloudflareReadSession(request);
     if (!session) return fail("Přihlášení je vyžadováno.", 401);
     const imageId = asPositiveInt(new URL(request.url).searchParams.get("imageId"));
     if (!imageId) return fail("Fotka není platná.", 400);
@@ -77,7 +78,7 @@ export async function POST(request: Request) {
     const tags = asTags(body.tags);
     const directions = asDirections(body.awDirections);
     const category = typeof body.photoCategory === "string" && /^[a-z0-9_-]{1,40}$/.test(body.photoCategory) ? body.photoCategory : "bezna";
-    const comment = typeof body.comment === "string" ? body.comment.trim().slice(0, 50) : null;
+    const comment = typeof body.comment === "string" ? body.comment.trim().slice(0, PHOTO_CAPTION_MAX_LENGTH) : null;
     const inserted = await env.DB.prepare(`INSERT INTO images (uploader_user_id, storage_path, storage_path_medium, storage_path_thumb, public_url, public_url_medium, public_url_thumb, taken_at, real_age_years, photo_category, include_in_global_aw, comment) VALUES (?, ?, ?, ?, '', '', '', ?, ?, ?, ?, ?) RETURNING id`).bind(session.user.id, paths[0], paths[1], paths[2], takenAt, age, category, body.includeInGlobalAw === true ? 1 : 0, comment).first<{ id: number }>();
     if (!inserted) return fail("Fotku se nepodařilo uložit.", 500);
     const base = `/api/cloudflare/media/${inserted.id}`;
@@ -120,7 +121,7 @@ export async function PATCH(request: Request) {
       const tags = asTags(body.tags);
       const directions = asDirections(body.awDirections);
       const category = typeof body.photoCategory === "string" && /^[a-z0-9_-]{1,40}$/.test(body.photoCategory) ? body.photoCategory : "bezna";
-      const comment = typeof body.comment === "string" ? body.comment.trim().slice(0, 50) : null;
+      const comment = typeof body.comment === "string" ? body.comment.trim().slice(0, PHOTO_CAPTION_MAX_LENGTH) : null;
       await env.DB.batch([
         env.DB.prepare("UPDATE images SET taken_at = ?, real_age_years = ?, photo_category = ?, include_in_global_aw = ?, comment = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND uploader_user_id = ?")
           .bind(takenAt, age, category, body.includeInGlobalAw === true ? 1 : 0, comment, imageId, session.user.id),

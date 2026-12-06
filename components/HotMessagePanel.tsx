@@ -10,13 +10,14 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DAILY_TIP_TARGET, loadHotMessageStats, type HotMessageStats } from "@/lib/api/hotMessages";
 import { useAuth } from "@/components/auth/AuthContext";
+import { PHOTO_GAPS_HREF, photoAgeLabel } from "@/lib/aw/photo-gaps";
 
-type Recommendation = { id: string; title: string; body: string; ctaLabel: string; href: string; detail: string; progress?: number };
+type Recommendation = { id: string; title: string; body: string; ctaLabel: string; href: string; detail?: string; progress?: number };
 
 const GENERAL_RECOMMENDATIONS: Recommendation[] = [
-  { id: "accuracy", title: "Každý dobrý tip se počítá.", body: "Přesné tipování posiluje tvoje Power skóre i kvalitu výsledků ve feedu.", ctaLabel: "Tipovat", href: "/", detail: "Tipuj podle prvního dojmu" },
-  { id: "stability", title: "30 hlasů dává výsledku pevnější základ.", body: "Tvůj tip pomůže fotografii dostat se blíž ke stabilnímu AW výsledku.", ctaLabel: "Tipovat", href: "/", detail: "Pomáháš výsledkům dozrát" },
-  { id: "trend", title: "AW věk je pohled ostatních v čase.", body: "Sleduj hlavně vývoj svých výsledků, ne jediný okamžik.", ctaLabel: "Můj vývoj", href: "/stats", detail: "Podívat se na vývoj" },
+  { id: "accuracy", title: "Každý dobrý tip se počítá.", body: "Přesné tipování posiluje tvoje Power skóre i kvalitu výsledků ve feedu.", ctaLabel: "Ohodnoť věk ostatních", href: "/" },
+  { id: "stability", title: "Alespoň 10 tipů u fotky dává už velmi přesný výsledek.", body: "Čím více hodnotíš, tím více tipů dostaneš.", ctaLabel: "Tipuj ostatní fotky", href: "/" },
+  { id: "trend", title: "Nedělej závěry z jedné fotky, nahraj jich více, různě starých.", body: "A sleduj svůj vývoj.", ctaLabel: "Podívej se na svůj vývoj", href: "/stats" },
 ];
 
 function stableIndex(seed: string, length: number) {
@@ -26,53 +27,77 @@ function stableIndex(seed: string, length: number) {
 }
 
 function czechCount(count: number, one: string, few: string, many: string) {
-  const lastTwo = count % 100;
-  const last = count % 10;
-  if (lastTwo >= 11 && lastTwo <= 14) return { text: `${count} ${many}`, isSingular: false, isFew: false };
-  if (last === 1) return { text: `${count} ${one}`, isSingular: true, isFew: false };
-  if (last >= 2 && last <= 4) return { text: `${count} ${few}`, isSingular: false, isFew: true };
+  if (count === 1) return { text: `${count} ${one}`, isSingular: true, isFew: false };
+  if (count >= 2 && count <= 4) return { text: `${count} ${few}`, isSingular: false, isFew: true };
   return { text: `${count} ${many}`, isSingular: false, isFew: false };
 }
 
 function dailyRecommendation(stats: HotMessageStats): Recommendation {
   const tips = stats.tipsGivenToday;
   const remaining = Math.max(0, DAILY_TIP_TARGET - tips);
-  if (tips >= DAILY_TIP_TARGET) return { id: "daily-goal-done", title: "Dnešní dávka je hotová.", body: "Díky — tvoje tipy dnes posunuly výsledky ostatních.", ctaLabel: "Moje tipy", href: "/my-tips", detail: `Cíl splněn · ${tips} tipů dnes`, progress: 100 };
-  return { id: "daily-goal", title: stats.streakDoneToday ? "Jsi blízko dnešní dávce." : "Dnešní série ještě čeká.", body: stats.streakDoneToday ? `Ještě ${remaining} tipů a máš dnes splněno.` : "Jeden tip udrží tvůj AW rytmus. Potom můžeš pokračovat k dennímu cíli.", ctaLabel: "Tipovat", href: "/", detail: stats.streakDoneToday ? `${tips}/${DAILY_TIP_TARGET} tipů dnes` : `1 tip udrží sérii · ${tips}/${DAILY_TIP_TARGET} dnes`, progress: (tips / DAILY_TIP_TARGET) * 100 };
+  if (tips >= DAILY_TIP_TARGET) return { id: "daily-goal-done", title: "Dnešní dávka je hotová.", body: "Díky — tvoje tipy dnes posunuly výsledky ostatních.", ctaLabel: "Podívej se na své tipy", href: "/my-tips", detail: `Cíl splněn · ${tips} tipů dnes`, progress: 100 };
+  return { id: "daily-goal", title: stats.streakDoneToday ? "Jsi blízko dnešní dávce." : "Dnešní série ještě čeká.", body: stats.streakDoneToday ? `Ještě ${remaining} tipů a máš dnes splněno.` : "Jeden tip udrží tvůj AW rytmus. Potom můžeš pokračovat k dennímu cíli.", ctaLabel: "Ohodnoť věk ostatních", href: "/", detail: stats.streakDoneToday ? `${tips}/${DAILY_TIP_TARGET} tipů dnes` : `1 tip udrží sérii · ${tips}/${DAILY_TIP_TARGET} dnes`, progress: (tips / DAILY_TIP_TARGET) * 100 };
 }
 
-function buildRecommendations(stats: HotMessageStats, seed: string): Recommendation[] {
+function buildRecommendations(stats: HotMessageStats, seed: string, isDemoSession: boolean): Recommendation[] {
+  if (!stats.hasGivenTip && !isDemoSession) {
+    return [{
+      id: "first-tip", title: "Zkus svůj první tip.", body: "Podívej se na fotku a odhadni, kolik let bylo člověku při jejím pořízení.",
+      ctaLabel: "Přejít k prvnímu tipu", href: "/",
+    }];
+  }
   const recommendations: Recommendation[] = [];
   if (stats.revealReadyCount > 0) {
     const count = czechCount(stats.revealReadyCount, "výsledek", "výsledky", "výsledků");
-    recommendations.push({ id: "reveal", title: "Máš připravené AW výsledky.", body: "Podívej se, jak tvoje fotky působily na ostatní.", ctaLabel: "Zobrazit výsledky", href: "/my-tips", detail: `${count.text} ${count.isFew ? "čekají" : "čeká"} na odhalení` });
+    recommendations.push({ id: "reveal", title: "Máš připravené AW výsledky.", body: "Podívej se, jak tvoje fotky působily na ostatní.", ctaLabel: "Podívej se na své výsledky", href: "/my-tips", detail: `${count.text} ${count.isFew ? "čekají" : "čeká"} na odhalení` });
   }
   if (!stats.streakDoneToday || !stats.dailyTipTargetDone) recommendations.push(dailyRecommendation(stats));
+  const largestGap = [...(stats.photoGaps?.missing ?? [])].sort((a, b) => (b.to - b.from) - (a.to - a.from) || a.from - b.from)[0];
+  if (largestGap) recommendations.push({
+    id: "photo-gap",
+    title: `Přidej fotku z období věku ${photoAgeLabel(largestGap)}.`,
+    body: "Z těchto let zatím nemáš datované fotky. Jejich doplnění pomůže lépe zachytit tvůj vývoj.",
+    ctaLabel: "Podívej se, která období chybí",
+    href: PHOTO_GAPS_HREF,
+  });
   if (stats.ownPhotosBelow30Tips > 0) {
     const closest = Math.max(0, stats.closestPhotoTipsToStable ?? 0);
     const count = czechCount(stats.ownPhotosBelow30Tips, "tvoje fotka", "tvoje fotky", "tvých fotek");
-    recommendations.push({ id: "own-photos", title: `${count.text} ${count.isFew ? "potřebují" : "potřebuje"} více hlasů.`, body: closest >= 24 ? "Nejblíž stabilnímu výsledku jí chybí už jen pár hlasů." : "Tipováním ostatních pomáháš udržet živý a férový koloběh hodnocení.", ctaLabel: "Tipovat", href: "/", detail: closest >= 24 ? `${closest}/30 hlasů na nejbližší fotce` : `${count.text} ${count.isFew ? "čekají" : "čeká"} na další hlasy`, progress: (closest / 30) * 100 });
+    recommendations.push({ id: "own-photos", title: `${count.text} ${count.isFew ? "potřebují" : "potřebuje"} více hlasů.`, body: closest >= 24 ? "Nejblíž stabilnímu výsledku jí chybí už jen pár hlasů." : "Tipováním ostatních pomáháš udržet živý a férový koloběh hodnocení.", ctaLabel: "Ohodnoť věk ostatních", href: "/", detail: closest >= 24 ? `${closest}/30 hlasů na nejbližší fotce` : `${count.text} ${count.isFew ? "čekají" : "čeká"} na další hlasy`, progress: (closest / 30) * 100 });
   }
-  if (stats.tipsGiven30d >= 30 && stats.uploads30d <= 1) recommendations.push({ id: "upload", title: "Máš dobrý rytmus tipování.", body: "Přidej novou fotku a zjisti, jak dnes působíš na ostatní.", ctaLabel: "Nahrát fotku", href: "/my-posts", detail: stats.uploads30d ? "1 nová fotka za 30 dní" : "Žádná nová fotka za 30 dní" });
-  if (stats.referralBonusActive) recommendations.push({ id: "referral", title: "Bonus za aktivní známé běží.", body: "Pozvi dalšího člověka, kterého by mohlo bavit společné tipování.", ctaLabel: "Pozvat známé", href: "/profile/basic", detail: "Bonus se počítá 30 dní" });
+  if (stats.tipsGiven30d >= 30 && stats.uploads30d <= 1) recommendations.push({ id: "upload", title: "Máš dobrý rytmus tipování.", body: "Přidej novou fotku a zjisti, jak dnes působíš na ostatní.", ctaLabel: "Nahraj novou fotku", href: "/my-posts", detail: stats.uploads30d ? "1 nová fotka za 30 dní" : "Žádná nová fotka za 30 dní" });
+  if (stats.referralBonusActive) recommendations.push({ id: "referral", title: "Bonus za aktivní známé běží.", body: "Pozvi dalšího člověka, kterého by mohlo bavit společné tipování.", ctaLabel: "Pozvi své známé", href: "/profile/basic", detail: "Bonus se počítá 30 dní" });
   const start = stableIndex(seed, GENERAL_RECOMMENDATIONS.length);
   recommendations.push(...GENERAL_RECOMMENDATIONS.slice(start), ...GENERAL_RECOMMENDATIONS.slice(0, start));
   return recommendations.filter((recommendation, index, all) => all.findIndex((item) => item.id === recommendation.id) === index);
 }
 
-const fallback: Recommendation = { id: "fallback", title: "Máš hezky našlápnuto.", body: "Tipni dnes pár fotek ostatních a podpoř další AW výsledky.", ctaLabel: "Tipovat", href: "/", detail: "Jeden tip udrží sérii" };
+const fallback: Recommendation = { id: "fallback", title: "Máš hezky našlápnuto.", body: "Tipni dnes pár fotek ostatních a podpoř další AW výsledky.", ctaLabel: "Ohodnoť věk ostatních", href: "/", detail: "Jeden tip udrží sérii" };
 
 function RecommendationCard({ recommendation }: { recommendation: Recommendation }) {
   return <div>
     <p className="text-sm font-bold leading-snug text-slate-950">{recommendation.title}</p>
     <p className="mt-1 text-xs leading-relaxed text-slate-600">{recommendation.body}</p>
     {recommendation.progress != null ? <div className="mt-3"><div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#32CD32] transition-all" style={{ width: `${Math.max(0, Math.min(100, recommendation.progress))}%` }} /></div></div> : null}
-    <div className="mt-3 flex items-center justify-between gap-2"><span className="min-w-0 text-[11px] font-semibold leading-tight text-slate-500">{recommendation.detail}</span><Link href={recommendation.href} className="shrink-0 rounded-full bg-[#32CD32] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#28b828] focus:outline-none focus:ring-2 focus:ring-emerald-200">{recommendation.ctaLabel}</Link></div>
+    {recommendation.detail ? <p className="mt-2 text-[11px] font-semibold leading-tight text-slate-500">{recommendation.detail}</p> : null}
+    <Link
+      href={recommendation.href === "/" ? "/#tipovani" : recommendation.href}
+      onClick={(event) => {
+        if (recommendation.href !== "/" || window.location.pathname !== "/" ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        window.dispatchEvent(new Event("aw:focus-feed-guess"));
+      }}
+      className="mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-[#32CD32] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#28b828] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
+    >
+      <span>{recommendation.ctaLabel}</span>
+      <span aria-hidden="true">→</span>
+    </Link>
   </div>;
 }
 
 export default function HotMessagePanel() {
-  const { userId } = useAuth();
+  const { userId, isDemoSession } = useAuth();
   const [stats, setStats] = useState<HotMessageStats | null>(null);
   const [loading, setLoading] = useState(false);
   const [activeRecommendationIndex, setActiveRecommendationIndex] = useState(0);
@@ -90,7 +115,7 @@ export default function HotMessagePanel() {
     return () => { cancelled = true; if (timeoutId) clearTimeout(timeoutId); if (idleCallbackId != null) idleWindow.cancelIdleCallback?.(idleCallbackId); window.removeEventListener("aw-hot-message-refresh", refresh); };
   }, [userId]);
 
-  const recommendations = useMemo(() => stats ? buildRecommendations(stats, refreshSeed) : [fallback], [refreshSeed, stats]);
+  const recommendations = useMemo(() => stats ? buildRecommendations(stats, refreshSeed, isDemoSession) : [fallback], [refreshSeed, stats, isDemoSession]);
   useEffect(() => setActiveRecommendationIndex(0), [stats]);
   if (!userId) return null;
   const activeIndex = recommendations.length ? activeRecommendationIndex % recommendations.length : 0;

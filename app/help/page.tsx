@@ -11,6 +11,7 @@
  * - components/auth/AuthContext.tsx
  */
 
+import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -39,27 +40,27 @@ const startSteps = [
   {
     number: "1",
     title: "Postuj svoje fotky",
-    iconPath: "/ui/Menu-moje-posty.ico",
+    iconPath: NAVIGATION_ICONS.posts,
   },
   {
     number: "2",
     title: "Tipuj věk ostatních",
-    iconPath: "/ui/Menu-Moje-tipy.ico",
+    iconPath: NAVIGATION_ICONS.tips,
   },
   {
     number: "3",
     title: "Sleduj vývoj svého AW věku",
-    iconPath: "/icons/nav/stats.svg",
+    iconPath: NAVIGATION_ICONS.stats,
   },
   {
     number: "4",
     title: "Vyhlašuj výzvy, prezentuj osobní změny",
-    iconPath: "/ui/Menu-Moje-alba.ico",
+    iconPath: NAVIGATION_ICONS.challenges,
   },
   {
     number: "5",
     title: "Zvyšuj svůj vlastní dosah, přidávej se do kruhů a buduj vlastní síť",
-    iconPath: "/ui/Menu-Moje-sit.ico",
+    iconPath: NAVIGATION_ICONS.network,
   },
 ] as const;
 
@@ -182,11 +183,7 @@ const statsDetailSections = [
   },
   {
     title: "Aktivita",
-    text: "Historie aktivity po dnech: fotky, posty, komentáře, tipy a lajky.",
-  },
-  {
-    title: "Aktivita po dnech",
-    text: "Historie po dnech za posledních až 50 dní: fotky, posty, komentáře, tipy a lajky.",
+    text: "Přehled vlastních přihlášení a související aktivity.\n\nPosledních 50 dní ukazuje přesné časy přihlášení po dnech. Poslední rok seskupuje data po týdnech a celý život po letech.\n\nSoučástí jsou fotky, posty, komentáře, tipy a dané i získané lajky.",
   },
   {
     title: "Vývoj příspěvků",
@@ -268,7 +265,7 @@ const statsDetailSections = [
 
 const statsGroups = [
   { title: "AW věk", topics: ["AW věk v čase", "Po jednotlivých fotkách", "AW věk podle generací"] },
-  { title: "Aktivita", topics: ["Aktivita po dnech"] },
+  { title: "Aktivita", topics: [] },
   { title: "Vývoj příspěvků", topics: ["Top 10 příspěvků"] },
   { title: "Návštěvnost", topics: ["Návštěvy profilu", "Poslední návštěvy"] },
   { title: "Wellbeing / Lifestyle", topics: ["Dnešní rytmus", "Plány a návyky"] },

@@ -32,11 +32,13 @@ import type { DbUserRole } from "@/types/db";
 import RefreshIconButton from "@/components/RefreshIconButton";
 import { awAlert, awConfirm } from "@/components/AwDialog";
 import CloseButton from "@/components/CloseButton";
-import ImageGalleryModal, { type GalleryImage } from "@/components/ImageGalleryModal";
+import ImageGalleryModal from "@/components/ImageGalleryModal";
 import EditImageModal, { type EditImageInitial } from "@/components/EditImageModal";
 import { updateMyImageFile } from "@/lib/api/images";
+import { PHOTO_TAG_OPTIONS } from "@/lib/api/posts";
 import { getMyAdminAlerts } from "@/lib/api/adminAlerts";
 import { getOrCreateModeratorOutreachThread } from "@/lib/api/staffMessages";
+import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 type TabKey = "users" | "images" | "settings";
 
@@ -44,14 +46,28 @@ type AdminUserRow = {
   user_id: string;
   registration_number: number | null;
   display_name: string | null;
+  date_of_birth: string | null;
   email: string | null;
   role: DbUserRole;
   super_user: boolean;
   account_status: "active" | "suspended";
   suspended_at: string | null;
   suspension_reason: string | null;
+  connections_count: number;
+  following_count: number;
+  followers_count: number;
+  photos_count: number;
+  login_count: number;
+  tips_received_count: number;
+  tips_given_count: number;
+  life_story: {
+    title: string;
+    source: string;
+    text: string;
+  } | null;
   created_at: string | null;
   last_sign_in_at: string | null;
+  last_activity_at: string | null;
 };
 
 const REPORT_REASONS = [
@@ -121,17 +137,55 @@ function formatDate(iso: string | null | undefined) {
   return d.toLocaleDateString("cs-CZ");
 }
 
+function formatShortDate(iso: string | null | undefined) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("cs-CZ", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+  });
+}
+
+function formatBirthYear(value?: string | null) {
+  const year = Number(String(value ?? "").slice(0, 4));
+  return Number.isFinite(year) && year > 0 ? String(year) : "—";
+}
+
 async function apiGetJSON<T>(url: string) {
-  const res = await fetch(url, { method: "GET" });
+  const source = new URL(url, window.location.origin);
+  let target = url;
+  if (isCloudflareBackend) {
+    if (source.pathname === "/api/admin/me") target = "/api/cloudflare/profile/me";
+    else if (source.pathname === "/api/admin/users") target = "/api/cloudflare/admin?action=users&" + source.searchParams.toString();
+    else if (source.pathname === "/api/admin/images") target = "/api/cloudflare/admin?action=images&" + source.searchParams.toString();
+    else if (source.pathname === "/api/admin/settings/reveal-delay") target = "/api/cloudflare/admin?action=settings";
+  }
+  const res = await fetch(target, { method: "GET", credentials: "include" });
   if (!res.ok) throw new Error(await res.text());
-  return (await res.json()) as T;
+  const data = await res.json() as any;
+  if (isCloudflareBackend && source.pathname === "/api/admin/me") return { role: data?.profile?.role ?? "user" } as T;
+  return data as T;
 }
 
 async function apiSendJSON<T>(url: string, method: "POST" | "PATCH" | "DELETE", body?: any) {
-  const res = await fetch(url, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+  const source = new URL(url, window.location.origin);
+  let target = url;
+  let cloudBody = body;
+  if (isCloudflareBackend) {
+    target = "/api/cloudflare/admin";
+    if (source.pathname === "/api/admin/users") cloudBody = { ...body, resource: "users", method };
+    else if (source.pathname === "/api/admin/users/password") cloudBody = { ...body, resource: "password" };
+    else if (source.pathname === "/api/admin/images" || source.pathname === "/api/admin/images/verify") cloudBody = { ...body, resource: "images", method };
+    else if (source.pathname === "/api/admin/settings/reveal-delay") cloudBody = { ...body, resource: "settings", method };
+    else if (source.pathname === "/api/admin/image-reports") cloudBody = { ...body, kind: "image" };
+  }
+  const res = await fetch(target, {
+    method: isCloudflareBackend ? "POST" : method,
+    credentials: "include",
+    headers: cloudBody ? { "Content-Type": "application/json" } : undefined,
+    body: cloudBody ? JSON.stringify(cloudBody) : undefined,
   });
   if (!res.ok) throw new Error(await res.text());
   return (await res.json().catch(() => null)) as T;
@@ -256,11 +310,6 @@ export default function AdminDashboard() {
     return () => {
       mounted = false;
     };
-  }, [searchParams]);
-
-  useEffect(() => {
-    const nextTab = searchParams.get("tab") as TabKey | null;
-    if (nextTab === "users" || nextTab === "images" || nextTab === "settings") setTab(nextTab);
   }, [searchParams]);
 
   useEffect(() => {
@@ -482,7 +531,23 @@ function RuntimeSettingsPanel() {
 
 /* ----------------------------- USERS PANEL (admin only) ----------------------------- */
 
-type UserSortKey = "registration_number" | "display_name" | "email" | "role" | "account_status" | "super_user" | "created_at" | "last_sign_in_at";
+type UserSortKey =
+  | "registration_number"
+  | "display_name"
+  | "email"
+  | "role"
+  | "account_status"
+  | "super_user"
+  | "connections_count"
+  | "following_count"
+  | "followers_count"
+  | "photos_count"
+  | "login_count"
+  | "tips_received_count"
+  | "tips_given_count"
+  | "date_of_birth"
+  | "created_at"
+  | "last_activity_at";
 type SortDirection = "desc" | "asc";
 
 type EditUserModalProps = {
@@ -504,6 +569,7 @@ function UsersPanel() {
   const [sortKey, setSortKey] = useState<UserSortKey | null>("registration_number");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [editingUser, setEditingUser] = useState<AdminUserRow | null>(null);
+  const [lifeStoryUser, setLifeStoryUser] = useState<AdminUserRow | null>(null);
 
   const canNext = (page + 1) * PAGE_SIZE < totalCount;
 
@@ -590,11 +656,35 @@ function UsersPanel() {
         case "super_user":
           result = Number(Boolean(a.super_user)) - Number(Boolean(b.super_user));
           break;
+        case "connections_count":
+          result = Number(a.connections_count ?? 0) - Number(b.connections_count ?? 0);
+          break;
+        case "following_count":
+          result = Number(a.following_count ?? 0) - Number(b.following_count ?? 0);
+          break;
+        case "followers_count":
+          result = Number(a.followers_count ?? 0) - Number(b.followers_count ?? 0);
+          break;
+        case "photos_count":
+          result = Number(a.photos_count ?? 0) - Number(b.photos_count ?? 0);
+          break;
+        case "login_count":
+          result = Number(a.login_count ?? 0) - Number(b.login_count ?? 0);
+          break;
+        case "tips_received_count":
+          result = Number(a.tips_received_count ?? 0) - Number(b.tips_received_count ?? 0);
+          break;
+        case "tips_given_count":
+          result = Number(a.tips_given_count ?? 0) - Number(b.tips_given_count ?? 0);
+          break;
+        case "date_of_birth":
+          result = compareDate(a.date_of_birth, b.date_of_birth);
+          break;
         case "created_at":
           result = compareDate(a.created_at, b.created_at);
           break;
-        case "last_sign_in_at":
-          result = compareDate(a.last_sign_in_at, b.last_sign_in_at);
+        case "last_activity_at":
+          result = compareDate(a.last_activity_at, b.last_activity_at);
           break;
       }
       return (result || compareText(a.display_name, b.display_name)) * dir;
@@ -647,28 +737,69 @@ function UsersPanel() {
         <p className="text-slate-600">Načítám…</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1120px] text-left text-sm">
+          <table className="w-full min-w-[1620px] text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-3 py-3"># {renderSortArrows("registration_number")}</th>
-                <th className="px-3 py-3">Jméno {renderSortArrows("display_name")}</th>
-                <th className="px-3 py-3">Email {renderSortArrows("email")}</th>
-                <th className="px-3 py-3">Role {renderSortArrows("role")}</th>
-                <th className="px-3 py-3">Stav {renderSortArrows("account_status")}</th>
-                <th className="px-3 py-3">super_user {renderSortArrows("super_user")}</th>
-                <th className="px-3 py-3">Vytvořen {renderSortArrows("created_at")}</th>
-                <th className="px-3 py-3">Poslední aktivita {renderSortArrows("last_sign_in_at")}</th>
-                <th className="px-3 py-3 text-right">Akce</th>
+                <th className="whitespace-nowrap px-2 py-3"># {renderSortArrows("registration_number")}</th>
+                <th className="whitespace-nowrap px-2 py-3">Jméno {renderSortArrows("display_name")}</th>
+                <th className="whitespace-nowrap px-2 py-3">Email {renderSortArrows("email")}</th>
+                <th className="whitespace-nowrap px-2 py-2 text-right leading-tight">
+                  <span className="inline-flex items-center gap-1">
+                    <span>
+                      Rok
+                      <br />
+                      narození
+                    </span>
+                    {renderSortArrows("date_of_birth")}
+                  </span>
+                </th>
+                <th className="whitespace-nowrap px-2 py-3">Role {renderSortArrows("role")}</th>
+                <th className="whitespace-nowrap px-2 py-3">Stav {renderSortArrows("account_status")}</th>
+                <th className="whitespace-nowrap px-2 py-3 text-center" title="super_user">SU {renderSortArrows("super_user")}</th>
+                <th className="whitespace-nowrap px-2 py-3 text-right">Spojení {renderSortArrows("connections_count")}</th>
+                <th className="whitespace-nowrap px-2 py-3 text-right">Sleduji {renderSortArrows("following_count")}</th>
+                <th className="whitespace-nowrap px-2 py-3 text-right">Sledují mě {renderSortArrows("followers_count")}</th>
+                <th className="whitespace-nowrap px-2 py-3 text-right">Fotky {renderSortArrows("photos_count")}</th>
+                <th className="whitespace-nowrap px-2 py-3 text-right">Přihlášení {renderSortArrows("login_count")}</th>
+                <th className="whitespace-nowrap px-2 py-2 text-right leading-tight">
+                  <span className="inline-flex items-center gap-1">
+                    <span>
+                      Tipů
+                      <br />
+                      přijato
+                    </span>
+                    {renderSortArrows("tips_received_count")}
+                  </span>
+                </th>
+                <th className="whitespace-nowrap px-2 py-2 text-right leading-tight">
+                  <span className="inline-flex items-center gap-1">
+                    <span>
+                      Tipů
+                      <br />
+                      ven
+                    </span>
+                    {renderSortArrows("tips_given_count")}
+                  </span>
+                </th>
+                <th className="whitespace-nowrap px-2 py-3">Vytvořen {renderSortArrows("created_at")}</th>
+                <th className="whitespace-nowrap px-2 py-3">Aktivita {renderSortArrows("last_activity_at")}</th>
+                <th className="whitespace-nowrap px-2 py-2 text-center leading-tight">
+                  Životní
+                  <br />
+                  příběh
+                </th>
+                <th className="whitespace-nowrap px-2 py-3 text-right">Akce</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {sortedRows.map((u, index) => (
                 <tr key={u.user_id} className="hover:bg-slate-50/80">
-                  <td className="px-3 py-3 font-mono text-xs text-slate-600">{u.registration_number ?? page * PAGE_SIZE + index + 1}</td>
-                  <td className="px-3 py-3 font-medium text-slate-900">{u.display_name ?? "—"}</td>
-                  <td className="px-3 py-3 text-slate-600">{u.email ?? "—"}</td>
-                  <td className="px-3 py-3 text-slate-700">{u.role}</td>
-                  <td className="px-3 py-3">
+                  <td className="whitespace-nowrap px-2 py-3 font-mono text-xs text-slate-600">{u.registration_number ?? page * PAGE_SIZE + index + 1}</td>
+                  <td className="whitespace-nowrap px-2 py-3 font-medium text-slate-900">{u.display_name ?? "—"}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-slate-600">{u.email ?? "—"}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-right font-semibold text-slate-700">{formatBirthYear(u.date_of_birth)}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-slate-700">{u.role}</td>
+                  <td className="whitespace-nowrap px-2 py-3">
                     <span
                       className={cx(
                         "inline-flex rounded-full px-2.5 py-1 text-xs font-semibold",
@@ -678,24 +809,62 @@ function UsersPanel() {
                       {accountStatusLabel(u.account_status)}
                     </span>
                   </td>
-                  <td className="px-3 py-3 text-slate-700">{u.super_user ? "Ano" : "Ne"}</td>
-                  <td className="px-3 py-3 text-slate-600">{formatDateTime(u.created_at)}</td>
-                  <td className="px-3 py-3 text-slate-600">{formatDateTime(u.last_sign_in_at)}</td>
-                  <td className="px-3 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setEditingUser(u)}
-                      className="rounded-xl bg-blue-950 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-900"
-                    >
-                      Upravit
-                    </button>
+                  <td className="whitespace-nowrap px-2 py-3 text-center text-slate-700">{u.super_user ? "Ano" : "Ne"}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-right font-semibold text-slate-700">{u.connections_count ?? 0}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-right font-semibold text-slate-700">{u.following_count ?? 0}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-right font-semibold text-slate-700">{u.followers_count ?? 0}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-right font-semibold text-slate-700">{u.photos_count ?? 0}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-right font-semibold text-slate-700">{u.login_count ?? 0}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-right font-semibold text-slate-700">{u.tips_received_count ?? 0}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-right font-semibold text-slate-700">{u.tips_given_count ?? 0}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-slate-600" title={formatDateTime(u.created_at)}>{formatShortDate(u.created_at)}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-slate-600" title={formatDateTime(u.last_activity_at)}>{formatShortDate(u.last_activity_at)}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-center">
+                    {u.life_story ? (
+                      <button
+                        type="button"
+                        onClick={() => setLifeStoryUser(u)}
+                        className="text-xs font-semibold text-blue-950 underline underline-offset-2 hover:text-blue-700"
+                      >
+                        Ano
+                      </button>
+                    ) : (
+                      <span className="text-xs text-slate-500">Ne</span>
+                    )}
+                  </td>
+                  <td className="whitespace-nowrap px-2 py-3 text-right">
+                    <div className="flex justify-end gap-2">
+                      <Link
+                        href={`/admin/users/${encodeURIComponent(u.user_id)}/posts`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-1 text-xs font-semibold text-blue-950 underline underline-offset-2 hover:text-blue-700"
+                      >
+                        Moje posty
+                      </Link>
+                      <Link
+                        href={`/admin/users/${encodeURIComponent(u.user_id)}/stats`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-1 text-xs font-semibold text-blue-950 underline underline-offset-2 hover:text-blue-700"
+                      >
+                        Můj vývoj
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setEditingUser(u)}
+                        className="rounded-lg bg-blue-950 px-2 py-2 text-xs font-semibold text-white hover:bg-blue-900"
+                      >
+                        Upravit
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
 
               {sortedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-3 py-8 text-center text-slate-500">
+                  <td colSpan={18} className="px-3 py-8 text-center text-slate-500">
                     Žádná data.
                   </td>
                 </tr>
@@ -714,7 +883,44 @@ function UsersPanel() {
           }}
         />
       ) : null}
+
+      {lifeStoryUser?.life_story ? (
+        <LifeStoryModal
+          user={lifeStoryUser}
+          onClose={() => setLifeStoryUser(null)}
+        />
+      ) : null}
     </section>
+  );
+}
+
+function LifeStoryModal({ user, onClose }: { user: AdminUserRow; onClose: () => void }) {
+  const story = user.life_story;
+  if (!story) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+      <div className="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-xl">
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-semibold text-slate-950">Životní příběh</h3>
+            <p className="mt-1 text-sm text-slate-600">{user.display_name ?? user.email ?? user.user_id}</p>
+          </div>
+          <CloseButton onClick={onClose} />
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            {story.title}
+          </div>
+          <p className="whitespace-pre-line text-sm leading-6 text-slate-800">{story.text}</p>
+        </div>
+
+        <div className="mt-3 text-xs text-slate-500">
+          Zdroj: <span className="font-mono">{story.source}</span>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -1004,6 +1210,7 @@ function ImagesPanel() {
       : "all"
   );
   const [reportReasonFilter, setReportReasonFilter] = useState<"" | ReportReason>("");
+  const [photoType, setPhotoType] = useState("");
 
   const [orderBy, setOrderBy] = useState<"uploaded_desc" | "uploaded_asc" | "user_asc" | "user_desc">(
     requestedOrderBy === "uploaded_asc" ||
@@ -1066,6 +1273,7 @@ function ImagesPanel() {
       qs.set("orderBy", orderBy);
       qs.set("visibilityFilter", visibilityFilter);
       qs.set("statusFilter", statusFilter);
+      if (photoType) qs.set("photoType", photoType);
       if (ownerQuery.trim()) qs.set("owner", ownerQuery.trim());
 
       if (isReportMode && reportReasonFilter) {
@@ -1120,7 +1328,7 @@ function ImagesPanel() {
     setPage(0);
     load(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibilityFilter, statusFilter, orderBy, reportReasonFilter]);
+  }, [visibilityFilter, statusFilter, orderBy, reportReasonFilter, photoType]);
 
   function setAction(imageId: number, action: ImageAction) {
     setActionByImageId((p) => ({
@@ -1360,10 +1568,10 @@ function ImagesPanel() {
           </div>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-[auto_minmax(220px,420px)_auto_auto_auto_auto_auto] sm:items-center">
+        <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
           <label className="text-sm text-slate-700">Filtr jména:</label>
           <input
-            className="w-full rounded-xl border px-3 py-2 text-sm"
+            className="w-full rounded-xl border px-3 py-2 text-sm sm:w-56"
             value={ownerQuery}
             onChange={(e) => setOwnerQuery(e.target.value)}
             placeholder="např. Jana…"
@@ -1386,6 +1594,17 @@ function ImagesPanel() {
             <option value="all">Všechny</option>
             <option value="verified">Verifikované</option>
             <option value="no_action">Bez akce</option>
+          </select>
+          <select
+            aria-label="Typ fotografie"
+            className="rounded-xl border px-3 py-2 text-sm"
+            value={photoType}
+            onChange={(e) => setPhotoType(e.target.value)}
+          >
+            <option value="">Všechny typy fotek</option>
+            {PHOTO_TAG_OPTIONS.map(({ value, label }) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </select>
           <select className="rounded-xl border px-3 py-2 text-sm" value={orderBy} onChange={(e) => setOrderBy(e.target.value as any)}>
             <option value="uploaded_desc">Upload: nejnovější</option>

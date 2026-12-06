@@ -178,6 +178,12 @@ export async function removePostFromAnyAlbum(postId: number): Promise<void> {
   if (!Number.isFinite(postId) || postId <= 0) {
     throw new Error("Neplatné ID postu.");
   }
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/albums", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId, action: "remove-any" }) });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se odebrat post z alba.");
+    return;
+  }
 
   const { error } = await supabase
     .from("post_albums")
@@ -207,6 +213,12 @@ export async function updateAlbumDetails(params: {
   const cleanTitle = title.trim();
   if (!cleanTitle) {
     throw new Error("Název alba je povinný.");
+  }
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/albums", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ albumId, title: cleanTitle, description, action: "details" }) });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se upravit album.");
+    return;
   }
 
   const { error } = await supabase
@@ -446,8 +458,7 @@ export async function deleteMyAlbum(
     throw new Error("Neplatné ID alba.");
   }
   if (isCloudflareBackend) {
-    if (deletePosts) throw new Error("Cloudová verze zatím umí odstranit album, nikoli hromadně smazat jeho posty.");
-    const response = await fetch("/api/cloudflare/albums", { method: "DELETE", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ albumId }) });
+    const response = await fetch("/api/cloudflare/albums", { method: "DELETE", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ albumId, deletePosts }) });
     const payload = await response.json().catch(() => null) as { error?: string } | null;
     if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se smazat album.");
     return;
@@ -508,6 +519,12 @@ export async function updateAlbumVisibility(params: {
 
   if (!Number.isFinite(albumId) || albumId <= 0) {
     throw new Error("Neplatné ID alba.");
+  }
+  if (isCloudflareBackend) {
+    const response = await fetch("/api/cloudflare/albums", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ albumId, visibility, action: "visibility" }) });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se změnit viditelnost alba.");
+    return;
   }
 
   const { error } = await supabase

@@ -17,7 +17,7 @@ if (existsSync(target)) {
     additions.push("BETTER_AUTH_REQUIRE_EMAIL_VERIFICATION=false");
   }
   if (!/^CLOUDFLARE_AUTH_ALLOW_SIGN_UP=/mu.test(current)) {
-    additions.push("CLOUDFLARE_AUTH_ALLOW_SIGN_UP=false");
+    additions.push("CLOUDFLARE_AUTH_ALLOW_SIGN_UP=true");
   }
   if (additions.length > 0) appendFileSync(target, `${additions.join("\n")}\n`, "utf8");
   console.log("Local Cloudflare auth settings already exist; missing safe defaults were added.");
@@ -30,7 +30,7 @@ const contents = [
   "BETTER_AUTH_URL=http://localhost:3001",
   "CLOUDFLARE_AUTH_ENABLED=true",
   "BETTER_AUTH_REQUIRE_EMAIL_VERIFICATION=false",
-  "CLOUDFLARE_AUTH_ALLOW_SIGN_UP=false",
+  "CLOUDFLARE_AUTH_ALLOW_SIGN_UP=true",
   "",
 ].join("\n");
 

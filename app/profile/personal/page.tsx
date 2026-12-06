@@ -4,7 +4,7 @@
  * Purpose:
  * - "Můj profil -> O mně" (/profile/personal)
  * - Edit user personal profile fields:
- *   A) Identita & Sebevyjádrení
+ *   A) Identita & Sebevyjádření
  *   B) Zájmy
  *   C) Životní styl
  *
@@ -29,7 +29,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import AwButton from "@/components/AwButton";
 import CloseButton from "@/components/CloseButton";
 import HelpIconButton from "@/components/HelpIconButton";
@@ -528,7 +528,8 @@ function SearchableChipSelect({
               key={opt}
               type="button"
               onClick={() => toggle(opt)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+              aria-pressed={active}
+              className={`aw-choice-chip rounded-full border px-3 py-1 text-xs font-semibold transition ${
                 active
                   ? "border-emerald-300 bg-emerald-50 text-emerald-900"
                   : "border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
@@ -597,44 +598,25 @@ function ChoiceGrid({
   onChange: (next: string) => void;
   emptyLabel?: string;
 }) {
+  const groupName = useId();
+  const choices = value && !options.includes(value) ? ["", ...options, value] : ["", ...options];
   return (
-    <div className="space-y-3">
-      <div className="rounded-xl bg-white px-3 py-2">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Aktuální volba</div>
-        <div className="mt-1 text-sm font-semibold text-slate-900">{value || emptyLabel}</div>
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        <button
-          type="button"
-          onClick={() => onChange("")}
-          className={`rounded-xl px-3 py-2 text-left text-sm font-semibold transition ${
-            !value
-              ? "bg-emerald-50 text-emerald-900"
-              : "bg-white text-slate-700 hover:bg-slate-50"
-          }`}
-        >
-          {emptyLabel}
-        </button>
-
-        {options.map((option) => {
-          const active = value === option;
-          return (
-            <button
-              key={option}
-              type="button"
-              onClick={() => onChange(option)}
-              className={`rounded-xl px-3 py-2 text-left text-sm font-semibold transition ${
-                active
-                  ? "bg-emerald-50 text-emerald-900"
-                  : "bg-white text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              {option}
-            </button>
-          );
-        })}
-      </div>
+    <div className="grid gap-2 sm:grid-cols-2">
+      {choices.map((option) => (
+        <label key={option} className="aw-choice-option rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+          <input
+            type="radio"
+            className="sr-only"
+            name={groupName}
+            value={option}
+            checked={value === option}
+            onChange={() => onChange(option)}
+          />
+          <span className="aw-choice-mark" aria-hidden="true">{value === option ? "✓" : ""}</span>
+          <span>{option || emptyLabel}</span>
+          {value === option && <span className="aw-choice-caption">Aktuální volba</span>}
+        </label>
+      ))}
     </div>
   );
 }
@@ -703,7 +685,7 @@ export default function ProfilePersonalPage() {
   const [profile, setProfile] = useState<DbUserProfile | null>(null);
   const [activeTab, setActiveTab] = useState<PersonalTab>("identity");
 
-  // A) Identita & Sebevyjádrení
+  // A) Identita & Sebevyjádření
   const [occupation, setOccupation] = useState("");
   const [occupationHidden, setOccupationHidden] = useState(false);
 
@@ -1061,7 +1043,7 @@ export default function ProfilePersonalPage() {
         {/* A) Identita */}
         {activeTab === "identity" ? (
         <section id="profil-identita" className="mt-6 scroll-mt-28">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">Identita & Sebevyjádrení</h2>
+          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">Identita & Sebevyjádření</h2>
           <div className="mt-3 grid gap-3">
             <FieldRow
               label="Povolání"

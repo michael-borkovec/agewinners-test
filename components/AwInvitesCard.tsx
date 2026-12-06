@@ -131,20 +131,11 @@ export default function AwInvitesCard() {
             <button
               type="button"
               onClick={() => copyText(inviteText, "text")}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 hover:bg-slate-800"
+              className="aw-invite-copy-text inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 hover:bg-slate-800"
               aria-label="Kopírovat text"
               title="Kopírovat text"
             >
               <CopyIcon />
-            </button>
-            <button
-              type="button"
-              onClick={() => setInviteText(buildDefaultInviteText(referralUrl))}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
-              aria-label="Obnovit text"
-              title="Obnovit text"
-            >
-              <img src="/icons/action/refresh.png" alt="" className="h-5 w-5 object-contain" />
             </button>
             {copied ? <span className="text-sm font-semibold text-emerald-700">Zkopírováno: {copied}</span> : null}
           </div>

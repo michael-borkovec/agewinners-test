@@ -1,4 +1,4 @@
-﻿/**
+/**
  * File purpose
  * - Client API for private messages and message threads.
  * Main responsibilities
@@ -15,6 +15,7 @@
  * - lib/api/network.ts
  */
 
+import { isDemoBrowserSession } from "@/lib/demo-account";
 import { supabase } from "@/lib/supabaseClient";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
@@ -1137,6 +1138,7 @@ export async function sendThreadMessage(params: {
 }
 
 export async function markThreadRead(threadId: number): Promise<void> {
+  if (isDemoBrowserSession()) return;
   if (isCloudflareBackend) {
     await cloudflareMessagesAction("read", { threadId });
     return;
@@ -1390,6 +1392,7 @@ export async function reportMessageThread(params: {
 }
 
 export async function touchMyPresence() {
+  if (isDemoBrowserSession()) return;
   if (isCloudflareBackend) {
     await cloudflareMessagesAction("presence", {});
     return;

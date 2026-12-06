@@ -69,20 +69,13 @@ function asInt(value: unknown) {
 
 async function buildStaffMessageAlert(params: {
   admin: ReturnType<typeof getSupabaseAdmin>;
-  me: string;
   scope: "admin_support" | "moderator_outreach";
+  participantRows: Array<Record<string, unknown>>;
 }): Promise<AdminAlertSummary | null> {
-  const { admin, me, scope } = params;
-
-  const { data: participantRows, error: participantError } = await admin
-    .from("message_thread_participants")
-    .select("thread_id, last_read_message_id")
-    .eq("user_id", me);
-
-  if (participantError) throw new Error(participantError.message);
+  const { admin, scope, participantRows } = params;
 
   const participantMap = new Map<number, number>();
-  const threadIds = (participantRows ?? [])
+  const threadIds = participantRows
     .map((row) => {
       const threadId = asInt((row as Record<string, unknown>).thread_id);
       participantMap.set(threadId, asInt((row as Record<string, unknown>).last_read_message_id));
@@ -261,20 +254,31 @@ export async function GET() {
 
   const admin = getSupabaseAdmin();
   const summaries: AdminAlertSummary[] = [];
+  const { data: participantRows, error: participantError } = await admin
+    .from("message_thread_participants")
+    .select("thread_id, last_read_message_id")
+    .eq("user_id", identity.userId);
+
+  if (participantError) throw new Error(participantError.message);
 
   const messageScopes: Array<"admin_support" | "moderator_outreach"> =
     identity.role === "admin" ? ["admin_support", "moderator_outreach"] : ["moderator_outreach"];
 
-  for (const scope of messageScopes) {
-    const summary = await buildStaffMessageAlert({ admin, me: identity.userId, scope });
-    if (summary) summaries.push(summary);
-  }
-
-  const [imageReportSummary, messageReportSummary] = await Promise.all([
+  const [messageSummaries, imageReportSummary, messageReportSummary] = await Promise.all([
+    Promise.all(
+      messageScopes.map((scope) =>
+        buildStaffMessageAlert({
+          admin,
+          scope,
+          participantRows: (participantRows ?? []) as Array<Record<string, unknown>>,
+        })
+      )
+    ),
     buildImageReportAlert(admin),
     buildMessageReportAlert(admin),
   ]);
 
+  summaries.push(...messageSummaries.filter((summary): summary is AdminAlertSummary => summary !== null));
   if (imageReportSummary) summaries.push(imageReportSummary);
   if (messageReportSummary) summaries.push(messageReportSummary);
 

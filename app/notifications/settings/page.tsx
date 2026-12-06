@@ -12,6 +12,7 @@
 
 "use client";
 
+import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
 import NotificationSettingsPanel from "@/components/NotificationSettingsPanel";
 import { PageSectionTitle } from "@/components/PageSectionTitle";
@@ -20,7 +21,7 @@ export default function NotificationSettingsPage() {
   return (
     <div className="mx-auto max-w-3xl p-6">
       <div className="rounded-2xl bg-white p-5 shadow">
-        <PageSectionTitle title="Nastavení upozornění" iconPath="/icons/nav/notifications.png" sizeClassName="text-[1.85rem]" />
+        <PageSectionTitle title="Nastavení upozornění" iconPath={NAVIGATION_ICONS.notifications} sizeClassName="text-[1.85rem]" />
         <div className="mt-2">
           <NotificationSettingsPanel />
         </div>

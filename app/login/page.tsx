@@ -4,14 +4,17 @@
  * File: app/login/page.tsx
  * Description:
  * - Login/signup landing page with a conversion-focused hero.
- * - Authenticates users through Supabase Auth.
+ * - Authenticates users through the active AgeWinners auth backend.
  * - Redirects successful login to the home feed.
- * - Uses public/main_background.jpg as the hero background.
+ * - Presents the AgeWinners photo collage alongside the sign-in form.
  */
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { DEMO_PATH, isDemoEmail } from "@/lib/demo-account";
+import { useRouter, useSearchParams } from "next/navigation";
+import AuthProviderButtons from "@/components/auth/AuthProviderButtons";
+import FirstGuessPreview from "@/components/auth/FirstGuessPreview";
 import { signInWithEmail } from "../../lib/api/auth";
 
 const LOGIN_ATTEMPT_MESSAGES = [
@@ -50,14 +53,29 @@ function getEmailValidationMessage(value: string) {
   return null;
 }
 
+function getOAuthErrorMessage(errorCode: string | null) {
+  if (errorCode === "account_not_linked") {
+    return "Tento Google nebo Microsoft účet se nepodařilo propojit. Ujistěte se, že používáte stejný ověřený e-mail jako u svého účtu AgeWinners.";
+  }
+  if (errorCode === "provider_not_found") {
+    return "Tento způsob přihlášení zatím není aktivní. Použijte prosím e-mail a heslo.";
+  }
+  if (errorCode === "invalid_code") {
+    return "Přihlášení přes externí účet se nepodařilo dokončit. Zkuste to prosím znovu.";
+  }
+  return null;
+}
+
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [failedAttempts, setFailedAttempts] = useState(0);
+  const oauthError = getOAuthErrorMessage(searchParams?.get("error") ?? null);
 
   async function handleLogin(event?: React.FormEvent<HTMLFormElement>) {
     event?.preventDefault();
@@ -78,13 +96,13 @@ export default function LoginPage() {
     try {
       await signInWithEmail({ email: email.trim(), password });
       setFailedAttempts(0);
-      router.replace("/");
+      router.replace(isDemoEmail(email) ? DEMO_PATH : "/");
     } catch (e: unknown) {
       console.error(e);
       const message = getErrorMessage(e);
 
-      if (message.toLowerCase().includes("email not confirmed")) {
-        setError("Nejdříve prosím potvrď svůj email.");
+      if (/email not (confirmed|verified)/i.test(message)) {
+        setError("Nejdříve prosím potvrď svůj e-mail.");
       } else {
         const nextFailedAttempts = Math.min(failedAttempts + 1, LOGIN_ATTEMPT_MESSAGES.length);
         setFailedAttempts(nextFailedAttempts);
@@ -96,14 +114,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main
-      className="relative min-h-screen overflow-hidden bg-cover bg-center bg-no-repeat text-white"
-      style={{ backgroundImage: "url('/main_background.jpg')" }}
-    >
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,0.65)_0%,rgba(0,0,0,0.4)_50%,rgba(0,0,0,0.15)_100%)]" />
-
-      <section className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col justify-center gap-10 px-5 py-10 sm:px-8 lg:grid lg:grid-cols-[3fr_2fr] lg:items-center lg:gap-12 lg:px-12 lg:translate-x-[5vw] lg:-translate-y-[31vh] xl:px-16">
-        <div className="max-w-[500px] space-y-6 pt-10 lg:pt-0">
+    <main className="aw-auth-surface min-h-screen text-white">
+      <section className="mx-auto grid min-h-screen w-full max-w-7xl content-center gap-8 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-x-12 lg:px-12">
+        <div className="max-w-[500px] space-y-6">
           <div className="space-y-4">
             <h1 className="max-w-[11ch] text-5xl font-extrabold leading-tight tracking-normal text-white drop-shadow-[0_3px_16px_rgba(0,0,0,0.55)] sm:text-6xl lg:text-7xl">
               Na kolik let tipnou tebe?
@@ -115,20 +128,15 @@ export default function LoginPage() {
               a sleduj, jak se tvůj AW věk mění v čase.
             </p>
 
-            <p className="text-base font-medium tracking-normal text-white/80 drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] sm:text-lg">
-              Porovnávej se, inspiruj se, zlepšuj se.
-            </p>
           </div>
 
-          <Link
-            href="/register"
-            className="inline-flex rounded-lg bg-[#32CD32] px-8 py-4 text-lg font-bold text-white shadow-xl shadow-black/30 transition hover:-translate-y-0.5 hover:bg-[#28b828] hover:shadow-[#32CD32]/35 focus:outline-none focus:ring-2 focus:ring-[#98f398] focus:ring-offset-2 focus:ring-offset-black"
-          >
-            Zjistit svůj AW věk
+          <Link href="/register" className="inline-flex min-h-11 items-center font-semibold text-[#b4f6b4] underline underline-offset-4 hover:text-white">
+            Vytvořit profil
           </Link>
+          <FirstGuessPreview />
         </div>
 
-        <div className="flex w-full justify-center lg:justify-end">
+        <div className="flex w-full justify-center lg:row-span-2 lg:items-center lg:justify-end">
           <div className="w-full max-w-[430px] rounded-lg border border-white/12 bg-black/45 p-6 shadow-2xl shadow-black/45 backdrop-blur-md sm:p-7">
             <h2 className="text-2xl font-bold text-white">Už máte účet?</h2>
 
@@ -156,9 +164,13 @@ export default function LoginPage() {
                 />
               </label>
 
-              {error ? (
+              <div className="border-t border-white/20 pt-4">
+                <AuthProviderButtons email={email} />
+              </div>
+
+              {error || oauthError ? (
                 <div className="space-y-3 rounded-lg bg-red-500/15 px-3 py-2 text-sm font-medium text-red-100">
-                  <p className="whitespace-pre-line">{error}</p>
+                  <p className="whitespace-pre-line">{error ?? oauthError}</p>
                   {failedAttempts >= 4 ? (
                     <Link
                       href="/forgot-password"
@@ -190,9 +202,23 @@ export default function LoginPage() {
                   Klikni zde pro obnovení hesla
                 </Link>
               </p>
+              <p className="text-center text-sm text-white/82">
+                <Link href={DEMO_PATH} className="font-semibold text-white/90 underline underline-offset-4 hover:text-[#98f398]">
+                  Vstoupit do DEMO
+                </Link>
+              </p>
             </form>
           </div>
         </div>
+        {/* Static WebP is served directly by Next.js and Cloudflare. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/login-collage.webp"
+          alt="Setkání různých generací v jedenácti každodenních situacích"
+          width={1624}
+          height={768}
+          className="h-auto w-full rounded-xl"
+        />
       </section>
     </main>
   );
