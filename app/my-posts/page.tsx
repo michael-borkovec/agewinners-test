@@ -4,11 +4,13 @@
  * Purpose:
  * - Shows the signed-in user's own posts and photos.
  * - Supports tag filtering, refresh, and alternate photo timeline sorting.
+ * - Links to the user's albums grouped by post.
  */
 
 "use client";
 
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { NewPostForm } from "@/components/NewPostForm";
@@ -279,6 +281,12 @@ export default function MyPostsPage() {
       />
 
       <div className="p-4">
+        <Link
+          href="/my-albums?view=albums"
+          className="mb-4 inline-flex min-h-10 items-center rounded-lg bg-[#effdef] px-4 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-[#dcfbdc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200 focus-visible:ring-offset-2"
+        >
+          Moje alba
+        </Link>
         <div className="mb-4">
           <NewPostForm onCreated={reload} />
         </div>
