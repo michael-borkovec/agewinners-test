@@ -267,7 +267,7 @@ export default function FeedPage() {
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={NAVIGATION_ICONS.feed} alt="" className="h-[2.1em] w-[2.1em] shrink-0" />
-            <h1 className="text-[1.625rem] font-semibold leading-tight">Tipování</h1>
+            <h1 className="text-[1.625rem] font-semibold leading-tight">Feed</h1>
           </div>
           <p className="mt-2 text-slate-600">Pro zobrazení feedu se prosím přihlas.</p>
         </div>
@@ -279,11 +279,11 @@ export default function FeedPage() {
     <div className="w-full">
       {demoTip !== null && <p role="status" className="mb-3 rounded-xl bg-emerald-50 px-4 py-2 text-emerald-950">Zkušební tip: {demoTip} let. Tip se neuložil.</p>}
       <SectionHeaderFilter
-        title="Tipování"
+        title="Feed"
         iconPath={NAVIGATION_ICONS.feed}
         helpText={"Feed načítá sadu 8 fotek ostatních uživatelů. Počet v hlavičce průběžně ukazuje, kolik fotek z aktuální osmičky už máš odtipováno; hotové fotografie mají jemně zelené pozadí.\n\nPo úspěšném odtipování všech 8 fotek se automaticky načte nová sada dalších 8 fotek. Novou sadu můžeš kdykoliv načíst také ručně ikonou Obnovit; filtr přitom zůstane zachovaný.\n\nTvoje vlastní ani běžně už tipované fotky se ve feedu nezobrazují. Každý tip pomáhá zpřesňovat AW výsledek ostatních a dává prostor i novým nebo méně tipovaným fotkám."}
         helpKey="feed"
-        helpModalTitle="Nápověda - Tipování"
+        helpModalTitle="Nápověda - Feed"
         helpModalOverlayClassName="z-[140]"
         storageKey="aw:filter:feed"
         options={filterOptions}

@@ -972,7 +972,7 @@ export default function MyAlbumsPage() {
                     title="Filtry fotografií"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={hasActivePhotoFilters ? "/icons/action/filter-full.png" : "/icons/action/filter-empty.png"} alt="" className="h-5 w-5" />
+                    <img src={hasActivePhotoFilters ? "/icons/action/filter-full.svg" : "/icons/action/filter-empty.svg"} alt="" className="h-5 w-5" />
                   </button>
                 ) : null}
                 <RefreshIconButton

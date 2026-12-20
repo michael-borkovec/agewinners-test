@@ -154,7 +154,7 @@ body:has(.aw-theme-toggle) .aw-theme-header { padding-right: 3.5rem; }
 
 :root:not([data-aw-theme]) .aw-auth-surface img[src="/aw-v4.svg"],
 :root[data-aw-theme="dark"] img[src="/aw-v4.svg"] {content:url("/aw-v4-dark.svg");filter:none}
-:root[data-aw-theme="dark"] :is(img[src^="/icons/nav/"], img[src="/icons/action/help.png"], img[src="/icons/action/refresh.png"]) {
+:root[data-aw-theme="dark"] :is(img[src^="/icons/nav/"], img[src="/icons/action/help.svg"], img[src="/icons/action/refresh.svg"], img[src^="/icons/action/filter-"]) {
   filter: var(--aw-menu-shadow-filter);
 }
 

@@ -552,7 +552,7 @@ export default function NetworkPage() {
               title="Filtry sítě"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={showAdvancedFilters || advancedFiltersActive ? "/icons/action/filter-full.png" : "/icons/action/filter-empty.png"} alt="" className="h-5 w-5" />
+              <img src={advancedFiltersActive ? "/icons/action/filter-full.svg" : "/icons/action/filter-empty.svg"} alt="" className="h-5 w-5" />
             </button>
             <RefreshIconButton
               onClick={() => {
@@ -600,7 +600,7 @@ export default function NetworkPage() {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={showAdvancedFilters || advancedFiltersActive ? "/icons/action/filter-full.png" : "/icons/action/filter-empty.png"}
+                  src={advancedFiltersActive ? "/icons/action/filter-full.svg" : "/icons/action/filter-empty.svg"}
                   alt=""
                   className="h-5 w-5"
                 />

@@ -140,7 +140,7 @@ export default function HelpIconButton({
         title={tooltipText}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/action/help.png" alt={title} className={iconClassName} />
+        <img src="/icons/action/help.svg" alt={title} className={iconClassName} />
       </button>
 
       {open && typeof document !== "undefined" ? createPortal(
@@ -163,7 +163,7 @@ export default function HelpIconButton({
             {resolvedBreadcrumbs && resolvedBreadcrumbs.length > 0 ? (
               <nav className="mt-4 flex w-full flex-wrap items-center gap-2 rounded-xl bg-gradient-to-r from-[#e8fbe8] via-white to-white px-3 py-2 text-[16px] italic text-slate-500 shadow-[0_10px_30px_rgba(50,205,50,0.10)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/icons/action/help.png" alt="" className="h-6 w-6 shrink-0 object-contain" />
+                <img src="/icons/action/help.svg" alt="" className="h-6 w-6 shrink-0 object-contain" />
                 {resolvedBreadcrumbs.map((crumb, index) => {
                   const isLast = index === resolvedBreadcrumbs.length - 1;
                   return (

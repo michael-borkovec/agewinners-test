@@ -7,7 +7,7 @@ export const NAVIGATION_ICONS = {
   tips: "/icons/nav/tips.png",
   challenges: "/icons/nav/challenges.png",
   network: "/icons/nav/network.png",
-  messages: "/icons/nav/messages.png",
+  messages: "/icons/nav/messages.svg",
   notifications: "/icons/nav/notifications.png",
   stats: "/icons/nav/stats.svg",
 } as const;

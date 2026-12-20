@@ -1597,7 +1597,7 @@ export default function MyTipsPage() {
       <nav className="flex flex-wrap gap-4 mb-4 text-sm font-semibold"><button onClick={()=>setStatusFilters([])}>Všechny</button><button onClick={()=>setStatusFilters(["odhalene"])}>Odhalené</button><button onClick={()=>setStatusFilters(["anonymni","bez_komentaru"])}>Čekající</button><Link href="/inspirace?tab=publicTips">Tipy z veřejných článků →</Link></nav>
       <SectionHeaderFilter title="Moje tipy"
         iconPath={NAVIGATION_ICONS.tips}
-        refreshIconPath="/icons/action/refresh.png"
+        refreshIconPath="/icons/action/refresh.svg"
         refreshActiveIconPath="/ui/refresh-rot.gif"
         refreshActiveDurationMs={5000}
         refreshAnimationStorageKey="aw:refresh-animation:my-tips"

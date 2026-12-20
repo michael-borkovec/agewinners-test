@@ -133,7 +133,7 @@ export function SectionHeaderFilter(props: {
     helpModalOverlayClassName,
     helpLinkLabel,
     helpLinkClassName,
-    refreshIconPath = "/icons/action/refresh.png",
+    refreshIconPath = "/icons/action/refresh.svg",
     refreshActiveIconPath,
     refreshActiveDurationMs = 3000,
     refreshAnimationStorageKey,
@@ -327,7 +327,7 @@ export function SectionHeaderFilter(props: {
             title="Filtrovat"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={hasActiveState ? "/icons/action/filter-full.png" : "/icons/action/filter-empty.png"} alt="" className="h-3.5 w-3.5" />
+            <img src={hasActiveState ? "/icons/action/filter-full.svg" : "/icons/action/filter-empty.svg"} alt="" className="h-3.5 w-3.5" />
           </button>
 
           <button
@@ -404,7 +404,7 @@ export function SectionHeaderFilter(props: {
               title="Filtrovat"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={hasActiveState ? "/icons/action/filter-full.png" : "/icons/action/filter-empty.png"} alt="" className="h-5 w-5" />
+              <img src={hasActiveState ? "/icons/action/filter-full.svg" : "/icons/action/filter-empty.svg"} alt="" className="h-5 w-5" />
             </button>
 
             <button

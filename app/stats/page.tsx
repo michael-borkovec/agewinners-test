@@ -705,7 +705,7 @@ export default function ProfileStatsPage() {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={hasActiveChartFilters ? "/icons/action/filter-full.png" : "/icons/action/filter-empty.png"}
+                  src={hasActiveChartFilters ? "/icons/action/filter-full.svg" : "/icons/action/filter-empty.svg"}
                   alt=""
                   className="h-5 w-5"
                 />

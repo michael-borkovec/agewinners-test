@@ -101,7 +101,7 @@ const INFO_LINKS = [
   { href: "/privacy-terms", label: "Soukromí & podmínky" },
 ] as const;
 const APP_NAV_ITEMS: AppNavItem[] = [
-  { href: "/", label: "Tipování", iconPath: NAVIGATION_ICONS.feed },
+  { href: "/", label: "Feed", iconPath: NAVIGATION_ICONS.feed },
   { href: "/inspirace", label: "Inspirace", iconPath: "/icons/nav/inspirace.svg" },
   { href: "/my-posts", label: "Moje posty", iconPath: NAVIGATION_ICONS.posts },
   { href: "/my-tips", label: "Moje tipy", iconPath: NAVIGATION_ICONS.tips },
@@ -1060,7 +1060,8 @@ export default function AuthShell({ children }: AuthShellProps) {
               </div>
             </div>
           )}
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2 min-[380px]:gap-3 min-[380px]:px-4 md:gap-4 md:py-3">
+          {/* Offset the theme switcher's 56px gutter to match the feed's 260px / 300px rails. */}
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2 min-[380px]:gap-3 min-[380px]:px-4 md:gap-4 md:py-3 min-[1150px]:grid min-[1150px]:grid-cols-[1fr_auto_1fr] xl:pl-8">
             <BrandLogo
               pathname={pathname || "/"}
               mobileMenuOpen={mobileNavOpen}
@@ -1119,9 +1120,8 @@ export default function AuthShell({ children }: AuthShellProps) {
               ) : null}
             </div>
 
-            <div className="hidden items-center gap-1 min-[1150px]:flex">
-              <nav className="flex items-center gap-2">
-                {navItemsWithCounts.map((item) => (
+            <nav className="hidden items-center gap-2 min-[1150px]:flex" aria-label="Hlavní navigace">
+                {navItemsWithCounts.filter(item => !item.badgeKey).map((item) => (
                   <AppNavLink
                     key={item.href}
                     href={item.href}
@@ -1134,6 +1134,12 @@ export default function AuthShell({ children }: AuthShellProps) {
                 ))}
               </nav>
 
+            <div className="hidden items-center justify-self-end gap-1 min-[1150px]:flex">
+              <nav className="flex items-center gap-2" aria-label="Komunikace">
+                {navItemsWithCounts.filter(item => item.badgeKey).map(item => (
+                  <AppNavLink key={item.href} {...item} pathname={pathname || "/"} />
+                ))}
+              </nav>
               <div className="relative ml-1">
                 <button
                   type="button"
