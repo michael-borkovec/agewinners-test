@@ -12,6 +12,7 @@
  * - Uses service role client to update DB safely.
  */
 
+import { isJsonObject } from "@/lib/json-object";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
@@ -66,9 +67,11 @@ export async function POST(req: Request) {
 
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return serviceRoleGuardError();
 
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
+  if (!isJsonObject(body)) return Response.json({ error: "bad_request" }, { status: 400 });
   const imageId = Number(body.imageId);
-  const verified = Boolean(body.verified);
+  if (typeof body.verified !== "boolean") return Response.json({ error: "bad_request" }, { status: 400 });
+  const verified = body.verified;
 
   if (!Number.isFinite(imageId)) {
     return NextResponse.json({ error: "bad request" }, { status: 400 });

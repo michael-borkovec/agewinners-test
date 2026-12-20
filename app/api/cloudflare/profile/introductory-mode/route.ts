@@ -1,6 +1,7 @@
 /**
  * Reads and updates the signed-in account's introductory age-guess guidance.
  */
+import { isJsonObject } from "@/lib/json-object";
 import { env } from "cloudflare:workers";
 import { getCloudflareSession, CloudflareAuthUnavailableError } from "@/lib/cloudflare/runtime-auth";
 
@@ -30,7 +31,7 @@ async function handle(request: Request) {
 
     if (request.method === "PATCH") {
       const body = await request.json().catch(() => null);
-      if (typeof body?.enabled !== "boolean") {
+      if (!isJsonObject(body) || typeof body.enabled !== "boolean") {
         return Response.json({ error: "Volba Úvodního režimu není platná." }, { status: 400, headers });
       }
 
@@ -40,7 +41,7 @@ async function handle(request: Request) {
           .bind(Number(body.enabled), userId).run();
       } else {
         const answered = body.milestone;
-        if (!Number.isSafeInteger(answered) || answered < 30 || answered % 30 !== 0) {
+        if (typeof answered !== "number" || !Number.isSafeInteger(answered) || answered < 30 || answered % 30 !== 0) {
           return Response.json({ error: "Počet tipů není platný." }, { status: 400, headers });
         }
         await env.DB.prepare(`UPDATE user_profiles SET introductory_guess_mode = ?, introductory_guess_answered = ?

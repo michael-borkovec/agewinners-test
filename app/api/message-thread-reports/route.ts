@@ -9,6 +9,7 @@
  * - supabase/migrations/20260330_messages_phase2.sql
  */
 
+import { isJsonObject } from "@/lib/json-object";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
@@ -46,7 +47,8 @@ export async function POST(req: Request) {
   if (authErr) return NextResponse.json({ error: authErr.message }, { status: 401 });
   if (!auth?.user) return NextResponse.json({ error: "not_authenticated" }, { status: 401 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
+  if (!isJsonObject(body)) return Response.json({ error: "bad_request" }, { status: 400 });
   const threadId = Number(body.threadId);
   const reason = body.reason;
   const details = typeof body.details === "string" ? body.details.trim() : "";

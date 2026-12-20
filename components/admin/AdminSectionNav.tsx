@@ -6,6 +6,7 @@
 
 "use client";
 
+import { isJsonObject } from "@/lib/json-object";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getMyAdminAlerts } from "@/lib/api/adminAlerts";
@@ -50,8 +51,9 @@ export default function AdminSectionNav({ active }: { active: AdminSection }) {
     fetch(isCloudflareBackend ? "/api/cloudflare/profile/me" : "/api/admin/me", { credentials: "include" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        const resolvedRole = isCloudflareBackend ? data?.profile?.role : data?.role;
-        if (mounted) setRole((resolvedRole ?? "user") as DbUserRole);
+        const profile = isJsonObject(data) && isCloudflareBackend ? data.profile : data;
+        const resolvedRole = isJsonObject(profile) ? profile.role : null;
+        if (mounted) setRole(resolvedRole === "admin" || resolvedRole === "moderator" ? resolvedRole : "user");
       })
       .catch(() => {
         if (mounted) setRole("user");

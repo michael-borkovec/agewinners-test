@@ -7,6 +7,7 @@
  *   - public.app_runtime_settings
  */
 
+import { isJsonObject } from "@/lib/json-object";
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
@@ -66,7 +67,8 @@ export async function PATCH(req: Request) {
   const adminUserId = await getAdminUserId();
   if (!adminUserId) return NextResponse.json({ error: "forbidden" }, { status: 403 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
+  if (!isJsonObject(body)) return Response.json({ error: "bad_request" }, { status: 400 });
   const nextDays = Number(body.days);
 
   if (!Number.isFinite(nextDays) || nextDays < 1 || nextDays > 365) {

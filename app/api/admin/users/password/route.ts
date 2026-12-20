@@ -5,6 +5,7 @@
  * - Admin-only: reset user password via Supabase admin API.
  */
 
+import { isJsonObject } from "@/lib/json-object";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
@@ -34,7 +35,8 @@ async function isAdmin() {
 export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "forbidden" }, { status: 403 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
+  if (!isJsonObject(body)) return Response.json({ error: "bad_request" }, { status: 400 });
   const userId = String(body.userId ?? "");
   const newPassword = String(body.newPassword ?? "");
 

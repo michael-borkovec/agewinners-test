@@ -9,6 +9,7 @@
  * - supabase/migrations/20260330_messages_phase2.sql
  */
 
+import { isJsonObject } from "@/lib/json-object";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
@@ -55,7 +56,8 @@ export async function POST(req: Request) {
   const gate = await getRoleFromSession();
   if (!gate.ok) return NextResponse.json({ error: "forbidden" }, { status: 403 });
 
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
+  if (!isJsonObject(body)) return Response.json({ error: "bad_request" }, { status: 400 });
   const reportId = Number(body.reportId);
   const action = String(body.action ?? "");
   const adminNote = typeof body.adminNote === "string" ? body.adminNote.trim().slice(0, 2000) : "";

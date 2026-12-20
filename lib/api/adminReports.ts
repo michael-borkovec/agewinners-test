@@ -7,6 +7,7 @@
  * - Extended: includes image verification metadata.
  */
 
+import { isJsonObject } from "@/lib/json-object";
 import { supabase } from "@/lib/supabaseClient";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
@@ -121,6 +122,6 @@ export async function adminResolveImageReport(params: {
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(String(body?.error ?? `HTTP ${res.status}`));
+    throw new Error(String((isJsonObject(body) ? body.error : null) ?? `HTTP ${res.status}`));
   }
 }

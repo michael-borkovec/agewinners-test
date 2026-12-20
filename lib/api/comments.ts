@@ -459,6 +459,16 @@ export async function createImageComment(params: {
     throw new Error("Komentář je příliš dlouhý (max 1000 znaků).");
   }
 
+  if (isCloudflareBackend) {
+    const payload = await cloudflareCommentsRequest<{ comment?: CommentRow }>("/api/cloudflare/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetType: "image", targetId: params.imageId, body: cleanBody, parentCommentId: params.parentCommentId ?? null }),
+    });
+    if (!payload.comment) throw new Error("Komentář se nepodařilo uložit.");
+    return payload.comment;
+  }
+
   const viewerUserId = await getAuthUserId();
   const access = await canViewImage(viewerUserId, params.imageId);
   if (!access.allowed) {
@@ -578,6 +588,16 @@ export async function createPostComment(params: {
     throw new Error("Komentář je příliš dlouhý (max 1000 znaků).");
   }
 
+  if (isCloudflareBackend) {
+    const payload = await cloudflareCommentsRequest<{ comment?: CommentRow }>("/api/cloudflare/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetType: "post", targetId: params.postId, body: cleanBody, parentCommentId: params.parentCommentId ?? null }),
+    });
+    if (!payload.comment) throw new Error("Komentář se nepodařilo uložit.");
+    return payload.comment;
+  }
+
   const viewerUserId = await getAuthUserId();
   const access = await canViewPost(viewerUserId, params.postId);
   if (!access.allowed) {
@@ -660,26 +680,6 @@ export async function createStoryComment(params: {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ targetType: "story", targetId: params.storyId, body: cleanBody, parentCommentId: params.parentCommentId ?? null }),
-    });
-    if (!payload.comment) throw new Error("Komentář se nepodařilo uložit.");
-    return payload.comment;
-  }
-
-  if (isCloudflareBackend) {
-    const payload = await cloudflareCommentsRequest<{ comment?: CommentRow }>("/api/cloudflare/comments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ targetType: "post", targetId: params.postId, body: cleanBody, parentCommentId: params.parentCommentId ?? null }),
-    });
-    if (!payload.comment) throw new Error("Komentář se nepodařilo uložit.");
-    return payload.comment;
-  }
-
-  if (isCloudflareBackend) {
-    const payload = await cloudflareCommentsRequest<{ comment?: CommentRow }>("/api/cloudflare/comments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ targetType: "image", targetId: params.imageId, body: cleanBody, parentCommentId: params.parentCommentId ?? null }),
     });
     if (!payload.comment) throw new Error("Komentář se nepodařilo uložit.");
     return payload.comment;

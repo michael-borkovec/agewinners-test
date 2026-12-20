@@ -43,7 +43,7 @@ export function AuthBar() {
 
     if (isCloudflareBackend) return () => { alive = false; };
 
-    let unsubscribeLegacyAuth = () => undefined;
+    let unsubscribeLegacyAuth: () => void = () => undefined;
     void getLegacySupabase().then((supabase) => {
       if (!alive) return;
       const { data: sub } = supabase.auth.onAuthStateChange(() => void sync());

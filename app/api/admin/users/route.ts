@@ -8,6 +8,7 @@
  * - Keeps hard delete as an explicit last-resort operation.
  */
 
+import { isJsonObject } from "@/lib/json-object";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
@@ -312,7 +313,8 @@ export async function PATCH(req: Request) {
 
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return serviceRoleGuardError();
 
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
+  if (!isJsonObject(body)) return Response.json({ error: "bad_request" }, { status: 400 });
   const userId = String(body.userId ?? "");
   if (!userId) return NextResponse.json({ error: "bad request" }, { status: 400 });
 
@@ -371,7 +373,8 @@ export async function DELETE(req: Request) {
 
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return serviceRoleGuardError();
 
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
+  if (!isJsonObject(body)) return Response.json({ error: "bad_request" }, { status: 400 });
   const userId = String(body.userId ?? "");
   if (!userId) return NextResponse.json({ error: "bad request" }, { status: 400 });
   if (userId === identity.userId) {

@@ -99,7 +99,8 @@ export async function DELETE(req: NextRequest) {
 
   if (!isAllowedBucket(bucket)) return jsonError("invalid_bucket");
   if (paths.some((path) => !path || path.includes(".."))) return jsonError("invalid_path");
-  if (paths.some((path) => !isOwnerScopedPath(path, auth.userId))) return jsonError("path_must_start_with_user_id", 403);
+  const ownerId = auth.userId;
+  if (paths.some((path) => !isOwnerScopedPath(path, ownerId))) return jsonError("path_must_start_with_user_id", 403);
 
   const { deleteR2Objects } = await import("@/lib/server/r2Storage");
   const failures = await deleteR2Objects(bucket, paths);
