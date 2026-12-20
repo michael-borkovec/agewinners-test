@@ -23,8 +23,8 @@ export async function serveCloudflarePhoto(
   }
   if (!allowed) return fail("Fotka není dostupná.", 403);
   if(row.storage_path.startsWith("inspiration/")){
-    const bytes=await database.prepare("SELECT photo FROM inspiration_media WHERE image_id=?").bind(imageId).first<ArrayBuffer>("photo")
-    return bytes?new Response(bytes,{headers:{"Content-Type":"image/jpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}}):fail("Fotka není dostupná.",404)
+    const bytes=await database.prepare("SELECT photo FROM inspiration_media WHERE image_id=?").bind(imageId).first<ArrayBuffer | number[]>("photo")
+    return bytes?new Response(Array.isArray(bytes) ? Uint8Array.from(bytes) : bytes,{headers:{"Content-Type":"image/jpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}}):fail("Fotka není dostupná.",404)
   }
   const candidates = size === "thumb"
     ? [row.storage_path_thumb, row.storage_path_medium, row.storage_path]

@@ -82,9 +82,9 @@ export async function GET(request: Request) {
           "SELECT photo FROM inspiration_media WHERE article=? AND slot=?",
         )
         .bind(id, slot)
-        .first<ArrayBuffer>("photo");
+        .first<ArrayBuffer | number[]>("photo");
       return bytes
-        ? new Response(bytes, {
+        ? new Response(Array.isArray(bytes) ? Uint8Array.from(bytes) : bytes, {
             headers: {
               ...headers,
               "Content-Type": "image/jpeg",
