@@ -118,7 +118,7 @@ export default function DemoPage() {
       }}>
         <h2 className="text-xl font-semibold">Přihlášení do dema</h2>
         <p className="text-sm text-white/75">{DEMO_EMAIL}</p>
-        <label className="block text-sm font-semibold">Heslo <input className="mt-1 block min-h-11 w-full rounded-lg bg-white px-3 py-2 text-base font-normal text-slate-950" name="password" type="password" autoComplete="current-password" required /></label>
+        <label className="block text-sm font-semibold">Heslo <input className="mt-1 block min-h-11 w-full rounded-lg border border-[#648477] bg-white px-3 py-2 text-base font-normal text-slate-950" name="password" type="password" autoComplete="current-password" required /></label>
         <button className="min-h-11 rounded-lg bg-[#98f398] px-4 py-2 font-semibold text-emerald-950 hover:bg-white disabled:opacity-60" disabled={pending!==null} type="submit">Přihlásit se do dema</button>
       </form>
       <section className="space-y-3 rounded-2xl border border-white/15 bg-white/8 p-5" aria-labelledby="demo-request-title">
@@ -129,7 +129,7 @@ export default function DemoPage() {
           if (requestStatus !== "sending") void requestPassword(String(new FormData(event.currentTarget).get("email") ?? ""));
         }}>
           <label className="block text-sm font-semibold">Tvůj e-mail
-            <input className="mt-1 block min-h-11 w-full rounded-lg bg-white px-3 py-2 text-base font-normal text-slate-950" name="email" type="email" autoComplete="email" maxLength={254} required />
+            <input className="mt-1 block min-h-11 w-full rounded-lg border border-[#648477] bg-white px-3 py-2 text-base font-normal text-slate-950" name="email" type="email" autoComplete="email" maxLength={254} required />
           </label>
           <button className="min-h-11 rounded-lg border border-[#98f398]/60 px-4 py-2 font-semibold text-[#b4f6b4] hover:bg-white/10 disabled:opacity-60" type="submit" disabled={requestStatus === "sending"}>
             {requestStatus === "sending" ? "Odesílám…" : "Požádat o heslo"}

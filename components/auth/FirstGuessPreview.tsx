@@ -36,7 +36,7 @@ export default function FirstGuessPreview() {
               <input
                 id="preview-guess-age" type="number" inputMode="numeric" min={16} max={116} step={1} required
                 value={age} onChange={(event) => setAge(event.target.value)}
-                className="block w-full max-w-28 rounded-lg bg-white px-3 py-2 text-base text-slate-950"
+                className="block w-full max-w-28 rounded-lg border border-[#648477] bg-white px-3 py-2 text-base text-slate-950"
               />
               <button type="submit" disabled={!canGuess} className="min-h-11 rounded-lg bg-[#98f398] px-3 py-2 text-sm font-bold text-emerald-950 hover:bg-white disabled:opacity-65">
                 Odhalit výsledek
