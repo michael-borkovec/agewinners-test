@@ -334,13 +334,10 @@ export default function InspirationReader({
                           Připomenout odhalení e-mailem
                         </label>
                       )}
-                      <button
-                        disabled={busy}
-                        className="storyPrimary"
-                        onClick={() => act("guess")}
-                      >
-                        Potvrdit všechny tipy
-                      </button>
+                      <button type="button" className="awConfirm ml-auto" aria-busy={busy}
+                        disabled={busy || !Array.from({ length: a.count }, (_, i) => answers[i]).every(n => Number.isInteger(n) && n >= 16 && n <= 116)}
+                        aria-label="Potvrdit všechny tipy" title="Potvrdit všechny tipy"
+                        onClick={() => act("guess")} />
                     </>
                   )}
                   {!!a.guesses.length && (

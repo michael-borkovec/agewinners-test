@@ -18,6 +18,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="cs" suppressHydrationWarning>
       <head>
+        <link rel="icon" type="image/svg+xml" sizes="any" href="/aw-tab-v4.svg" />
+        <link rel="apple-touch-icon" href="/aw-touch-v4.png" />
         <script dangerouslySetInnerHTML={{ __html: `try{const theme=localStorage.getItem('aw-theme');if(theme==='light'||theme==='dark')document.documentElement.dataset.awTheme=theme}catch{}` }} />
       </head>
       {/* 

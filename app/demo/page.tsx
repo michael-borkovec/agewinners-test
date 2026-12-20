@@ -78,8 +78,8 @@ export default function DemoPage() {
           <div className="relative text-left">
             <Link href="/" className="flex items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/Logo.png" alt="" width={90} height={60} className="w-14 rounded-xl bg-white sm:w-[90px] [html[data-aw-theme=light]_&]:bg-transparent" />
-              <span className="text-xl font-semibold leading-tight sm:mb-4 sm:text-[1.88rem] [html[data-aw-theme=light]_&]:text-slate-800">Age<span className="text-[#32CD32]">Winners</span></span>
+              <img src="/aw-v4.svg" alt="" width={56} height={32} className="w-10 sm:w-14" />
+              <span className="text-xl font-semibold leading-tight sm:text-[1.88rem] [html[data-aw-theme=light]_&]:text-slate-800">Age<span className="text-[#32CD32]">Winners</span></span>
             </Link>
             <nav aria-label="Informace o AgeWinners" className="mt-1 flex gap-2 text-[10px] italic sm:absolute sm:bottom-0 sm:left-[98px] sm:whitespace-nowrap">
               <Link className="hover:underline" href="/about">O nás</Link>

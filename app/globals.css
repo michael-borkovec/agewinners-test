@@ -152,7 +152,7 @@ body:has(.aw-theme-toggle) .aw-theme-header { padding-right: 3.5rem; }
 }
 :root:not([data-aw-theme="dark"]) .aw-invite-copy-text:hover { background-color: #eaf8ed; }
 
-:root[data-aw-theme="dark"] :is(img[src^="/icons/nav/"], img[src="/Logo.png"], img[src="/icons/action/help.png"], img[src="/icons/action/refresh.png"]) {
+:root[data-aw-theme="dark"] :is(img[src^="/icons/nav/"], img[src="/aw-v4.svg"], img[src="/icons/action/help.png"], img[src="/icons/action/refresh.png"]) {
   filter: var(--aw-menu-shadow-filter);
 }
 
@@ -295,9 +295,14 @@ body:has(.aw-theme-toggle) .aw-theme-header { padding-right: 3.5rem; }
 .awTipRow{display:grid;grid-template-columns:74px minmax(0,1fr) auto;align-items:center;gap:16px}
 .awTipRow input[type=text]{font-size:21px;width:100%;height:44px}
 .awTipRow input[type=range]{width:100%;height:44px;accent-color:#25b918;cursor:pointer}
-.awTipRow button,.awDaily a{background:linear-gradient(115deg,#259f0e,#13820d);border-radius:11px;color:white;font-weight:700;min-height:44px;padding:8px 18px}
-.awTipRow button:disabled{opacity:.62;cursor:default}
+.awDaily a{background:linear-gradient(115deg,#259f0e,#13820d);border-radius:11px;color:white;font-weight:700;min-height:44px;padding:8px 18px}
 [data-aw-theme=dark] .awFeedSide>div:nth-child(-n+2),[data-aw-theme=dark] .awFeedSide button:has(.awAgeSplit){background:#142133}
 [data-aw-theme=dark] .awAgeSplit,[data-aw-theme=dark] .awAgeSplit b{color:#92ef9b}
 .awFeedTile{container-type:inline-size}
-@container(max-width:425px){.awTipRow{grid-template-columns:60px minmax(0,1fr);gap:10px}.awTipRow button{grid-column:1/-1}}
+@container(max-width:425px){.awTipRow{grid-template-columns:52px minmax(0,1fr) 46px;gap:7px}}
+button.awConfirm{display:grid;place-items:center;flex:none;width:46px;height:46px;border:0;padding:0;background:transparent;color:#159638;cursor:pointer}
+button.awConfirm::before{content:"";width:39px;height:39px;background:currentColor;mask:url('/icons/action/confirm-age-guess.svg?v=4') center/contain no-repeat;transition:transform .16s ease}
+[data-aw-theme=dark] button.awConfirm{color:#52dc78}
+button.awConfirm:disabled,.story button.awConfirm:disabled{color:#94a3b8;opacity:1;cursor:default}
+button.awConfirm:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){button.awConfirm:enabled:hover::before{transform:scale(1.12)}}

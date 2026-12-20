@@ -11,7 +11,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import AwButton from "@/components/AwButton";
+
 
 const MIN_GUESS_AGE = 16;
 const MAX_GUESS_AGE = 116;
@@ -214,29 +214,11 @@ export default function AgeGuessSlider({
           className={`min-w-0 flex-1 ${submitted ? "cursor-not-allowed accent-slate-400 opacity-60" : "accent-[#32CD32]"}`}
         />
 
-        {feed?<button type="button" onClick={()=>void handleSubmit()} disabled={submitDisabled} title={submitTitle}>{submitting?"Ukládám…":submitted?"✓ Odesláno":"✓  Potvrdit tip"}</button>:!showTextControls ? <button
-          type="button"
-          onClick={() => void handleSubmit()}
-          disabled={submitDisabled}
-          className="shrink-0"
-          title={submitTitle}
-        >
-          <img
-            src="/icons/action/confirm-age-guess.svg"
-            alt="Potvrdit tip"
-            className={`h-6 w-6 transition ${submitDisabled ? "grayscale opacity-35" : "hover:scale-110"}`}
-          />
-        </button> : null}
+        <button type="button" className="awConfirm" disabled={submitDisabled} aria-busy={submitting}
+          aria-label={submitting ? "Ukládám tip" : submitted ? "Tip odeslán" : "Potvrdit tip"}
+          title={submitTitle} onClick={() => void handleSubmit()} />
       </div>
-
-      {showTextControls && !feed ? (
-        submitted ? <p className="text-sm font-medium text-emerald-800">Tvůj tip: {age} let</p> : (
-          <AwButton variant="primary" onClick={() => void handleSubmit()} disabled={submitDisabled}
-            className="min-h-11 self-center text-sm">
-            {submitting ? "Ukládám tip…" : "Potvrdit tip"}
-          </AwButton>
-        )
-      ) : null}
+      {submitted && <span role="status" className={showTextControls && !feed ? "text-sm" : "sr-only"}>Tip odeslán · {age} let</span>}
       {error ? <div role="alert" className="text-xs font-medium text-rose-600">{error}</div> : null}
     </div>
   );

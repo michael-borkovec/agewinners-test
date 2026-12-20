@@ -152,15 +152,15 @@ function BrandLogo({
         <Link href="/" className="hidden items-center gap-2 transition hover:opacity-90 md:-ml-3 min-[1150px]:flex">
           {/* next/image redirects through an optimizer that is not available in the Cloudflare local Worker. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/Logo.png" alt="AgeWinners logo" width={90} height={60} className="translate-y-2" />
+          <img src="/aw-v4.svg" alt="AgeWinners logo" width={56} height={32} />
           <span className="text-[1.88rem] font-semibold text-slate-800">
             Age<span className="text-[#32CD32]">Winners</span>
           </span>
         </Link>
 
         <div className="min-w-0 translate-x-1.5 pt-0.5 min-[1150px]:hidden">
-          <div className="truncate text-sm font-semibold leading-tight text-slate-800 min-[380px]:text-lg sm:text-xl">
-            Age<span className="text-[#32CD32]">Winners</span>
+          <div className="flex items-center gap-1 text-sm font-semibold leading-tight text-slate-800 min-[380px]:text-lg sm:text-xl"><img src="/aw-v4.svg" width={30} height={17} alt="" className="hidden min-[380px]:block" /><span>
+            Age<span className="text-[#32CD32]">Winners</span></span>
           </div>
           <nav className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] italic leading-tight text-slate-600">
             {INFO_LINKS.map((item) => {
