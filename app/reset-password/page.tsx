@@ -9,6 +9,7 @@
  *   - app/forgot-password/page.tsx
  */
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { useState } from "react";
 import Link from "next/link";
 import { signOut, updatePassword } from "@/lib/api/auth";
@@ -66,7 +67,10 @@ export default function ResetPasswordPage() {
       <section className="relative mx-auto flex min-h-screen w-full max-w-7xl items-center justify-center px-5 py-10 sm:px-8 lg:px-12 xl:px-16">
         <div className="w-full max-w-[430px] rounded-lg border border-white/12 bg-black/45 p-6 shadow-2xl shadow-black/45 backdrop-blur-md sm:p-7">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#98f398]">AgeWinners</p>
-          <h1 className="mt-3 text-3xl font-extrabold leading-tight text-white">Nastavit nové heslo</h1>
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="mt-3 text-3xl font-extrabold leading-tight text-white">Nastavit nové heslo</h1>
+            <ContextHelp topic="reset" />
+          </div>
 
           {done ? (
             <div className="mt-5 space-y-5">

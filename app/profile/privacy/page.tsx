@@ -311,7 +311,7 @@ export default function ProfilePrivacyPage() {
         </div>
       </ProfileSectionCard>
 
-      <ProfileSectionCard title="Věk" description="Řídí, kdo uvidí věkové a AW údaje v náhledu profilu. Tohle ovlivňuje i některé funkce, například reputační skóre.">
+      <ProfileSectionCard title="Věk" description="Vyber, kdo uvidí údaje o věku a AW v náhledu tvého profilu. Výsledek si zkontroluj v části Jak mě vidí ostatní.">
         <ProfileVisibilitySelect label="Věk a AW údaje" value={profileAgeVisibility} onChange={setProfileAgeVisibility} />
       </ProfileSectionCard>
 

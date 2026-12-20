@@ -20,6 +20,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
 import {call as readInspiration} from "@/lib/inspiration";
@@ -1057,7 +1058,7 @@ export default function MyTipsPage() {
   const focusedImageRef = useRef<number | null>(null);
   const focusImageId = Number(searchParams.get("focusImage") ?? 0) || null;
   const focusComments = searchParams.get("comments") === "1";
-  const myTipsHelpPlainText = `Moje tipy ukazují posty a alba, u kterých jsi už tipoval všechny fotky.\n\nFiltr pracuje s kategoriemi, stavem tipu, viditelností a typem obsahu. Refresh načte aktuální stav odhalení.\n\nObsah se odhalí po ${formatCzAfterDays(revealDelayDays)} od času posledního tipu v postu. Jméno a fotka autora se odhalí po 24 hodinách od tipu poslední fotky v postu; spolu s tím se zpřístupní i komentáře.`;
+  const myTipsHelpPlainText = `Tady najdeš své odhady u fotek ostatních. Obsah se běžně odhalí po ${formatCzAfterDays(revealDelayDays)} od posledního tvého tipu v postu.`;
 
   async function loadPrivilegedFlag() {
     if (!userId) return;
@@ -1917,9 +1918,12 @@ export default function MyTipsPage() {
           >
             <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <h2 id="reaction-modal-title" className="text-2xl font-semibold text-slate-900">
-                  Reakce
-                </h2>
+                <div className="flex min-w-0 items-center gap-2">
+                  <h2 id="reaction-modal-title" className="text-2xl font-semibold text-slate-900">
+                    Reakce
+                  </h2>
+                  <ContextHelp topic="reactions" />
+                </div>
 
                 <CloseButton onClick={() => setReactionModal({ open: false, imageId: null })} label="Zavřít reakce" />
               </div>

@@ -11,6 +11,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -1050,7 +1051,10 @@ export default function OtherUserProfilePage() {
               </div>
 
               <div className="min-w-0 pt-0 sm:pt-2">
-                <h1 className="truncate text-3xl font-black leading-tight text-slate-950 sm:text-4xl">{displayName}</h1>
+                <div className="flex min-w-0 items-center gap-2">
+                  <h1 className="truncate text-3xl font-black leading-tight text-slate-950 sm:text-4xl">{displayName}</h1>
+                  <ContextHelp topic="member" />
+                </div>
                 {isTestProfilePreview ? <div className="mt-1 text-sm font-semibold text-amber-700">Náhled testovacího profilu</div> : null}
                 <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-slate-600">
                   {networkLine.map((item, index) => (

@@ -12,6 +12,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
 import NotificationSettingsPanel from "@/components/NotificationSettingsPanel";
@@ -21,7 +22,10 @@ export default function NotificationSettingsPage() {
   return (
     <div className="mx-auto max-w-3xl p-6">
       <div className="rounded-2xl bg-white p-5 shadow">
-        <PageSectionTitle title="Nastavení upozornění" iconPath={NAVIGATION_ICONS.notifications} sizeClassName="text-[1.85rem]" />
+        <div className="flex min-w-0 items-center gap-2">
+          <PageSectionTitle title="Nastavení upozornění" iconPath={NAVIGATION_ICONS.notifications} sizeClassName="text-[1.85rem]" />
+          <ContextHelp topic="notification-settings" />
+        </div>
         <div className="mt-2">
           <NotificationSettingsPanel />
         </div>

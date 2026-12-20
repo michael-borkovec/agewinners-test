@@ -356,7 +356,6 @@ export default function ImageBlurEditor({ open, file, previewUrl, onCancel, onSa
               modalTitle="Nápověda"
               className="p-1"
               iconClassName="h-5 w-5"
-              modalOverlayClassName="z-[100]"
             />
           </div>
 

@@ -9,6 +9,7 @@
  * - Presents the AgeWinners photo collage alongside the sign-in form.
  */
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { useState } from "react";
 import Link from "next/link";
 import { DEMO_PATH, isDemoEmail } from "@/lib/demo-account";
@@ -138,7 +139,10 @@ export default function LoginPage() {
 
         <div className="flex w-full justify-center lg:row-span-2 lg:items-center lg:justify-end">
           <div className="w-full max-w-[430px] rounded-lg border border-white/12 bg-black/45 p-6 shadow-2xl shadow-black/45 backdrop-blur-md sm:p-7">
-            <h2 className="text-2xl font-bold text-white">Už máte účet?</h2>
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="text-2xl font-bold text-white">Už máte účet?</h2>
+              <ContextHelp topic="login" />
+            </div>
 
             <form className="mt-6 space-y-5" onSubmit={handleLogin} noValidate>
               <label className="block text-sm font-medium text-white/90">

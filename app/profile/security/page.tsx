@@ -146,7 +146,7 @@ export default function ProfileSecurityPage() {
         </div>
       </ProfileSectionCard>
 
-      <ProfileSectionCard title="Bezpečnostní kontrola" description="První verze přehledu. Některé položky vyžadují doplnění podpory v Supabase Auth.">
+      <ProfileSectionCard title="Bezpečnostní kontrola" description="Zkontroluj e-mail a dostupné údaje o přihlášení. Položky označené Připravit zatím nelze zapnout.">
         <div className="grid gap-3 sm:grid-cols-2">
           <SecurityItem title="E-mail" status="Aktivní" text={email} tone="good" />
           <SecurityItem title="Přihlášení" status="Aktivní" text={isCloudflareBackend ? "E-mail a heslo" : providers} tone="good" />

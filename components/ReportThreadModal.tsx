@@ -11,6 +11,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { useMemo, useState } from "react";
 import {
   MESSAGE_THREAD_REPORT_REASONS,
@@ -73,7 +74,10 @@ export default function ReportThreadModal(props: {
       <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900">Nahlásit konverzaci</h3>
+            <div className="flex min-w-0 items-center gap-2">
+              <h3 className="text-lg font-semibold text-slate-900">Nahlásit konverzaci</h3>
+              <ContextHelp topic="report" />
+            </div>
             <p className="mt-1 text-sm text-slate-600">
               Nahlášení půjde moderátorům ke schválení nebo zamítnutí.
             </p>

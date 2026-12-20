@@ -6,6 +6,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -234,9 +235,12 @@ export default function AlbumDetailPage() {
   return (
     <section className="max-w-3xl">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-gray-900">
-          {isEdit ? "Editace alba" : album?.title ?? "Album"}
-        </h1>
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="text-2xl font-semibold text-gray-900">
+            {isEdit ? "Editace alba" : album?.title ?? "Album"}
+          </h1>
+          <ContextHelp topic="album-detail" />
+        </div>
         <Link href="/profile/photos?mode=my_albums" className="text-sm font-semibold text-emerald-700 hover:underline">
           ← Zpět na alba
         </Link>

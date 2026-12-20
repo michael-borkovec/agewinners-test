@@ -9,6 +9,7 @@
  *   - POZOR: privacy nastavení se bude dát měnit i později v "Soukromí & personalizace"
  */
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { awAlert } from "@/components/AwDialog";
@@ -220,7 +221,10 @@ export default function OnboardingPage() {
       <div className="w-full max-w-3xl space-y-6 rounded-3xl bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.10)] sm:p-8">
         <div>
           <div className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Poslední krok před startem</div>
-          <h1 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">Nastav si soukromí podle sebe</h1>
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">Nastav si soukromí podle sebe</h1>
+            <ContextHelp topic="start" />
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-xs font-semibold sm:text-sm">

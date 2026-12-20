@@ -6,6 +6,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -153,9 +154,12 @@ const { data: rels, error: rErr } = await supabase
   return (
     <section className="max-w-3xl">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-gray-900">
-          {isEdit ? "Editace postu" : post?.title ?? "Post"}
-        </h1>
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="text-2xl font-semibold text-gray-900">
+            {isEdit ? "Editace postu" : post?.title ?? "Post"}
+          </h1>
+          <ContextHelp topic="post-detail" />
+        </div>
         <Link href="/profile/photos?mode=my_posts" className="text-sm font-semibold text-emerald-700 hover:underline">
           ← Zpět na posty
         </Link>

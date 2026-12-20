@@ -12,6 +12,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
@@ -222,9 +223,12 @@ export default function ProfilePostPhotosPage() {
     <section className="max-w-5xl">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">
-            {post?.title?.trim() ? post.title : `Post #${postIdNum ?? "—"}`}
-          </h1>
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="text-2xl font-semibold text-gray-900">
+              {post?.title?.trim() ? post.title : `Post #${postIdNum ?? "—"}`}
+            </h1>
+            <ContextHelp topic="post-detail" />
+          </div>
           <div className="mt-1 text-sm text-gray-600">
             Vytvořeno: <span className="font-semibold">{fmtDate(post?.created_at ?? null)}</span> • Fotek:{" "}
             <span className="font-semibold">{photos.length}</span>

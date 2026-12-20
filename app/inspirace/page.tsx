@@ -1,5 +1,6 @@
 /** Public and member Inspiration feed with topic and reading filters. */
 "use client";
+import ContextHelp from "@/components/help/ContextHelp";
 import { useEffect, useState } from "react";
 import { call, topics, type Result } from "@/lib/inspiration";
 import InspirationReader from "@/components/InspirationReader";
@@ -86,11 +87,14 @@ export default function Inspiration() {
       className="story space-y-5 mx-auto max-w-3xl p-3"
     >
       <div className="storyHeading flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">
-          <a href="/inspirace">
-            {id || params.has("author") ? "← " : ""}Inspirace
-          </a>
-        </h1>
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="text-2xl font-bold">
+            <a href="/inspirace">
+              {id || params.has("author") ? "← " : ""}Inspirace
+            </a>
+          </h1>
+          {!writing && <ContextHelp topic={id ? "reading" : "articles"} />}
+        </div>
         {result?.member && !id && !writing && (
           <button className="storyPrimary" onClick={() => setWriting(true)}>
             ＋ Napsat

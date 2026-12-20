@@ -15,6 +15,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -945,7 +946,10 @@ export default function MessagesPage() {
             <div className="border-b border-slate-200 px-5 py-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-lg font-semibold text-slate-900">Nová zpráva</div>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="text-lg font-semibold text-slate-900">Nová zpráva</div>
+                    <ContextHelp topic="compose" />
+                  </div>
                   <div className="mt-1 text-sm text-slate-500">Vyber kontakt ze svých spojení. Vyhledávání níže jen zúží seznam.</div>
                 </div>
                 <CloseButton onClick={() => setComposerOpen(false)} label="Zavřít" />

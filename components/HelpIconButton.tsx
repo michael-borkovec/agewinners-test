@@ -11,7 +11,7 @@
 
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import CloseButton from "@/components/CloseButton";
@@ -86,26 +86,49 @@ export default function HelpIconButton({
   className = "",
   iconClassName = "h-5 w-5",
   modalTitle = "Nápověda",
-  modalOverlayClassName = "z-[80]",
+  modalOverlayClassName = "z-[150]",
   breadcrumbs,
 }: HelpIconButtonProps) {
   const [open, setOpen] = useState(false);
   const normalizedHelpText = normalizeHelpText(helpText);
-  const tooltipText = truncateTooltip(normalizedHelpText);
+  const catalogEntry = getHelpEntry(helpKey);
+  const tooltipText = truncateTooltip(catalogEntry?.intro ?? normalizedHelpText);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
 
+    const trigger = triggerRef.current;
+    const dialog = dialogRef.current;
+    dialog?.focus();
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      // Keep shortcuts in a gallery or editor underneath the help dialog inactive.
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+      } else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        event.stopPropagation();
+      } else if (event.key === "Tab" && dialog) {
+        const items = dialog.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]");
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (document.activeElement === dialog || document.activeElement === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }
     }
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown, true);
+      trigger?.focus({ preventScroll: true });
+    };
   }, [open]);
 
   const helpParagraphs = normalizedHelpText.split(/\n{2,}/);
-  const catalogEntry = getHelpEntry(helpKey);
   const resolvedBreadcrumbs =
     breadcrumbs ??
     (catalogEntry
@@ -134,19 +157,23 @@ export default function HelpIconButton({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        ref={triggerRef}
+        aria-haspopup="dialog"
+        onClick={(event) => { event.stopPropagation(); setOpen(true); }}
         className={`rounded-md p-2 hover:bg-slate-100 ${className}`.trim()}
-        aria-label={title}
+        aria-label={title === "Nápověda" ? modalTitle : title}
         title={tooltipText}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/action/help.svg" alt={title} className={iconClassName} />
+        <img src="/icons/action/help.svg" alt="" className={iconClassName} />
       </button>
 
       {open && typeof document !== "undefined" ? createPortal(
         <div
           className={`fixed inset-0 flex items-end justify-center overflow-y-auto bg-black/40 p-4 sm:items-center ${modalOverlayClassName}`}
-          onClick={() => setOpen(false)}
+          ref={dialogRef}
+          tabIndex={-1}
+          onClick={(event) => { event.stopPropagation(); setOpen(false); }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="help-icon-modal-title"

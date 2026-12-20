@@ -15,6 +15,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import Link from "next/link";
 import React from "react";
 import { useParams } from "next/navigation";
@@ -439,7 +440,10 @@ export default function PhotoStatsPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Vývoj fotky</h1>
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="text-xl font-bold text-gray-900">Vývoj fotky</h1>
+            <ContextHelp topic="photo-history" />
+          </div>
           <p className="mt-1 text-sm text-gray-600">Co lidé tipují vs. AW výsledek (deltaNorm váženě).</p>
         </div>
 

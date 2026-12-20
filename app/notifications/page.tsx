@@ -10,6 +10,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -382,9 +383,12 @@ export default function NotificationsPage() {
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between gap-3">
-                  <h2 id="notification-settings-title" className="text-base font-semibold text-slate-900">
-                    Nastavení upozornění
-                  </h2>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <h2 id="notification-settings-title" className="text-base font-semibold text-slate-900">
+                      Nastavení upozornění
+                    </h2>
+                    <ContextHelp topic="notification-settings" />
+                  </div>
                   <CloseButton onClick={() => setSettingsOpen(false)} label="Zavřít nastavení upozornění" />
                 </div>
 

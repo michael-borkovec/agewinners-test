@@ -16,6 +16,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
@@ -879,7 +880,10 @@ export default function ProfilePhotosPage() {
   return (
     <section className="max-w-5xl">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-gray-900">Moje fotky & věkové tipy</h1>
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="text-2xl font-semibold text-gray-900">Moje fotky & věkové tipy</h1>
+          <ContextHelp topic="photos" />
+        </div>
         <Link href="/profile" className="text-sm font-semibold text-emerald-700 hover:underline">
           ← Zpět na profil
         </Link>

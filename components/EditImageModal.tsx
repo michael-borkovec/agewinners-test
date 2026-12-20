@@ -11,6 +11,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { PHOTO_CAPTION_MAX_LENGTH } from "@/lib/image/photo-caption";
 import React, { useEffect, useMemo, useState } from "react";
 import AwButton from "@/components/AwButton";
@@ -399,7 +400,10 @@ export default function EditImageModal({
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
           <div>
-            <div className="text-lg font-semibold text-slate-900">Editace fotky</div>
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="text-lg font-semibold text-slate-900">Editace fotky</div>
+              <ContextHelp topic="edit-photo" />
+            </div>
           </div>
 
           <CloseButton onClick={onClose} />

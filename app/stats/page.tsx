@@ -9,6 +9,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -95,20 +96,20 @@ const STATS_SECTIONS = [
   {
     id: "posts",
     title: "Vývoj příspěvků",
-    description: "Výkon jednotlivých příspěvků, jejich dosah a komentářová aktivita.",
+    description: "Porovnání příspěvků podle komentářů, lajků a tipů.",
     items: [
-      "Nejvýkonnější příspěvky: podle zobrazení, komentářů, reakcí a uložení.",
-      "Vývoj dosahu příspěvku: kolik lidí příspěvek vidělo v čase.",
-      "Komentářová aktivita: počet komentářů a tempo růstu diskuze.",
+      "Vyber sloupec, podle kterého chceš příspěvky seřadit.",
+      "Počet zobrazení se zatím nesbírá.",
+      "Komentáře zahrnují post i fotky v něm.",
     ],
   },
   {
     id: "traffic",
     title: "Návštěvnost",
-    description: "Přehled návštěv profilu a růstu sociální sítě.",
+    description: "Přehled návštěv profilu za posledních 30 dní.",
     items: [
       "Návštěvy profilu: počet zobrazení profilu v čase.",
-      "Nové kontakty / sledující: růst sociální sítě uživatele.",
+      "Počet unikátních návštěvníků a poslední návštěvy.",
     ],
   },
   {
@@ -1247,7 +1248,7 @@ function PostsStatsSection({
 }) {
   return (
     <div className="space-y-6">
-      <StatsPageHeader title={section.title} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat vývoj příspěvků" />} />
+      <StatsPageHeader title={section.title} description={section.description} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat vývoj příspěvků" />} />
 
       <div className="rounded-2xl bg-white p-5">
         <div className="flex items-start justify-between gap-3">
@@ -1427,7 +1428,7 @@ function RecentProfileVisitsTable({
           <p className="mt-1 text-xs text-slate-500">Zobrazuje posledních 20 návštěv tvé profilové karty.</p>
         </div>
         <HelpIconButton
-          helpText="Seznam ukazuje, kdo si zobrazil tvoji veřejnou profilovou kartu a kdy.\n\nVidíš pouze návštěvy svého profilu. Ostatní uživatelé tvoje návštěvy nevidí."
+          helpText="Seznam ukazuje, kdo si zobrazil tvoji veřejnou profilovou kartu a kdy.\n\nVidíš pouze návštěvy svého profilu. Když navštívíš cizí profil, může se tvoje návštěva zobrazit jeho majiteli."
           helpKey="recent-visits"
           modalTitle="Nápověda - poslední návštěvy"
           breadcrumbs={statsHelpBreadcrumbs("Návštěvnost", "Poslední návštěvy")}
@@ -1848,7 +1849,10 @@ function WellbeingStatsSection({ section }: { section: StatsSection }) {
 
       <section className="space-y-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-950">Historie</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xl font-bold text-slate-950">Historie</h2>
+            <ContextHelp topic="wellbeing-history" />
+          </div>
           <div className="mt-1 text-sm text-slate-600">Přehled uložených denních zápisů a jejich zpětná editace.</div>
         </div>
 

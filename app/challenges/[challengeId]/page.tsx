@@ -7,6 +7,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -91,7 +92,10 @@ export default function ChallengeDetailPage() {
     <div className="space-y-5">
       <div className="rounded-2xl bg-white p-5 shadow-sm">
         <div className="text-xs font-semibold uppercase tracking-wide text-emerald-700">AW výzva</div>
-        <h1 className="mt-2 text-2xl font-bold text-slate-950">{challenge.title}</h1>
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="mt-2 text-2xl font-bold text-slate-950">{challenge.title}</h1>
+          <ContextHelp topic="shared-challenge" />
+        </div>
         <div className="mt-1 text-sm text-slate-600">{ownerName}</div>
 
         <div className="mt-5 grid gap-3 md:grid-cols-4">

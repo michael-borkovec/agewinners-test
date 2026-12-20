@@ -10,6 +10,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { useMemo, useState } from "react";
 import { COMMENT_REPORT_REASONS, type CommentReportReason, reportComment } from "@/lib/api/commentReports";
 import AwButton from "@/components/AwButton";
@@ -61,7 +62,10 @@ export default function ReportCommentModal(props: {
       <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900">Nahlásit komentář</h3>
+            <div className="flex min-w-0 items-center gap-2">
+              <h3 className="text-lg font-semibold text-slate-900">Nahlásit komentář</h3>
+              <ContextHelp topic="report" />
+            </div>
             <p className="mt-1 text-sm text-slate-600">Vyber důvod nahlášení komentáře.</p>
           </div>
 

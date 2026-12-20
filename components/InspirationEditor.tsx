@@ -1,5 +1,6 @@
 /** Article authoring, hidden passages and metadata-free JPEG uploads. */
 "use client";
+import ContextHelp from "@/components/help/ContextHelp";
 import { useEffect, useRef, useState } from "react";
 import {
   call,
@@ -125,7 +126,10 @@ export default function InspirationEditor({
       }}
     >
       <div className="flex justify-between">
-        <h2 className="text-xl font-bold">Nová inspirace</h2>
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="text-xl font-bold">Nová inspirace</h2>
+          <ContextHelp topic="writing" />
+        </div>
         <button type="button" onClick={close}>
           Zavřít
         </button>

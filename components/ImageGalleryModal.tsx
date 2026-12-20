@@ -5,6 +5,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import CloseButton from "@/components/CloseButton";
 import { useGalleryNavigation } from "@/hooks/useGalleryNavigation";
@@ -200,7 +201,10 @@ export default function ImageGalleryModal<T extends GalleryImage>({
       onTouchEnd={handleTouchEnd}
     >
       <div className="absolute right-3 top-3 z-30 flex flex-col items-end gap-2 sm:right-5 sm:top-5">
-        <CloseButton onClick={onClose} label="Zavřít galerii" className="rounded-full bg-white/90 text-slate-900 shadow hover:bg-white" />
+        <div className="flex min-w-0 items-center gap-2">
+          <ContextHelp topic="gallery" />
+          <CloseButton onClick={onClose} label="Zavřít galerii" className="rounded-full bg-white/90 text-slate-900 shadow hover:bg-white" />
+        </div>
         <div className="rounded-full bg-black/55 px-3 py-1 text-sm font-semibold tabular-nums text-white shadow">
           {currentIndex + 1}/{total}
         </div>

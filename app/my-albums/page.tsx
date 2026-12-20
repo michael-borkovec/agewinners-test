@@ -1,5 +1,6 @@
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -281,7 +282,10 @@ function AlbumEditModal({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold text-slate-900">Editovat změnu</h3>
+            <div className="flex min-w-0 items-center gap-2">
+              <h3 className="text-lg font-bold text-slate-900">Editovat změnu</h3>
+              <ContextHelp topic="change" />
+            </div>
             <p className="mt-1 text-sm text-slate-600">
               Uprav název, popis a případně odeber vybrané posty ze změny.
             </p>
@@ -1352,7 +1356,10 @@ function ChangeCreateModal({
       <div className="w-full max-w-xl rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold text-slate-900">Nová změna</h3>
+            <div className="flex min-w-0 items-center gap-2">
+              <h3 className="text-lg font-bold text-slate-900">Nová změna</h3>
+              <ContextHelp topic="change" />
+            </div>
             <p className="mt-1 text-sm text-slate-600">Vytvoř si kolekci postů a fotek, která popisuje tvoji proměnu v čase.</p>
           </div>
           <CloseButton onClick={onClose} disabled={busy} label="Zavřít vytvoření změny" />
@@ -1436,7 +1443,10 @@ function ChallengeEditModal({
       <div className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold text-slate-900">Editovat výzvu</h3>
+            <div className="flex min-w-0 items-center gap-2">
+              <h3 className="text-lg font-bold text-slate-900">Editovat výzvu</h3>
+              <ContextHelp topic="edit-challenge" />
+            </div>
             <p className="mt-1 text-sm leading-6 text-slate-600">
               Aktivní výzvu můžeš upravit jen v bezpečných polích. Startovní AW skóre, cíl a původní termín zůstávají zamčené.
             </p>
@@ -1687,7 +1697,7 @@ function ChallengesSection({
           <HelpIconButton
             helpText="AW skóre má vlastní oficiální výpočet a výzvy ho nemění.\n\nPři vytvoření výzvy se uloží aktuální AW skóre jako startovní hodnota. Na konci výzvy se porovná s konečným AW skóre.\n\nPo spuštění nepůjde zpětně změnit startovní hodnota, cíl, původní termín ani rozsah fotek. Soukromý cíl můžeš později zveřejnit."
             helpKey="challenge-create"
-            modalTitle="Nápoveda - AW výzvy"
+            modalTitle="Nápověda – AW výzvy"
           />
           <CloseButton onClick={onCloseCreate} disabled={busy} label="Zavřít formulář" />
         </div>
@@ -1979,7 +1989,7 @@ function ChallengesSection({
       <div className="grid gap-4 lg:grid-cols-3">
         <ChallengeInfoCard
           title="Neměnné po spuštění"
-          text="Startovní AW skóre, cíl, původní termín a rozsah fotek se po aktivaci výzvy zamknou."
+          text="Startovní AW skóre, cíl a původní termín se po aktivaci výzvy zamknou."
         />
         <ChallengeInfoCard
           title="Prodloužení je fér"

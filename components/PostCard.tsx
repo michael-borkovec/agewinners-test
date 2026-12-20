@@ -19,6 +19,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { useIntroductoryGuessMode } from "@/components/auth/IntroductoryGuessMode";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
@@ -1565,9 +1566,12 @@ export function PostCard({
         >
           <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-              <h2 id="reaction-modal-title" className="text-2xl font-semibold text-slate-900">
-                Reakce
-              </h2>
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 id="reaction-modal-title" className="text-2xl font-semibold text-slate-900">
+                  Reakce
+                </h2>
+                <ContextHelp topic="reactions" />
+              </div>
 
               <CloseButton onClick={() => setReactionModal({ open: false, imageId: null })} label="Zavřít reakce" />
             </div>
@@ -1655,9 +1659,12 @@ export function PostCard({
         >
           <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-              <h2 id="guess-modal-title" className="text-2xl font-semibold text-slate-900">
-                Tipy
-              </h2>
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 id="guess-modal-title" className="text-2xl font-semibold text-slate-900">
+                  Tipy
+                </h2>
+                <ContextHelp topic="guesses" />
+              </div>
 
               <CloseButton onClick={() => setGuessModal({ open: false, imageId: null, totalCount: 0 })} label="Zavřít tipy" />
             </div>
@@ -1785,7 +1792,10 @@ export function PostCard({
         >
           <div className="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center justify-between gap-3">
-              <h2 id="edit-post-title" className="text-base font-semibold text-slate-900">Editovat post</h2>
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 id="edit-post-title" className="text-base font-semibold text-slate-900">Editovat post</h2>
+                <ContextHelp topic="edit-post" />
+              </div>
               <CloseButton onClick={() => setEditPostOpen(false)} label="Zavřít editaci postu" />
             </div>
 
@@ -1835,7 +1845,10 @@ export function PostCard({
         >
           <div className="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center justify-between gap-3">
-              <h2 id="add-story-title" className="text-base font-semibold text-slate-900">Přidat příběh k postu</h2>
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 id="add-story-title" className="text-base font-semibold text-slate-900">Přidat příběh k postu</h2>
+                <ContextHelp topic="story" />
+              </div>
               <CloseButton onClick={() => setStoryModalOpen(false)} label="Zavřít přidání příběhu" />
             </div>
 

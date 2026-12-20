@@ -10,6 +10,8 @@
  * - app/help/page.tsx
  */
 
+import { contextHelp } from "./contextHelp";
+
 export type HelpCard = {
   title: string;
   text: string;
@@ -65,35 +67,30 @@ export const helpCatalog: HelpEntry[] = [
     sectionId: "feed",
     sectionTitle: "Feed",
     title: "Feed",
-    intro:
-      "Feed pracuje v přehledných sadách po 8 fotkách ostatních uživatelů. U každé fotky tipuješ věk a ukazatel pod hlavičkou ti průběžně říká, kolik fotek z aktuální osmičky už máš hotových. Po osmém úspěšném tipu AW automaticky načte novou sadu.",
+    intro: "Ve Feedu odhaduješ věk lidí v době pořízení fotky. V jedné sadě uvidíš až osm snímků.",
     cards: [
-      { title: "Aktuální sada", text: "Feed načte 8 fotek, které můžeš tipovat. Vlastní fotky ani běžně už tipované fotky se ti nezobrazují." },
-      { title: "Průběh 0 až 8", text: "Osm segmentů a údaj „x z 8“ ukazují postup v aktuální sadě. Po odtipování všech 8 fotek se automaticky načte další osmička." },
-      { title: "Filtr a obnovení", text: "Filtr upraví výběr podle tagů a skrytých fotek. Ikonou Obnovit můžeš kdykoliv ručně načíst novou sadu podle aktuálního nastavení, i když předchozí osmičku nedokončíš." },
-      { title: "Proč tipovat", text: "Každý tip pomáhá zpřesňovat AW výsledek ostatních a dává prostor i novým nebo méně tipovaným fotkám." },
+      { title: "Odeslání tipu", text: "Zadej věk do políčka nebo použij posuvník. Zelenou fajfkou odhad potvrď. V demu se zkušební tip neukládá." },
+      { title: "Další sada", text: "Počítadlo ukazuje, kolik fotek už máš hotových. Po osmém úspěšném tipu se automaticky načte další sada." },
+      { title: "Filtr a obnovení", text: "Trychtýř otevře výběr tagů a skrytých fotek. Plný trychtýř značí aktivní filtr. Kruhové šipky načtou další sadu se stejným filtrem i před dokončením osmičky." },
+      { title: "Když není co tipovat", text: "Zruš omezení tagů nebo zkontroluj, zda nevybíráš pouze skryté fotky. Vlastní snímky se ti k tipování nenabízejí." },
     ],
-    tip: "Dokonči všech 8 fotek v sadě a další se načtou automaticky. Pro okamžitou změnu výběru použij akci Obnovit.",
   },
   {
     key: "my-posts",
     sectionId: "my-posts",
     sectionTitle: "Moje posty",
     title: "Moje posty",
-    intro:
-      "Moje posty jsou tvoje pracovní plocha pro vlastní obsah. Tady nahráváš nové příspěvky, vracíš se k už publikovaným fotkám, upravuješ jejich popis i zařazení a hlídáš, jak je tvůj profil poskládaný. Čím pečlivěji tu obsah připravíš, tím snáz se později filtruje, používá ve výzvách a promítá do statistik.",
+    intro: "Tady vytváříš posty, upravuješ vlastní obsah a sleduješ reakce na fotky.",
     cards: [
-      { title: "Co tu děláš", text: "Nahráváš, upravuješ a kontroluješ vlastní příspěvky a fotky." },
-      { title: "Filtr a obnovení", text: "Filtr zúží zobrazení podle tagů fotek. Akce Obnovit načte aktuální stav po změnách obsahu." },
-      { title: "Proč popisovat fotky", text: "Dobře popsané fotky se lépe filtrují, snáz se používají ve výzvách a později dávají přehlednější statistiky." },
+      { title: "Nový post", text: "Přidej fotky a zkontroluj jejich data pořízení. K postu můžeš připojit příběh nebo ho zařadit do alba." },
+      { title: "Úpravy", text: "V nabídce postu najdeš úpravu názvu a textu. Pro změnu údajů u jednotlivého snímku otevři editaci fotky." },
+      { title: "Filtr a obnovení", text: "Trychtýřem vyber tagy fotek. Pokud post chybí, zruš filtr. Kruhové šipky načtou aktuální obsah." },
     ],
-    tip: "Když si dáš záležet na tagách hned při nahrání, později se ti bude celý profil ovládat lehčeji.",
   },
   {
     key: "photo-tags",
     sectionId: "my-posts",
     sectionTitle: "Moje posty",
-    groupTitle: "Nahrávání fotek",
     title: "Tagy fotek",
     intro:
       "Tagy pomáhají fotku zařadit do správného kontextu pro filtrování, výzvy a pozdější statistiky. Nejde o hodnocení člověka, ale o praktický popis toho, jaký typ fotky nahráváš.",
@@ -115,21 +112,19 @@ export const helpCatalog: HelpEntry[] = [
         text: "Piš je krátce a jednotně. Lepší je jeden opakovaně používaný tag než mnoho podobných variant, které se budou hůř filtrovat.",
       },
     ],
-    tip: "Netaguj každou drobnost. Méně dobrých tagů dá později přehlednější filtr i statistiky.",
+    tip: "Netaguj každou drobnost. Stačí několik přesných tagů, podle kterých fotku později najdeš.",
   },
   {
     key: "my-tips",
     sectionId: "my-tips",
     sectionTitle: "Moje tipy",
     title: "Moje tipy",
-    intro:
-      "Moje tipy jsou tvoje osobní historie tipování. Vracíš se sem k postům a albům, které jsi už pomohl vyhodnotit, sleduješ jejich postupné odhalení a můžeš si znovu projít obsah, u kterého už znáš výsledek. Sekce je užitečná hlavně tehdy, když chceš pochopit, jak se tvoje tipování potkává se skutečnými fotkami a kdy se obsah po čekací době odemkne.",
+    intro: "Tady se můžeš vrátit ke svým odhadům u fotek ostatních a sledovat, co už se odhalilo.",
     cards: [
-      { title: "Co tu vidíš", text: "Posty a alba, u kterých jsi už tipoval všechny fotky." },
-      { title: "Filtry", text: "Pracují s kategoriemi, stavem tipu, viditelností a typem obsahu." },
-      { title: "Odhalení", text: "Obsah i autor se odhalují se zpožděním, aby tipování zůstalo nezávislé na jménu, profilu nebo sympatiích." },
+      { title: "Jak hledat", text: "Trychtýřem vyber kategorii, stav tipu, viditelnost nebo typ obsahu. Plný trychtýř značí aktivní filtr." },
+      { title: "Další výsledky", text: "Filtr prohledává načtené tipy. Pokud chybí starší výsledek, použij Načíst další tipy nebo zruš filtr." },
+      { title: "Čekání na odhalení", text: "Odhalení autora a obsahu může nastat v různou dobu. Lhůta se počítá od posledního tvého tipu v postu. Aktuální stav načteš kruhovými šipkami." },
     ],
-    tip: "Akce Obnovit načte aktuální stav odhalení, pokud čekáš na nové výsledky.",
   },
   {
     key: "network",
@@ -139,9 +134,9 @@ export const helpCatalog: HelpEntry[] = [
     intro:
       "Moje síť je místo pro správu vztahů v AW. Vidíš tu své kontakty, sledování, příchozí i odchozí žádosti a můžeš vyhledávat další lidi podle toho, koho chceš najít nebo s kým chceš zůstat ve spojení. Sekce pomáhá držet sociální část aplikace přehlednou: jiné je vzájemné spojení, jiné pouhé sledování a jinou roli mají žádosti, které teprve čekají na rozhodnutí.",
     cards: [
-      { title: "Spojení", text: "Spojení jsou rovnocenná, sledování je jednostranné." },
-      { title: "Hledání a obnovení", text: "Filtr otevře pokročilé hledání lidí a akce Obnovit stáhne aktuální stav spojení, sledujících i žádostí." },
-      { title: "Blokace", text: "Vychází z aktuálního seznamu blokovaných uživatelů a ovlivňuje, kdo se ti může zobrazovat." },
+      { title: "Spojení", text: "Žádost o spojení musí druhá strana přijmout. Sledování je jednostranné." },
+      { title: "Hledání a obnovení", text: "Trychtýř otevře pokročilé hledání. Plná ikona značí nastavené podmínky. Kruhové šipky obnoví kontakty a žádosti." },
+      { title: "Blokace", text: "Pokud někoho nemůžeš najít, zkontroluj aktivní filtry a seznam blokovaných uživatelů." },
     ],
     tip: "Příchozí žádosti najdeš i v upozorněních, ale úplný přehled drží právě Moje síť.",
   },
@@ -154,7 +149,7 @@ export const helpCatalog: HelpEntry[] = [
       "Upozornění jsou tvoje vstupní brána k tomu, co se v AW právě stalo. Shromažďují nové žádosti, změny v síti i komentáře k tvým fotkám, takže nemusíš procházet každou sekci zvlášť. Používej je pro rychlou reakci na nové dění a nastavením si nech jen ty typy zpráv, které pro tebe mají skutečnou hodnotu.",
     cards: [
       { title: "Co shrnují", text: "Žádosti o spojení, změny v síti a komentáře k tvým fotkám." },
-      { title: "Nastavení", text: "Ikona nastavení otevře výběr typů upozornění, které chceš dostávat." },
+      { title: "Nastavení", text: "Ozubené kolečko otevře výběr typů upozornění. Po úpravě přepínačů stiskni Uložit." },
       { title: "Rychlé akce", text: "Příchozí žádosti můžeš vyřídit přímo z upozornění." },
     ],
     tip: "Akce Obnovit načte aktuální přehled, když čekáš na novou aktivitu.",
@@ -162,55 +157,49 @@ export const helpCatalog: HelpEntry[] = [
   {
     key: "changes-overview",
     sectionId: "changes",
-    sectionTitle: "Výzvy a změny",
-    title: "Výzvy a změny",
-    intro:
-      "Výzvy a změny jsou dvě různé cesty, jak v AW zachytit proměnu v čase. Výzva míří dopředu: stanovíš si cíl a později porovnáváš výsledek se startem. Změna se naopak dívá zpět a skládá příběh z už existujících postů a fotek. Když chceš sledovat budoucí posun, použij výzvu; když chceš ukázat cestu, která už proběhla, použij změnu.",
+    sectionTitle: "Moje alba",
+    title: "Moje alba",
+    intro: "V albech můžeš ukázat vlastní proměnu pomocí postů a fotografií.",
     cards: [
-      { title: "Výzvy", text: "Sledují budoucí posun AW skóre. Na začátku se uloží startovní hodnota a později se porovná s výsledkem." },
-      { title: "Změny", text: "Jsou zpětné kolekce postů a fotek, které mohou popisovat proměnu uživatele v čase." },
-      { title: "Důležité", text: "Výzva sama nemění výpočet AW skóre. Jen uchovává cíl, termín a rozsah fotek pro srovnání průběhu." },
+      { title: "Změny", text: "Otevři existující kolekci nebo založ novou. Vyber název a popis, podle kterých ji později poznáš." },
+      { title: "Fotografie změn", text: "Pomocí trychtýře zúžíš výběr. Datum pořízení říká, kdy fotka vznikla, datum zveřejnění označuje její publikaci." },
+      { title: "Osobní výzvy", text: "Odkaz do Inspirace otevře články s tématem Osobní výzvy." },
     ],
-    tip: "Výzvu použij pro budoucí cíl, změnu pro příběh, který už se stal.",
   },
   {
     key: "messages",
     sectionId: "messages",
     sectionTitle: "Zprávy",
     title: "Zprávy",
-    intro:
-      "Zprávy jsou soukromý prostor pro přímou komunikaci v AW. Slouží hlavně pro rozhovory mezi propojenými uživateli, ale aplikace sem umí bezpečně vést i zprávy související se žádostí o spojení nebo její odpovědí. V konverzacích můžeš navazovat na konkrétní zprávy, reagovat emoji a držet kontakt tam, kde veřejný komentář nestačí.",
+    intro: "V části Zprávy najdeš své konverzace a můžeš začít rozhovor s kontaktem.",
     cards: [
-      { title: "Kdo si může psát", text: "Ve spojení si uživatelé mohou psát bez omezení. Mimo spojení se zprávy objevují jen v souvislosti se žádostí o spojení nebo jejím zamítnutím." },
-      { title: "Práce v konverzaci", text: "Můžeš odpovídat na konkrétní zprávy, používat rychlé reakce a sledovat stav přečtení." },
-      { title: "Bezpečnost", text: "Konverzaci lze zablokovat nebo nahlásit, pokud komunikace přestane být v pořádku." },
+      { title: "Nová zpráva", text: "Vyhledej příjemce mezi svými spojeními. V konverzacích můžeš vidět také zprávy související se žádostmi o spojení." },
+      { title: "Odpovědi a reakce", text: "U zprávy můžeš zvolit odpověď na konkrétní text nebo přidat emoji. U vlastních zpráv sleduj stav přečtení." },
+      { title: "Když tě někdo obtěžuje", text: "V nabídce konverzace najdeš blokování a nahlášení. V hlášení upřesni, které zprávy se týká." },
     ],
-    tip: "Novou soukromou konverzaci zakládej tam, kde má rozhovor smysl pokračovat mimo veřejný prostor.",
   },
   {
     key: "challenge-create",
     sectionId: "changes",
-    sectionTitle: "Výzvy a změny",
-    groupTitle: "Výzvy",
+    sectionTitle: "Moje alba",
     title: "AW výzvy",
     intro: "Výzva porovnává start a cíl, ale nemění oficiální výpočet AW skóre.",
     cards: [
       { title: "Start", text: "Při vytvoření se uloží aktuální AW skóre jako startovní hodnota." },
       { title: "Konec", text: "Na konci výzvy se porovná s konečným AW skóre podle existujících pravidel." },
-      { title: "Co už nezměníš", text: "Po spuštění nejde zpětně změnit startovní hodnotu, cíl, původní termín ani rozsah fotek." },
+      { title: "Co už nezměníš", text: "Startovní hodnota, cíl a původní termín se po spuštění zamknou. Termín můžeš prodloužit." },
     ],
     tip: "Soukromý cíl můžeš později zveřejnit, ale základ výzvy si před spuštěním dobře rozmysli.",
   },
   {
     key: "challenge-list",
     sectionId: "changes",
-    sectionTitle: "Výzvy a změny",
-    groupTitle: "Výzvy",
+    sectionTitle: "Moje alba",
     title: "Moje výzvy",
     intro: "Seznam uložených výzev a jejich aktuálního stavu.",
     cards: [
       { title: "Uložené hodnoty", text: "Startovní a cílové AW skóre jsou uložené hodnoty pro porovnání průběhu." },
-      { title: "Co můžeš upravit", text: "U aktivní výzvy lze upravit bezpečná pole, prodloužit termín, vytvořit tag a sdílet odkaz." },
+      { title: "Co můžeš upravit", text: "U aktivní výzvy můžeš upravit název a viditelnost, prodloužit termín, vytvořit tag nebo sdílet odkaz." },
       { title: "Párování fotek", text: "Fotky se párují buď automaticky podle období, nebo přes tag výzvy." },
     ],
     tip: "Když chceš přesně řídit, které fotky do výzvy patří, použij tag výzvy.",
@@ -226,7 +215,7 @@ export const helpCatalog: HelpEntry[] = [
       { title: "Zelená čára", text: "Tvůj AW věk. Když je níž než šedá diagonála, fotky působí mladším dojmem.", kind: "line" },
       { title: "Šedá diagonála", text: "Referenční věk, vůči kterému graf porovnává vývoj.", kind: "diagonal" },
       { title: "Plná čára", text: "Období s dostupnými daty.", kind: "solid" },
-      { title: "Přerušovaná čára", text: "Mezi body chybí fotky nebo nový výpočet.", kind: "dashed" },
+      { title: "Přerušovaná čára", text: "Pro část období chybí hodnota AW věku. Kliknutím na zelený bod otevřeš jeho detail.", kind: "dashed" },
     ],
     tip: "Přepínačem Pohled měníš časový rozsah. Kliknutím na zelený bod otevřeš detail roku a můžeš přejít na fotky z tohoto období.",
   },
@@ -269,14 +258,12 @@ export const helpCatalog: HelpEntry[] = [
     title: "Vývoj příspěvků",
     overviewTitle: "Můj vývoj",
     overviewText: statsOverviewIntro,
-    intro:
-      "Vývoj příspěvků pomáhá pochopit, které části tvého obsahu fungují nejlépe a jakým způsobem. Nejde jen o pořadí nejúspěšnějších postů, ale i o rozdíl mezi dosahem, reakcemi a komentářovou aktivitou — tedy o to, zda obsah lidé jen viděli, nebo je skutečně vtáhl.",
+    intro: "Porovnej až deset příspěvků podle vybraného sloupce.",
     cards: [
-      { title: "Nejvýkonnější příspěvky", text: "Srovnání podle zobrazení, komentářů, reakcí a uložení." },
-      { title: "Dosah", text: "Vývoj toho, kolik lidí příspěvek vidělo v čase." },
-      { title: "Diskuze", text: "Komentářová aktivita a tempo růstu rozhovoru." },
+      { title: "Řazení", text: "Klikni na záhlaví sloupce. Dalším kliknutím obrátíš pořadí." },
+      { title: "Co porovnávat", text: "Komentáře zahrnují post i jeho fotky. Lajky a tipy se sčítají za fotky v postu." },
+      { title: "Zobrazení", text: "Počet zobrazení se zatím nesbírá. Nula v tomto sloupci neznamená, že příspěvek nikdo neviděl." },
     ],
-    tip: "Nejlepší příspěvek není vždy ten s nejvíc lajky; záleží, jestli právě sleduješ dosah, reakce nebo diskuzi.",
   },
   {
     key: "stats-traffic",
@@ -285,13 +272,11 @@ export const helpCatalog: HelpEntry[] = [
     title: "Návštěvnost",
     overviewTitle: "Můj vývoj",
     overviewText: statsOverviewIntro,
-    intro:
-      "Návštěvnost ukazuje, jak se k tvému profilu dostává pozornost ostatních. Pomáhá sledovat, kdy lidé přicházejí na tvoji profilovou kartu, jak se zájem mění v čase a zda se návštěvy pojí s růstem sítě nebo s konkrétním obdobím tvé aktivity.",
+    intro: "Přehled ukazuje návštěvy tvého profilu za posledních 30 dní.",
     cards: [
-      { title: "Návštěvy profilu", text: "Počet zobrazení profilové karty v čase." },
-      { title: "Růst sítě", text: "Nové kontakty a sledující jako doprovodný signál zájmu." },
+      { title: "Návštěvy a návštěvníci", text: "Jeden člověk může přijít vícekrát. Mezi unikátními návštěvníky se za celé období počítá jen jednou." },
+      { title: "Graf a seznam", text: "V grafu porovnáš jednotlivé dny. Pod ním najdeš poslední návštěvy s časem zobrazení." },
     ],
-    tip: "Návštěvnost dává největší smysl ve spojení s tím, co jsi v daném období publikoval.",
   },
   {
     key: "stats-wellbeing",
@@ -394,7 +379,7 @@ export const helpCatalog: HelpEntry[] = [
     sectionTitle: "Můj vývoj",
     groupTitle: "AW věk",
     title: "Po jednotlivých fotkách",
-    intro: "Graf porovnává skutečný věk na fotce s AW věkem.",
+    intro: "Každá značka představuje jednu fotku. Kliknutím zobrazíš snímek, skutečný věk při jeho pořízení a AW věk.",
     cards: [
       { title: "Zelený trojúhelník", text: "Fotka působí mladším dojmem." },
       { title: "Červený trojúhelník", text: "Fotka působí starším dojmem." },
@@ -424,8 +409,8 @@ export const helpCatalog: HelpEntry[] = [
     intro: "Tabulka ukazuje tvých 10 nejlepších příspěvků podle zvoleného sloupce.",
     cards: [
       { title: "Komentáře", text: "Zahrnují komentáře k příspěvku i k fotkám v příspěvku." },
-      { title: "Lajky a tipy", text: "Lajky jsou zatím součtem lajků na fotkách; tipy součtem tipů na fotkách v příspěvku." },
-      { title: "Zobrazení", text: "Metrika je připravená, ale zatím se nesbírá, proto bude nulová do přidání trackingu." },
+      { title: "Lajky a tipy", text: "Obě hodnoty se sčítají za všechny fotky daného příspěvku." },
+      { title: "Zobrazení", text: "Počet zobrazení se zatím nesbírá. Pro porovnání použij jiný sloupec." },
     ],
     tip: "Řaď tabulku podle metriky, která odpovídá tomu, co právě chceš pochopit.",
   },
@@ -448,12 +433,11 @@ export const helpCatalog: HelpEntry[] = [
     sectionTitle: "Můj vývoj",
     groupTitle: "Návštěvnost",
     title: "Poslední návštěvy",
-    intro: "Seznam ukazuje, kdo si zobrazil tvoji veřejnou profilovou kartu a kdy.",
+    intro: "Seznam zobrazuje až 20 posledních návštěv tvého profilu.",
     cards: [
-      { title: "Soukromí", text: "Vidíš pouze návštěvy svého profilu." },
-      { title: "Co nevidí ostatní", text: "Ostatní uživatelé tvoje návštěvy nevidí." },
+      { title: "Opakované návštěvy", text: "Stejný člověk se může v seznamu objevit víckrát. Celkový počet unikátních návštěvníků najdeš nahoře." },
+      { title: "Kdo návštěvu uvidí", text: "Když navštívíš cizí profil, může se tvoje návštěva obdobně zobrazit jeho majiteli." },
     ],
-    tip: "Tato tabulka je osobní přehled, ne veřejný žebříček.",
   },
   {
     key: "today-rhythm",
@@ -505,8 +489,8 @@ export const helpCatalog: HelpEntry[] = [
     intro: "Graf ukazuje, jak se v čase vyvíjí tvoje průměrná přesnost tipů.",
     cards: [
       { title: "Význam", text: "Vyšší procento znamená přesnější odhady věku." },
-      { title: "Zdroj dat", text: "Hodnoty vznikají z denních snapshotů, takže graf ukazuje trend, ne každé jednotlivé tipnutí." },
-      { title: "Ukládání", text: "Snapshoty se ukládají automaticky, nezávisle na tom, jestli otevřeš stránku statistik." },
+      { title: "Zdroj dat", text: "Graf vychází z denních souhrnů. Jednotlivé tipy proto nemají vlastní body." },
+      { title: "Časový rozsah", text: "Pomocí volby nad grafem přepneš období, za které chceš přesnost porovnat." },
     ],
     tip: "Dropdownem nad grafem změníš časový rozsah.",
   },
@@ -532,7 +516,7 @@ export const helpCatalog: HelpEntry[] = [
     title: "AW skóre trend",
     intro: "Graf ukazuje trend AW skóre v denním, týdenním nebo měsíčním pohledu.",
     cards: [
-      { title: "Denní pohled", text: "Ukazuje jednotlivé snapshoty." },
+      { title: "Denní pohled", text: "Ukazuje dostupné denní hodnoty skóre." },
       { title: "Týdenní a měsíční pohled", text: "Průměrují dostupné hodnoty v daném období." },
     ],
     tip: "Použij ho pro sledování, jestli se tvůj AW výsledek dlouhodobě zlepšuje, zhoršuje nebo drží stabilně.",
@@ -555,7 +539,7 @@ export const helpCatalog: HelpEntry[] = [
     sectionTitle: "Můj vývoj",
     groupTitle: "AW skóre",
     title: "Příspěvky s největším vlivem na AW",
-    intro: "Orientační výpis podle dostupných image metrik.",
+    intro: "Přehled příspěvků podle dostupných údajů o fotkách a počtu tipů.",
     cards: [
       { title: "Jak vzniká", text: "Vychází z rozdílu průměrného AW věku a skutečného věku násobeného počtem tipů." },
       { title: "Důležité omezení", text: "Není to náhrada finálního oficiálního AW výpočtu." },
@@ -565,7 +549,7 @@ export const helpCatalog: HelpEntry[] = [
   {
     key: "image-report",
     sectionId: "safety",
-    sectionTitle: "Bezpečnost",
+    sectionTitle: "Bezpečí a ochrana soukromí",
     title: "Nahlášení fotky",
     intro: "Použij nahlášení, když fotka potřebuje kontrolu správcem.",
     cards: [
@@ -580,14 +564,15 @@ export const helpCatalog: HelpEntry[] = [
     sectionId: "my-posts",
     sectionTitle: "Moje posty",
     title: "Zakrytí částí fotky",
-    intro: "Před nahráním můžeš rozmazat vybrané části fotky.",
+    intro: "Vybraná místa můžeš rozmazat před nahráním nebo při úpravě fotky.",
     cards: [
-      { title: "Jak označit oblast", text: "Tažením myši vyber část, kterou chceš rozmazat." },
+      { title: "Jak označit oblast", text: "Přetáhni přes místo, které chceš zakrýt. Podle potřeby označ další oblasti." },
       { title: "Kdy to použít", text: "Například pro zakrytí cizích obličejů nebo citlivých částí fotky." },
       { title: "Vrácení kroku", text: "Tlačítkem Krok zpět zrušíš poslední úpravu." },
     ],
-    tip: "Rozmazání použij raději před nahráním než později složitě řešit soukromí hotového obsahu.",
+    tip: "Zkontroluj náhled a stiskni Uložit úpravy. Potom dokonči uložení fotky nebo postu.",
   },
+  ...contextHelp,
 ];
 
 export function getHelpEntry(key?: string | null) {

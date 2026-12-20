@@ -13,6 +13,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { PHOTO_CAPTION_MAX_LENGTH } from "@/lib/image/photo-caption";
 import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
@@ -921,7 +922,10 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
         />
       ) : null}
 
-      <h2 className="text-base font-semibold">Přidat nový post</h2>
+      <div className="flex min-w-0 items-center gap-2">
+        <h2 className="text-base font-semibold">Přidat nový post</h2>
+        <ContextHelp topic="new-post" />
+      </div>
 
       <div className="mt-3 grid gap-3">
         {formError ? (

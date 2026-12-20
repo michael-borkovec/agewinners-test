@@ -12,6 +12,7 @@
 
 "use client";
 
+import ContextHelp from "@/components/help/ContextHelp";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -301,9 +302,12 @@ export default function AlbumPhotosPage() {
     <section className="max-w-5xl">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">
-            {album?.title?.trim() ? album.title : "Album"}
-          </h1>
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="text-2xl font-semibold text-gray-900">
+              {album?.title?.trim() ? album.title : "Album"}
+            </h1>
+            <ContextHelp topic="album-detail" />
+          </div>
           <div className="mt-1 text-sm text-gray-600">
             Vytvořeno: {fmtDate(album?.created_at ?? null)} • AW věk:{" "}
             <span className="font-semibold">{fmt1(album?.aw_age ?? null, "—")}</span>
