@@ -89,5 +89,20 @@ export default defineConfig({
         childEnvironments: ["ssr"],
       },
     }),
+    {
+      name: "agewinners-wrangler-gate",
+      enforce: "post",
+      generateBundle: {
+        order: "post",
+        handler(_, bundle) {
+          const file = bundle["wrangler.json"];
+          if (file?.type !== "asset") return;
+          const config = JSON.parse(String(file.source));
+          if (!config.main) return;
+          config.build = { cwd: process.cwd(), command: "node scripts/cloudflare/deploy-check.mjs" };
+          file.source = JSON.stringify(config);
+        },
+      },
+    },
   ],
 });

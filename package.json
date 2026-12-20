@@ -12,7 +12,7 @@
     "lint": "eslint",
     "dev:vinext": "vinext dev --port 3001",
     "dev:cloudflare:remote": "npm run build:vinext && wrangler dev --config dist/server/wrangler.json --remote --port 3000",
-    "build:vinext": "npm run typecheck && node scripts/cloudflare/test-contracts.mjs && vinext build",
+    "build:vinext": "npm run typecheck && node scripts/cloudflare/test-contracts.mjs && vinext build && node scripts/cloudflare/deploy-check.mjs record",
     "start:vinext": "wrangler dev --config dist/server/wrangler.json",
     "deploy:vinext": "npm run typecheck && node scripts/cloudflare/test-contracts.mjs && node scripts/cloudflare/verify-cloudflare-bundle.mjs && vinext-cloudflare deploy --config dist/server/wrangler.json",
     "cf:typegen": "wrangler types",
