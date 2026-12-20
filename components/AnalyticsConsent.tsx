@@ -80,17 +80,14 @@ export default function AnalyticsConsent() {
   if (!production) return null;
   return (
     <>
-      <button type="button" className="fixed bottom-2 left-2 z-[90] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow" onClick={() => setVisible(true)}>
+      <button type="button" className="mx-auto block px-3 py-4 text-xs underline" onClick={() => setVisible(true)}>
         Nastavení cookies
       </button>
       {visible && (
-        <section aria-label="Souhlas s analytikou" className="fixed inset-x-3 bottom-14 z-[100] mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl">
-          <h2 className="text-lg font-semibold">Pomůžete nám zlepšovat AgeWinners?</h2>
-          <p className="mt-2 text-sm leading-6">S vaším souhlasem používáme Google Analytics a analytické cookies k měření návštěvnosti a používání webu. Souhlas je dobrovolný a kdykoli ho můžete odvolat v nastavení cookies. Bez souhlasu zůstávají aktivní pouze nezbytné funkce webu.</p>
-          <a href="/privacy-terms#analytics" className="mt-2 inline-block text-sm underline">Podrobnosti o analytice</a>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button type="button" onClick={() => choose(false)} className="min-h-11 flex-1 rounded-xl border border-slate-400 px-4 py-2 font-medium">Odmítnout analytiku</button>
-            <button type="button" onClick={() => choose(true)} className="min-h-11 flex-1 rounded-xl border border-slate-400 px-4 py-2 font-medium">Povolit analytiku</button>
+        <section aria-label="Souhlas s analytikou" className="fixed inset-x-2 bottom-2 z-[100] mx-auto max-h-[45dvh] overflow-auto max-w-xl rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-xl">
+          <p className="text-sm">Povolíš analytické cookies Google Analytics pro měření návštěvnosti? Souhlas můžeš kdykoli odvolat. <a href="/privacy-terms#analytics" className="underline">Podrobnosti</a></p><div className="mt-2 flex gap-2 text-sm">
+            <button type="button" onClick={() => choose(false)} className="min-h-11 flex-1 rounded-xl border border-slate-400 px-2 py-2 font-medium">Odmítnout analytiku</button>
+            <button type="button" onClick={() => choose(true)} className="min-h-11 flex-1 rounded-xl border border-slate-400 px-2 py-2 font-medium">Povolit analytiku</button>
           </div>
         </section>
       )}

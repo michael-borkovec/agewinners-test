@@ -114,7 +114,7 @@ for (const timing of ["now", "later"]) {
   const { id, error } = await (
     await send({
       action: "create",
-      title: "Surf",
+      title: "Červený surf",
       intro: "Intro",
       body: timing === "now" ? "Bylo mi 42 let" : "Bylo mi [[42|tajné]] let",
       topics: ["Moje cesta"],
@@ -137,6 +137,13 @@ for (const timing of ["now", "later"]) {
     timing === "now" ? "" : "Bylo mi tajné let",
   );
   assert.equal((await read("")).member, false);
+  assert.ok((await read("q=CERVENY")).items.some((x) => x.id === id));
+  assert.ok(!(await read("q=42")).items.some((x) => x.id === id));
+  assert.equal(
+    (await read("q=tajne")).items.some((x) => x.id === id),
+    timing === "later",
+  );
+  assert.ok(!JSON.stringify(await item()).includes("Bylo mi 42"));
   assert.equal(
     (await send({ action: "guess", id, guesses: [39, 45] })).status,
     401,

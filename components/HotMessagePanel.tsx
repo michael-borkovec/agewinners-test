@@ -96,7 +96,7 @@ function RecommendationCard({ recommendation }: { recommendation: Recommendation
   </div>;
 }
 
-export default function HotMessagePanel() {
+export default function HotMessagePanel({daily=false}:{daily?:boolean}) {
   const { userId, isDemoSession } = useAuth();
   const [stats, setStats] = useState<HotMessageStats | null>(null);
   const [loading, setLoading] = useState(false);
@@ -118,6 +118,15 @@ export default function HotMessagePanel() {
   const recommendations = useMemo(() => stats ? buildRecommendations(stats, refreshSeed, isDemoSession) : [fallback], [refreshSeed, stats, isDemoSession]);
   useEffect(() => setActiveRecommendationIndex(0), [stats]);
   if (!userId) return null;
+  if(daily&&stats){
+    const tips=stats.tipsGivenToday;
+    return <section className="awDaily rounded-2xl bg-white px-4 py-6">
+      <h2 className="flex items-center justify-between text-lg font-bold">Dnešní série <span className="text-green-700">{tips} / {DAILY_TIP_TARGET}</span></h2>
+      <progress className="my-4 block h-4 w-full overflow-hidden rounded-full" aria-label="Dnešní tipy" max={DAILY_TIP_TARGET} value={tips}/>
+      <p className="mb-6 text-sm">{stats.dailyTipTargetDone?"Dnešní cíl máš splněný.":stats.streakDoneToday?"Sérii máš dnes udrženou.":"Jeden tip udrží tvou sérii."}</p>
+      <a href="#tipovani" className="flex min-h-11 items-center justify-between rounded-xl bg-green-700 px-3 font-semibold text-white">Odhadni věk ostatních <span aria-hidden="true">→</span></a>
+    </section>
+  }
   const activeIndex = recommendations.length ? activeRecommendationIndex % recommendations.length : 0;
   const activeRecommendation = recommendations[activeIndex] ?? fallback;
   const showPrevious = () => setActiveRecommendationIndex((current) => recommendations.length <= 1 ? 0 : (current - 1 + recommendations.length) % recommendations.length);

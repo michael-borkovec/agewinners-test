@@ -148,7 +148,7 @@ export default function MyStatsSummary() {
               className="flex w-full items-start justify-between gap-3 rounded-2xl px-3 py-3 text-left text-sm font-semibold transition hover:bg-[#effdef]/80 focus:outline-none focus:ring-2 focus:ring-[#98f398]"
               aria-expanded={showDetails}
             >
-              <span className="whitespace-pre-line">{summaryText}</span>
+              {pathname==="/"&&summaryAwAge!==null&&realAge!==null?<span className="awAgeSplit"><span>AW věk<b>{summaryAwAge.toFixed(1).replace(".",",")}</b></span><span>{summaryText.split("\n")[0]}</span></span>:<span className="whitespace-pre-line">{summaryText}</span>}
               <span
                 className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#32CD32] text-white shadow-sm transition ${
                   showDetails ? "rotate-180" : ""

@@ -1,7 +1,43 @@
 /** Article view, guessing and discussion. Only receives server-authorized content. */
 "use client";
-import { useState } from "react";
-import { call, endpoint, scopes, type Article } from "@/lib/inspiration";
+import { useEffect, useState } from "react";
+import {
+  call,
+  endpoint,
+  scopes,
+  type Result,
+  type Article,
+} from "@/lib/inspiration";
+function years(n: number) {
+  return n + " " + (n === 1 ? "rok" : n >= 2 && n <= 4 ? "roky" : "let");
+}
+function MoreStories({ a }: { a: Article }) {
+  const [links, setLinks] = useState<Article[]>([]);
+  const topic = a.topics[0];
+  useEffect(() => {
+    let active = true;
+    if (topic)
+      void call<Result>("?topic=" + encodeURIComponent(topic))
+        .then((r) => {
+          if (active)
+            setLinks(r.items.filter((x) => x.id !== a.id).slice(0, 3));
+        })
+        .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [topic, a.id]);
+  return links.length ? (
+    <nav className="grid gap-3 border-t border-slate-300 pt-5">
+      <h3 className="font-bold">Další příběhy · {topic}</h3>
+      {links.map((x) => (
+        <a key={x.id} href={"/inspirace?id=" + x.id}>
+          {x.title} →
+        </a>
+      ))}
+    </nav>
+  ) : null;
+}
 export function remaining(reveal: number) {
   const minutes = Math.ceil((reveal - Date.now()) / 60000);
   return minutes > 0
@@ -62,7 +98,20 @@ export default function InspirationReader({
     }
   }
   return (
-    <article className="storyCard space-y-4">
+    <article data-mode={a.mode} className="storyCard space-y-4">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <strong className="storyBadge">
+          {
+            { read: "Volné čtení", mask: "Skrývač", gate: "Nejdřív tipuj" }[
+              a.mode
+            ]
+          }
+        </strong>
+        <time dateTime={new Date(a.created).toISOString()}>
+          {new Date(a.created).toLocaleDateString("cs-CZ")}
+        </time>{" "}
+        · {a.minutes} min čtení
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <b>
           {a.profile ? (
@@ -81,15 +130,42 @@ export default function InspirationReader({
               {a.author}
             </a>
           ) : (
-            "🔒 " + a.author
+            (a.alias && a.author === a.alias ? "🔒 " : "") + a.author
           )}
         </b>
-        <span>{a.topics.join(" · ")}</span>
+        <span className="flex flex-wrap gap-2">
+          {a.topics.map((t) => (
+            <a key={t} href={"/inspirace?topic=" + encodeURIComponent(t)}>
+              #{t}
+            </a>
+          ))}
+        </span>
       </div>
       <h2 className="text-2xl font-bold leading-tight">
         <a href={href}>{a.title}</a>
       </h2>
       <p className="leading-relaxed">{a.intro}</p>
+      {!a.open && (
+        <div className="storyNotice">
+          {a.mode === "mask" ? (
+            <>Skrytá místa v textu ({a.locks}) odhalíš po otipování fotek. </>
+          ) : (
+            "Celý příběh odemkneš otipováním fotek. "
+          )}
+          {a.reveal
+            ? "Tipy už máš uložené."
+            : a.timing === "now"
+              ? "Výsledek uvidíš hned po posledním tipu."
+              : "Výsledek uvidíš za " +
+                (days === 1
+                  ? "1 den"
+                  : days <= 4
+                    ? days + " dny"
+                    : days + " dní") +
+                " od odeslání tipů."}{" "}
+          {detail && !a.reveal && <a href="#storyQuiz">Přejít k tipování ↓</a>}
+        </div>
+      )}
       {a.cover && (
         <img
           className="max-h-96 w-full rounded-xl object-contain"
@@ -113,7 +189,9 @@ export default function InspirationReader({
       {!detail ? (
         <a className="storyPrimary" href={href}>
           {a.count && !a.open && !a.reveal
-            ? "Tipnout věk · " + a.count + " foto"
+            ? a.mode === "mask"
+              ? "Číst se Skrývačem"
+              : "Tipnout věk · " + a.count + " foto"
             : "Číst příběh"}{" "}
           →
         </a>
@@ -129,7 +207,20 @@ export default function InspirationReader({
           )}
           {a.body && (
             <div className="whitespace-pre-wrap text-[17px] leading-8">
-              {a.body}
+              {a.fragments?.map((part, i) =>
+                part.locked ? (
+                  <a
+                    className="storyBadge"
+                    key={i}
+                    href="#storyQuiz"
+                    title="Skrytá část příběhu. Přejít k tipům."
+                  >
+                    {part.text}
+                  </a>
+                ) : (
+                  part.text
+                ),
+              ) ?? a.body}
             </div>
           )}
           {a.linked && (
@@ -138,7 +229,10 @@ export default function InspirationReader({
             </a>
           )}
           {a.count > 0 && (
-            <section className="space-y-4 rounded-xl border border-emerald-500/30 p-4">
+            <section
+              id="storyQuiz"
+              className="scroll-mt-32 space-y-4 rounded-xl border border-emerald-500/30 p-4"
+            >
               <h3 className="text-xl font-bold">
                 {a.own
                   ? "Moje fotografie"
@@ -175,17 +269,29 @@ export default function InspirationReader({
                         src={photo(i + 1)}
                       />
                       {a.own || a.guesses.length ? (
-                        <p>
-                          {a.guesses.length
-                            ? "Tvůj tip " + a.guesses[i] + " let. "
-                            : ""}
-                          {a.ages[i] && "Skutečný věk " + a.ages[i] + " let."}{" "}
-                          {a.guesses.length > 0 &&
-                            a.ages[i] &&
-                            "Odchylka " +
-                              Math.abs(a.ages[i] - a.guesses[i]) +
-                              " let."}
-                        </p>
+                        <div
+                          className="storyNotice flex flex-wrap justify-around gap-3"
+                          role="status"
+                        >
+                          {!!a.guesses.length && (
+                            <span>
+                              Tvůj tip <b>{years(a.guesses[i])}</b>
+                            </span>
+                          )}
+                          {!!a.ages[i] && (
+                            <span>
+                              Skutečný věk <b>{years(a.ages[i])}</b>
+                            </span>
+                          )}
+                          {!!a.guesses.length && !!a.ages[i] && (
+                            <strong>
+                              {a.guesses[i] === a.ages[i]
+                                ? "Přesný zásah!"
+                                : "Rozdíl " +
+                                  years(Math.abs(a.ages[i] - a.guesses[i]))}
+                            </strong>
+                          )}
+                        </div>
                       ) : (
                         <label className="flex items-center gap-3">
                           Věk
@@ -304,6 +410,12 @@ export default function InspirationReader({
               ))}
             </>
           )}
+          {!member && !a.count && (
+            <a href="/register" className="storyPrimary">
+              Přidej se a napiš svůj příběh →
+            </a>
+          )}
+          <MoreStories a={a} />
           {error && <p role="status">{error}</p>}
         </>
       )}

@@ -274,3 +274,30 @@ body:has(.aw-theme-toggle) .aw-theme-header { padding-right: 3.5rem; }
 :root[data-aw-theme="dark"] .aw-auth-surface .bg-red-50 { background-color: #362524; color: #ffc2b9; border-color: #68403b; }
 :root[data-aw-theme="dark"] body :where(.text-white):not(.aw-auth-surface, .aw-auth-surface *) { color: #fff; }
 :root[data-aw-theme="dark"] body :is(.bg-slate-900, .bg-slate-950, .bg-gray-900):not(.aw-auth-surface *) { background-color: #0b1411; }
+
+/* Tipování – profile, daily goal and photo controls. */
+.awFeedSide>div:first-child,.awFeedSide>div:nth-child(2),.awDaily,#tipovani>.space-y-4>div{box-shadow:0 6px 24px #135a4920}
+.awFeedSide>div:first-child,.awFeedSide>div:nth-child(2){background:white;padding:18px;border-radius:18px 18px 0 0}
+.awFeedSide>div:first-child a.rounded-md{font-size:18px;font-weight:700}
+.awFeedSide>div:first-child p{font-size:14px;line-height:1.35;margin-top:10px}
+.awFeedSide>div:nth-child(2){margin-top:0;border-radius:0 0 18px 18px;padding:0 10px 18px;box-shadow:0 14px 20px #135a4910}
+.awFeedSide>div:nth-child(2)>div{padding-top:18px;border-top:1px solid #e6ebef}
+.awFeedSide button:has(.awAgeSplit){background:#eefcec;padding:16px 12px}
+.awAgeSplit{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;font-size:15px;color:#115e27}
+.awAgeSplit b{display:block;color:#209516;font-size:32px;line-height:1.15}
+.awAgeSplit>span+span{border-left:1px solid #bdd6c1;padding-left:14px}
+.awAgeSplit+span{display:none}
+.awDaily progress{accent-color:#24b614}
+.awDaily progress::-webkit-progress-bar{background:#e5ebf2}
+.awDaily progress::-webkit-progress-value{background:#26ba16}
+.awFeedTile>div:first-child{width:min(100%,47.25svh,460px);margin:auto}
+.awFeedTile img{object-fit:contain}
+.awTipRow{display:grid;grid-template-columns:74px minmax(0,1fr) auto;align-items:center;gap:16px}
+.awTipRow input[type=text]{font-size:21px;width:100%;height:44px}
+.awTipRow input[type=range]{width:100%;height:44px;accent-color:#25b918;cursor:pointer}
+.awTipRow button,.awDaily a{background:linear-gradient(115deg,#259f0e,#13820d);border-radius:11px;color:white;font-weight:700;min-height:44px;padding:8px 18px}
+.awTipRow button:disabled{opacity:.62;cursor:default}
+[data-aw-theme=dark] .awFeedSide>div:nth-child(-n+2),[data-aw-theme=dark] .awFeedSide button:has(.awAgeSplit){background:#142133}
+[data-aw-theme=dark] .awAgeSplit,[data-aw-theme=dark] .awAgeSplit b{color:#92ef9b}
+.awFeedTile{container-type:inline-size}
+@container(max-width:425px){.awTipRow{grid-template-columns:60px minmax(0,1fr);gap:10px}.awTipRow button{grid-column:1/-1}}

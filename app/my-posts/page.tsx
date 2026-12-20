@@ -326,8 +326,8 @@ export default function MyPostsPage() {
                 />
               ))
             : sortedPosts.map((post) => (
+                <div key={String(post.id)}>
                 <PostCard
-                  key={String(post.id)}
                   post={post}
                   currentUserId={userId}
                   hideAlbumBadge
@@ -342,6 +342,7 @@ export default function MyPostsPage() {
                   onPostChanged={() => reload()}
                   imageTileClassName={(post.images ?? []).length === 1 ? "mx-auto w-full max-w-[65%]" : undefined}
                 />
+                <a className="inline-block px-4 py-3 font-semibold text-emerald-700" href={"/inspirace?post="+post.id}>Napsat příběh k postu →</a></div>
               ))}
         </div>
 

@@ -21,6 +21,7 @@ type AgeGuessSliderProps = {
   disabled?: boolean;
   initialAge?: number | null;
   lockAfterSubmit?: boolean;
+  feed?:boolean;
   showTextControls?: boolean;
   onSubmit: (imageId: number, age: number) => Promise<{ ok: boolean; message?: string }>;
 };
@@ -36,6 +37,7 @@ export default function AgeGuessSlider({
   disabled,
   initialAge,
   lockAfterSubmit = true,
+  feed=false,
   showTextControls = false,
   onSubmit,
 }: AgeGuessSliderProps) {
@@ -161,7 +163,7 @@ export default function AgeGuessSlider({
   return (
     <div className="flex flex-col gap-2">
       {showTextControls && !submitted ? <p className="text-center text-base font-semibold text-slate-900">Na kolik let tipuješ?</p> : null}
-      <div className="flex items-center gap-3">
+      <div className={feed?"awTipRow":"flex items-center gap-3"}>
         <input
           ref={inputRef}
           type="text"
@@ -212,7 +214,7 @@ export default function AgeGuessSlider({
           className={`min-w-0 flex-1 ${submitted ? "cursor-not-allowed accent-slate-400 opacity-60" : "accent-[#32CD32]"}`}
         />
 
-        {!showTextControls ? <button
+        {feed?<button type="button" onClick={()=>void handleSubmit()} disabled={submitDisabled} title={submitTitle}>{submitting?"Ukládám…":submitted?"✓ Odesláno":"✓  Potvrdit tip"}</button>:!showTextControls ? <button
           type="button"
           onClick={() => void handleSubmit()}
           disabled={submitDisabled}
@@ -227,7 +229,7 @@ export default function AgeGuessSlider({
         </button> : null}
       </div>
 
-      {showTextControls ? (
+      {showTextControls && !feed ? (
         submitted ? <p className="text-sm font-medium text-emerald-800">Tvůj tip: {age} let</p> : (
           <AwButton variant="primary" onClick={() => void handleSubmit()} disabled={submitDisabled}
             className="min-h-11 self-center text-sm">

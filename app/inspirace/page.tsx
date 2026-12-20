@@ -38,6 +38,13 @@ export default function Inspiration() {
 
         if (id && new URLSearchParams(query).has("share"))
           sessionStorage.setItem("aw.shared", id);
+        if (
+          r.member &&
+          !id &&
+          new URLSearchParams(query).has("post") &&
+          rev === 0
+        )
+          setWriting(true);
         setResult(r);
       })
       .catch((e) => {
@@ -70,12 +77,15 @@ export default function Inspiration() {
           id &&
           !result?.member &&
           (e.target as Element).closest('a[href="/register"],a[href="/login"]')
-        )
-          sessionStorage.setItem("aw.story", JSON.stringify([id, Date.now()]));
+        ) {
+          const data = JSON.stringify([id, Date.now()]);
+          sessionStorage.setItem("aw.story", data);
+          localStorage.setItem("aw.story", data);
+        }
       }}
       className="story space-y-5 mx-auto max-w-3xl p-3"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="storyHeading flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">
           <a href="/inspirace">
             {id || params.has("author") ? "← " : ""}Inspirace
@@ -141,9 +151,28 @@ export default function Inspiration() {
                     type="search"
                     key={query}
                     name="q"
-                    placeholder="Hledat v názvech a upoutávkách"
+                    list="storyTopics"
+                    aria-label="Hledat v Inspiraci"
+                    placeholder="Článek, autor nebo téma"
                     defaultValue={params.get("q") || ""}
                   />
+                  <datalist id="storyTopics">
+                    {topics.map((t) => (
+                      <option key={t} value={t} />
+                    ))}
+                  </datalist>
+                  <button className="mt-2" type="submit">
+                    Hledat
+                  </button>
+                  {params.get("q") && (
+                    <button
+                      type="button"
+                      className="ml-4"
+                      onClick={() => change("q", "")}
+                    >
+                      Zrušit ×
+                    </button>
+                  )}
                 </form>
               </div>
             </section>

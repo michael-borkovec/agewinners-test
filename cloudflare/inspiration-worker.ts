@@ -1,13 +1,79 @@
 /** Vinext HTTP handler plus opt-in article result reminders. */
 import handler from "vinext/server/fetch-handler";
 import { env as bindings } from "cloudflare:workers";
-import { find } from "../lib/cloudflare/inspiration-db";
+import { find, present } from "../lib/cloudflare/inspiration-db";
 const env = bindings as typeof bindings & {
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
 };
 export default {
-  fetch: handler.fetch,
+  async fetch(...args: Parameters<typeof handler.fetch>) {
+    const response = await handler.fetch(...args);
+    const request = args[0],
+      url = new URL(request.url),
+      id = url.searchParams.get("id");
+    if (
+      request.method !== "GET" ||
+      url.pathname !== "/inspirace" ||
+      !id ||
+      !response.headers.get("content-type")?.includes("text/html")
+    )
+      return response;
+    const row = await find("", id);
+    if (!row) {
+      const result = new Response(response.body, response);
+      result.headers.set("X-Robots-Tag", "noindex");
+      return result;
+    }
+    const a = await present(row, "", true);
+    const escape = (s: string) =>
+      s
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    const title = escape(a.title) + " · AgeWinners",
+      desc = escape(a.intro),
+      base = "https://agewinners.cz",
+      key = encodeURIComponent(a.id);
+    const canonical = base + "/inspirace?id=" + key,
+      image =
+        base +
+        (a.cover
+          ? "/api/cloudflare/inspiration?id=" + key + "&amp;photo=0"
+          : "/Logo.png");
+    const writer = new HTMLRewriter();
+    for (const selector of [
+      "title",
+      'meta[name="description"]',
+      'meta[property^="og:"]',
+      'link[rel="canonical"]',
+    ]) {
+      writer.on(selector, {
+        element(el) {
+          el.remove();
+        },
+      });
+    }
+    return writer
+      .on("head", {
+        element(el) {
+          el.append(
+            `<title>${title}</title><meta name="description" content="${desc}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="article"><meta property="og:url" content="${canonical}"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image">`,
+            { html: true },
+          );
+        },
+      })
+      .on("body", {
+        element(el) {
+          el.append(
+            `<noscript><article><h1>${escape(a.title)}</h1><p>${desc}</p><p>${escape(a.body)}</p></article></noscript>`,
+            { html: true },
+          );
+        },
+      })
+      .transform(response);
+  },
   async scheduled() {
     if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) return;
     const rows = await env.DB.prepare(

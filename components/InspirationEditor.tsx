@@ -38,7 +38,17 @@ export default function InspirationEditor({
     [linked, setLinked] = useState(0);
   useEffect(() => {
     void call<typeof posts>("?posts")
-      .then(setPosts)
+      .then((rows) => {
+        setPosts(rows);
+        const post = Number(new URLSearchParams(location.search).get("post"));
+        if (!draft && post) {
+          if (rows.some((p) => Number(p.id) === post)) setLinked(post);
+          else
+            setError(
+              "Post nelze propojit. Vyber dostupný veřejný post mimo album.",
+            );
+        }
+      })
       .catch(() => setPosts([]));
   }, []);
   const quiz = mode !== "read",

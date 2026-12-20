@@ -59,3 +59,50 @@
   :is(summary, button[aria-pressed="true"], a:hover) {
   color: #73efae;
 }
+
+.storyHeading {
+  padding-right: 3rem;
+}
+.storyBadge,
+.storyNotice {
+  border-radius: 0.75rem;
+  background: #0b996318;
+  padding: 0.35rem 0.7rem;
+}
+.storyNotice {
+  padding: 1rem;
+  line-height: 1.55;
+}
+[data-mode="mask"] .storyBadge {
+  background: #d598242e;
+}
+[data-mode="gate"] .storyBadge {
+  background: #6573db25;
+}
+.storyCard[data-mode] {
+  border-top: 3px solid #26996b;
+}
+.storyCard[data-mode="mask"] {
+  border-color: #db9b2b;
+}
+.storyCard[data-mode="gate"] {
+  border-color: #717ecc;
+}
+@media (max-width: 540px) {
+  .storyHeading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+  .storyCard {
+    padding: 14px;
+  }
+  .story select,
+  .story input {
+    min-width: 0;
+    font-size: 16px;
+  }
+  .story {
+    min-width: 0;
+  }
+}

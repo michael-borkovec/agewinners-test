@@ -301,7 +301,7 @@ export default function FeedPage() {
         headerTooltip="Po odtipování všech 8 fotek se automaticky načte nová sada. Novou sadu můžeš načíst i ikonou Obnovit."
       />
 
-      <div id="tipovani" ref={feedContentRef} tabIndex={-1} className="scroll-mt-40 px-2 py-4 sm:p-4">
+      <div id="tipovani" ref={feedContentRef} tabIndex={-1} className="scroll-mt-40 px-1 pb-4 sm:px-4">
         {loading ? <p className="text-slate-600">Načítám…</p> : null}
         {err ? <p className="text-rose-700">{err}</p> : null}
         {!loading && !err && posts.length === 0 ? <p className="text-slate-600">V této filtraci zatím nic není.</p> : null}
@@ -333,7 +333,7 @@ export default function FeedPage() {
               framelessImages
               highlightGuessed={post.images?.some((image) => image.viewerGuessedAge != null)}
               hideChallengeTags
-              imageTileClassName="mx-auto w-3/4"
+              imageTileClassName="awFeedTile w-full"
               onAgeGuess={handleGuess}
               onHideImage={handleToggleHiddenImage}
               onPostChanged={async () => {}}

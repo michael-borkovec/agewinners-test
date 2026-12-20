@@ -9,7 +9,7 @@ import {
   present,
   type Row,
 } from "@/lib/cloudflare/inspiration-db";
-import { day, modes, scopes, topics } from "@/lib/inspiration";
+import { masked, day, modes, scopes, topics } from "@/lib/inspiration";
 export const runtime = "edge";
 const headers = {
   "Cache-Control": "private, no-store",
@@ -116,28 +116,57 @@ export async function GET(request: Request) {
     quiz: "a.mode!='read'",
     locks: "a.mode='mask'",
   };
-  const where = Object.hasOwn(conditions, tab) ? conditions[tab] : "1";
-  const rows = await db
-    .prepare(
-      select +
-        ` AND (${where}) AND (?7='' OR (?1<>'' AND a.owner=?7 AND ${signed})) AND (a.scope!='draft' OR ?2='mine') AND instr(a.topics,?3)>0 AND instr(lower(a.title||' '||a.intro),lower(?4))>0 ORDER BY ${["tips", "publicTips", "waiting", "revealed"].includes(tab) ? "g.submitted" : "a.created"} DESC,a.id LIMIT 13 OFFSET ?5`,
-    )
-    .bind(
-      me,
-      tab,
-      topic,
-      term,
-      Math.max(0, Number(q.get("page")) | 0) * 12,
-      Date.now(),
-      q.get("author") || "",
-    )
-    .all<Row>();
+  const normalize = (s: string) =>
+    s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  const needle = normalize(term),
+    skip = Math.max(0, Number(q.get("page")) | 0) * 12;
+  const items = [];
+  let matched = 0;
+  for (let offset = needle ? 0 : skip; ;) {
+    const where = Object.hasOwn(conditions, tab) ? conditions[tab] : "1";
+    const rows = await db
+      .prepare(
+        select +
+          ` AND (${where}) AND (?7='' OR (?1<>'' AND a.owner=?7 AND ${signed})) AND (a.scope!='draft' OR ?2='mine') AND instr(a.topics,?3)>0 ORDER BY ${["tips", "publicTips", "waiting", "revealed"].includes(tab) ? "g.submitted" : "a.created"} DESC,a.id LIMIT ?4 OFFSET ?5`,
+      )
+      .bind(
+        me,
+        tab,
+        topic,
+        needle ? 50 : 13,
+        offset,
+        Date.now(),
+        q.get("author") || "",
+      )
+      .all<Row>();
+    for (const row of rows.results) {
+      const item = await present(row, me, false);
+      if (needle) {
+        const body = item.open
+          ? row.body.replace(/\[\[([^|\]]+)(?:\|[^\]]*)?\]\]/g, "$1")
+          : row.mode === "mask"
+            ? masked(row.body)
+            : "";
+        if (
+          !normalize(
+            [item.title, item.intro, item.author, ...item.topics, body].join(
+              " ",
+            ),
+          ).includes(needle) ||
+          matched++ < skip
+        )
+          continue;
+      }
+      items.push(item);
+      if (items.length === 13) break;
+    }
+    if (!needle || items.length === 13 || rows.results.length < 50) break;
+    offset += rows.results.length;
+  }
   return json({
-    items: await Promise.all(
-      rows.results.slice(0, 12).map((row) => present(row, me, false)),
-    ),
+    items: items.slice(0, 12),
     member: !!me,
-    more: rows.results.length > 12,
+    more: items.length > 12,
     days: await delay(),
   });
 }

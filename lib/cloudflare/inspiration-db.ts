@@ -62,15 +62,23 @@ export async function present(
   } = row;
   const own = row.owner === me;
   const { open, identified } = disclosure(row, own, Date.now());
-  const body = !detail
-    ? ""
-    : own && row.scope === "draft"
+  const visible =
+    own && row.scope === "draft"
       ? row.body
       : open
         ? row.body.replace(/\[\[([^|\]]+)(?:\|[^\]]*)?\]\]/g, "$1")
         : mode === "gate"
           ? ""
           : masked(row.body);
+  const fragments =
+    detail && mode === "mask" && !open
+      ? row.body
+          .split(/(\[\[[\s\S]*?\]\])/g)
+          .map((text, index) => ({
+            text: masked(text),
+            locked: index % 2 === 1,
+          }))
+      : undefined;
   const ages =
     detail && open && count
       ? (
@@ -123,7 +131,10 @@ export async function present(
     id,
     title,
     intro,
-    body,
+    body: detail ? visible : "",
+    fragments,
+    locks: mode === "mask" ? (row.body.match(/\[\[/g) || []).length : 0,
+    minutes: Math.max(1, Math.ceil(row.body.trim().split(/\s+/).length / 210)),
     topics: JSON.parse(row.topics),
     scope,
     mode,

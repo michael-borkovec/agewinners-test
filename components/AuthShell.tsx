@@ -894,8 +894,8 @@ export default function AuthShell({ children }: AuthShellProps) {
       return;
     }
     if(p==="/"||isAuthEntryRoute(p)){
- try{const [id,at]=JSON.parse(sessionStorage.getItem("aw.story")||"[]")
- if(/^[a-f0-9-]{36}$/.test(id)&&Date.now()-at<3600000){sessionStorage.removeItem("aw.story");router.replace("/inspirace?id="+id);return}
+ try{const [id,at]=JSON.parse(sessionStorage.getItem("aw.story")||localStorage.getItem("aw.story")||"[]")
+ if(/^[a-f0-9-]{36}$/.test(id)&&Date.now()-at<3600000){sessionStorage.removeItem("aw.story");localStorage.removeItem("aw.story");router.replace("/inspirace?id="+id);return}
  }catch{}
  }
  if (isAuthEntryRoute(p)) {

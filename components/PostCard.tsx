@@ -536,7 +536,7 @@ function PhotoTile(props: {
             className={imageShellClass}
             title={zoomHint}
           >
-            <div className={`${imageInnerClass} ${props.guideFeedGuess ? "max-h-[min(38svh,380px)] bg-slate-50" : ""}`}>
+            <div className={`${imageInnerClass} ${props.guideFeedGuess ? "max-h-[63svh]" : ""}`}>
               <img
                 src={responsiveImage.src || thumb}
                 srcSet={responsiveImage.srcSet}
@@ -633,6 +633,7 @@ function PhotoTile(props: {
               imageId={imageId}
               initialAge={initialGuessAge}
               lockAfterSubmit={!isSuperUser}
+              feed={props.tileClassName?.includes("awFeedTile")}
               showTextControls={props.guideFeedGuess && (introductoryMode ? introductoryMode.preference?.enabled === true : true)}
               onSubmit={onSubmitGuess}
             />

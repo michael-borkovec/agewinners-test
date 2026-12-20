@@ -50,6 +50,9 @@ export function disclosure(
   return { open, identified };
 }
 export type Article = {
+  minutes: number;
+  locks: number;
+  fragments?: { text: string; locked: boolean }[];
   taken: string[];
   id: string;
   title: string;
@@ -95,7 +98,7 @@ export async function call<T>(params: string, data?: unknown): Promise<T> {
         }
       : {}),
   });
-  const result = await response.json() as T & {error?:string};
+  const result = (await response.json()) as T & { error?: string };
   if (!response.ok) throw Error(result.error || "Akci se nepodařilo dokončit.");
   return result;
 }
