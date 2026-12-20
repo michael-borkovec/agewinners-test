@@ -100,6 +100,7 @@ export default function Inspiration() {
           <a href="/login">AgeWinners · Přihlásit se</a>
         )}
       </div>
+      <div id="storyConsent" className="empty:hidden" />
       {writing ? (
         <InspirationEditor
           draft={id ? result?.items[0] : undefined}
