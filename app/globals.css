@@ -152,6 +152,7 @@ body:has(.aw-theme-toggle) .aw-theme-header { padding-right: 3.5rem; }
 }
 :root:not([data-aw-theme="dark"]) .aw-invite-copy-text:hover { background-color: #eaf8ed; }
 
+:root:not([data-aw-theme]) .aw-auth-surface img[src="/aw-v4.svg"],
 :root[data-aw-theme="dark"] :is(img[src^="/icons/nav/"], img[src="/aw-v4.svg"], img[src="/icons/action/help.png"], img[src="/icons/action/refresh.png"]) {
   filter: var(--aw-menu-shadow-filter);
 }
