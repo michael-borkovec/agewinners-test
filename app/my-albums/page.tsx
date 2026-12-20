@@ -403,7 +403,7 @@ export default function MyAlbumsPage() {
   const [editBusy, setEditBusy] = useState(false);
   const [createChangeOpen, setCreateChangeOpen] = useState(false);
   const [createChangeBusy, setCreateChangeBusy] = useState(false);
-  const [activeView, setActiveView] = useState<ChallengeView>("challenges");
+  const [activeView, setActiveView] = useState<ChallengeView>("changes");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [includeExperimental, setIncludeExperimental] = useState(false);
@@ -889,7 +889,7 @@ export default function MyAlbumsPage() {
     return (
       <div className="space-y-4">
         <div className="rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-5 shadow-[0_12px_30px_rgba(50,205,50,0.10)]">
-          <div className="text-lg font-bold text-slate-900">Výzvy a změny</div>
+          <div className="text-lg font-bold text-slate-900">Moje alba</div>
           <div className="mt-1 text-sm text-slate-500">Načítám…</div>
         </div>
       </div>
@@ -950,7 +950,7 @@ export default function MyAlbumsPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <PageSectionTitle
-                title="Výzvy a změny"
+                title="Moje alba"
                 iconPath={NAVIGATION_ICONS.challenges}
                 sizeClassName="text-[1.46rem]"
               />
@@ -959,9 +959,9 @@ export default function MyAlbumsPage() {
             <div className="flex items-start gap-2">
               <div className="flex items-center gap-1">
                 <HelpIconButton
-                  helpText="Výzvy sledují budoucí posun AW skóre. Změny jsou tvoje dosavadní kolekce postů a fotek.\n\nVýzvy jsou dočasné akce s cílem posunout AW skóre podle existujících pravidel AgeWinners.\n\nNa začátku výzvy se uloží aktuální AW skóre. Na konci se porovná s konečnou hodnotou. Výpočet AW skóre se tím nijak nemění.\n\nZměny jsou přejmenovaná alba: zpětné kolekce postů a fotek, které mohou popisovat proměnu uživatele v čase."
+                  helpText="Alba umožňují seskupit příspěvky a fotografie. Osobní příběh můžeš zveřejnit v Inspiraci."
                   helpKey="changes-overview"
-                  modalTitle="Nápověda - výzvy a změny"
+                  modalTitle="Nápověda – moje alba"
                 />
                 {activeView === "photos" ? (
                   <button
@@ -985,9 +985,7 @@ export default function MyAlbumsPage() {
             </div>
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
-            <ViewTabButton active={activeView === "challenges"} onClick={() => setActiveView("challenges")}>
-              Výzvy
-            </ViewTabButton>
+            <a className="px-3 py-2 font-semibold text-emerald-700" href="/inspirace?topic=Osobn%C3%AD%20v%C3%BDzvy">Osobní výzvy v Inspiraci →</a>
             <ViewTabButton active={activeView === "changes"} onClick={() => setActiveView("changes")}>
               Změny
             </ViewTabButton>

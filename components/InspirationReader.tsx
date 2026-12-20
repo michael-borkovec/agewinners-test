@@ -119,6 +119,14 @@ export default function InspirationReader({
         </a>
       ) : (
         <>
+          {a.profile && (
+            <a
+              className="block text-sm"
+              href={"/inspirace?author=" + a.profile}
+            >
+              Další články autora →
+            </a>
+          )}
           {a.body && (
             <div className="whitespace-pre-wrap text-[17px] leading-8">
               {a.body}
@@ -146,7 +154,8 @@ export default function InspirationReader({
                     : days === 1
                       ? "Za jeden den"
                       : "Po uplynutí lhůty (" + days + " dní)"}{" "}
-                  se dozvíš skutečný věk a odemkneš příběh.
+                  se dozvíš skutečný věk a odemkneš příběh. Tipy se započítávají
+                  do AW.
                 </p>
               )}
               {!member ? (

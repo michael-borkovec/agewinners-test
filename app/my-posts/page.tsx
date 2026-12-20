@@ -288,6 +288,7 @@ export default function MyPostsPage() {
           Moje alba
         </Link>
         <div className="mb-4">
+          <a className="mb-4 inline-block font-semibold text-emerald-700" href="/inspirace?tab=mine">Moje články →</a>
           <NewPostForm onCreated={reload} />
         </div>
 

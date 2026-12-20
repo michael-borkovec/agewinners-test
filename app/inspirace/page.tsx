@@ -13,6 +13,7 @@ const tabs = {
   quiz: "S tipováním",
   locks: "Skrývač",
   tips: "Tipy z článků",
+  publicTips: "Tipy z veřejných článků",
   waiting: "Čekající",
   revealed: "Odhalené",
 };
@@ -23,7 +24,9 @@ export default function Inspiration() {
     [error, setError] = useState(""),
     [rev, setRev] = useState(0);
   useEffect(() => {
-    setQuery(location.search);
+    const safe = new URLSearchParams(location.search);
+    for (const key of ["photo", "counts", "posts", "related"]) safe.delete(key);
+    setQuery("?" + safe);
   }, []);
   useEffect(() => {
     if (query === null) return;
@@ -74,7 +77,9 @@ export default function Inspiration() {
     >
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">
-          <a href="/inspirace">{id ? "← " : ""}Inspirace</a>
+          <a href="/inspirace">
+            {id || params.has("author") ? "← " : ""}Inspirace
+          </a>
         </h1>
         {result?.member && !id && !writing && (
           <button className="storyPrimary" onClick={() => setWriting(true)}>
@@ -94,6 +99,11 @@ export default function Inspiration() {
         <>
           {!id && (
             <section className="storyCard space-y-4">
+              {params.has("author") && (
+                <a href="/inspirace">
+                  Články vybraného autora · Zrušit filtr ×
+                </a>
+              )}
               <div className="flex flex-wrap gap-3">
                 {Object.entries(tabs)
                   .filter(

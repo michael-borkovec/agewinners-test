@@ -155,6 +155,14 @@ for (const timing of ["now", "later"]) {
     (await item()).body,
     timing === "now" ? "Bylo mi 42 let" : "Bylo mi tajné let",
   );
+  const publicTips = await read("tab=publicTips");
+  assert.ok(publicTips.items.some((x) => x.id === id));
+  const byAuthor = await read("author=a");
+  assert.equal(
+    byAuthor.items.some((x) => x.id === id),
+    timing === "now",
+  );
+  assert.deepEqual(await read("related=1"), []);
   await read("counts");
   await read("tab=tips");
 }

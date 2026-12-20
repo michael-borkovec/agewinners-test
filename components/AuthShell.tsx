@@ -137,7 +137,7 @@ function BrandLogo({
         <button
           type="button"
           onClick={onMobileToggleMenu}
-          className="flex min-h-12 w-[64px] shrink-0 flex-col items-center justify-center rounded-xl px-1 py-1 text-center text-emerald-800 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-200 min-[1150px]:hidden"
+          className="flex min-h-12 w-10 shrink-0 flex-col items-center justify-center rounded-xl px-1 py-1 text-center text-emerald-800 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-200 min-[1150px]:hidden"
           aria-label={mobileMenuOpen ? "Skrýt hlavní menu" : "Zobrazit hlavní menu"}
           title={mobileMenuOpen ? "Skrýt hlavní menu" : "Zobrazit hlavní menu"}
         >
@@ -159,7 +159,7 @@ function BrandLogo({
         </Link>
 
         <div className="min-w-0 translate-x-1.5 pt-0.5 min-[1150px]:hidden">
-          <div className="truncate text-[1.25rem] font-semibold leading-tight text-slate-800 min-[380px]:text-[1.45rem]">
+          <div className="truncate text-sm font-semibold leading-tight text-slate-800 min-[380px]:text-lg sm:text-xl">
             Age<span className="text-[#32CD32]">Winners</span>
           </div>
           <nav className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] italic leading-tight text-slate-600">
@@ -1067,6 +1067,7 @@ export default function AuthShell({ children }: AuthShellProps) {
               onMobileToggleMenu={() => setMobileNavOpen((v) => !v)}
             />
 
+            <nav className="flex items-center gap-1 min-[1150px]:hidden" aria-label="Komunikace">{navItemsWithCounts.filter(item=>item.badgeKey).map(item=><Link className="relative grid size-8 place-items-center" key={item.href} href={item.href} aria-label={item.label}><img alt="" src={item.iconPath} className="size-6"/>{item.badgeCount>0&&<span className="absolute -top-1 -right-1 rounded-full bg-rose-600 px-1 text-[10px] text-white">{item.badgeCount}</span>}</Link>)}</nav>
             <div className="relative min-[1150px]:hidden">
               <button
                 type="button"
@@ -1188,7 +1189,7 @@ export default function AuthShell({ children }: AuthShellProps) {
             <div className="mx-auto max-w-6xl px-3 py-1.5 min-[380px]:px-4">
               {mobileNavOpen ? (
                 <div className="grid grid-cols-2 gap-1.5 pb-1.5 min-[420px]:grid-cols-3">
-                  {navItemsWithCounts.map((item) => (
+                  {navItemsWithCounts.filter(item=>!item.badgeKey).map((item) => (
                     <AppNavLink
                       key={item.href}
                       href={item.href}

@@ -1060,6 +1060,7 @@ export default function OtherUserProfilePage() {
                     </span>
                   ))}
                 </div>
+                {!isTestProfilePreview&&<a className="mt-2 inline-block text-sm font-semibold text-emerald-700" href={"/inspirace?author="+encodeURIComponent(userId)}>Články v Inspiraci →</a>}
                 {safeText(profile.bio) ? <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-700">{safeText(profile.bio)}</p> : null}
               </div>
             </div>

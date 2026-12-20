@@ -39,6 +39,26 @@ export async function GET(request: Request) {
       .first();
     return json(counts);
   }
+  if (q.has("related") && me) {
+    const ids = (q.get("related") || "")
+      .split(",")
+      .map(Number)
+      .filter((x) => Number.isSafeInteger(x) && x > 0)
+      .slice(0, 40);
+    const candidates = await db
+      .prepare(
+        select +
+          " AND a.linked IN (SELECT value FROM json_each(?2)) AND a.scope!='draft' AND (a.mode='read' OR g.reveal<=?3) LIMIT 12",
+      )
+      .bind(me, JSON.stringify(ids), Date.now())
+      .all<Row>();
+    const links = [];
+    for (const row of candidates.results) {
+      if ((await present(row, me, true)).linked)
+        links.push({ post: row.linked, id: row.id, title: row.title });
+    }
+    return json(links);
+  }
   if (q.has("posts") && me)
     return json(
       (
@@ -83,10 +103,13 @@ export async function GET(request: Request) {
   const tab = q.get("tab") || "",
     topic = q.get("topic") || "",
     term = (q.get("q") || "").slice(0, 100);
+  const signed =
+    "(a.owner=?1 OR a.alias='' OR g.reveal<=?6 OR g.submitted<=?6-86400000)";
   const conditions: Record<string, string> = {
     mine: "a.owner=?1",
     saved: "x.saved=1",
-    network: contact,
+    network: contact + " AND " + signed,
+    publicTips: "a.scope='public' AND g.submitted IS NOT NULL",
     tips: "g.submitted IS NOT NULL",
     waiting: "g.reveal>unixepoch()*1000",
     revealed: "g.reveal<=unixepoch()*1000",
@@ -97,9 +120,17 @@ export async function GET(request: Request) {
   const rows = await db
     .prepare(
       select +
-        ` AND (${where}) AND (a.scope!='draft' OR ?2='mine') AND instr(a.topics,?3)>0 AND instr(lower(a.title||' '||a.intro),lower(?4))>0 ORDER BY ${["tips", "waiting", "revealed"].includes(tab) ? "g.submitted" : "a.created"} DESC,a.id LIMIT 13 OFFSET ?5`,
+        ` AND (${where}) AND (?7='' OR (?1<>'' AND a.owner=?7 AND ${signed})) AND (a.scope!='draft' OR ?2='mine') AND instr(a.topics,?3)>0 AND instr(lower(a.title||' '||a.intro),lower(?4))>0 ORDER BY ${["tips", "publicTips", "waiting", "revealed"].includes(tab) ? "g.submitted" : "a.created"} DESC,a.id LIMIT 13 OFFSET ?5`,
     )
-    .bind(me, tab, topic, term, Math.max(0, Number(q.get("page")) | 0) * 12)
+    .bind(
+      me,
+      tab,
+      topic,
+      term,
+      Math.max(0, Number(q.get("page")) | 0) * 12,
+      Date.now(),
+      q.get("author") || "",
+    )
     .all<Row>();
   return json({
     items: await Promise.all(

@@ -22,6 +22,7 @@
 
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
+import {call as readInspiration} from "@/lib/inspiration";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -1470,6 +1471,14 @@ export default function MyTipsPage() {
   ]);
 
   const displayedGroups = visibleGroups;
+  const [related,setRelated]=useState<{post:number;id:string;title:string}[]>([]);
+  const relatedIds=displayedGroups.map(g=>g.postId).join(",");
+  useEffect(()=>{
+    let current=true;
+    if(relatedIds) void readInspiration<typeof related>("?related="+relatedIds).then(rows=>{if(current)setRelated(rows)}).catch(()=>{if(current)setRelated([])});
+    return ()=>{current=false};
+  },[relatedIds]);
+
   const hasActiveFilter = onlyAlbums || filterCats.length > 0 ||
     (statusFilters.length > 0 && statusFilters.length < statusOptions.length) ||
     visibilityFilters.some((value) => value !== "vsechny");
@@ -1585,7 +1594,7 @@ export default function MyTipsPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <nav className="flex flex-wrap gap-4 mb-4 text-sm font-semibold"><button onClick={()=>setStatusFilters([])}>Všechny</button><button onClick={()=>setStatusFilters(["odhalene"])}>Odhalené</button><button onClick={()=>setStatusFilters(["anonymni","bez_komentaru"])}>Čekající</button><Link href="/inspirace?tab=tips">Tipy z článků →</Link></nav>
+      <nav className="flex flex-wrap gap-4 mb-4 text-sm font-semibold"><button onClick={()=>setStatusFilters([])}>Všechny</button><button onClick={()=>setStatusFilters(["odhalene"])}>Odhalené</button><button onClick={()=>setStatusFilters(["anonymni","bez_komentaru"])}>Čekající</button><Link href="/inspirace?tab=publicTips">Tipy z veřejných článků →</Link></nav>
       <SectionHeaderFilter title="Moje tipy"
         iconPath={NAVIGATION_ICONS.tips}
         refreshIconPath="/icons/action/refresh.png"
@@ -1706,6 +1715,7 @@ export default function MyTipsPage() {
                         ) : null}
                       </div>
 
+                      {revealMeta.groupRevealed && related.filter(x=>x.post===Number(g.postId)).map(x=><a className="block text-sm font-bold text-emerald-700" key={x.id} href={"/inspirace?id="+x.id}>Inspirace · {x.title} →</a>)}
                       {headerTitle ? <div className="mt-0.5 text-sm font-semibold text-slate-900">{headerTitle}</div> : null}
 
                       {!groupRevealed ? (
