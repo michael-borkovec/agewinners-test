@@ -1585,8 +1585,8 @@ export default function MyTipsPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <SectionHeaderFilter
-        title="Moje tipy"
+      <nav className="flex flex-wrap gap-4 mb-4 text-sm font-semibold"><button onClick={()=>setStatusFilters([])}>Všechny</button><button onClick={()=>setStatusFilters(["odhalene"])}>Odhalené</button><button onClick={()=>setStatusFilters(["anonymni","bez_komentaru"])}>Čekající</button><Link href="/inspirace?tab=tips">Tipy z článků →</Link></nav>
+      <SectionHeaderFilter title="Moje tipy"
         iconPath={NAVIGATION_ICONS.tips}
         refreshIconPath="/icons/action/refresh.png"
         refreshActiveIconPath="/ui/refresh-rot.gif"

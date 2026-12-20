@@ -26,6 +26,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import {useArticleCounts} from "@/hooks/useArticleCounts";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -100,14 +101,14 @@ const INFO_LINKS = [
   { href: "/privacy-terms", label: "Soukromí & podmínky" },
 ] as const;
 const APP_NAV_ITEMS: AppNavItem[] = [
-  { href: "/", label: "Feed", iconPath: NAVIGATION_ICONS.feed },
+  { href: "/", label: "Tipování", iconPath: NAVIGATION_ICONS.feed },
+  { href: "/inspirace", label: "Inspirace", iconPath: "/icons/nav/inspirace.svg" },
   { href: "/my-posts", label: "Moje posty", iconPath: NAVIGATION_ICONS.posts },
   { href: "/my-tips", label: "Moje tipy", iconPath: NAVIGATION_ICONS.tips },
-  { href: "/my-albums", label: "Moje výzvy", iconPath: NAVIGATION_ICONS.challenges },
   { href: "/network", label: "Moje síť", iconPath: NAVIGATION_ICONS.network },
+  { href: "/stats", label: "Můj vývoj", iconPath: NAVIGATION_ICONS.stats },
   { href: "/messages", label: "Zprávy", iconPath: NAVIGATION_ICONS.messages, badgeKey: "messages" },
   { href: "/notifications", label: "Upozornění", iconPath: NAVIGATION_ICONS.notifications, badgeKey: "notifications", badgeTone: "rose" },
-  { href: "/stats", label: "Můj vývoj", iconPath: NAVIGATION_ICONS.stats },
 ];
 
 function canSeeAdminMenu(role: string | null | undefined) {
@@ -136,7 +137,7 @@ function BrandLogo({
         <button
           type="button"
           onClick={onMobileToggleMenu}
-          className="flex min-h-12 w-[64px] shrink-0 flex-col items-center justify-center rounded-xl px-1 py-1 text-center text-emerald-800 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-200 md:hidden"
+          className="flex min-h-12 w-[64px] shrink-0 flex-col items-center justify-center rounded-xl px-1 py-1 text-center text-emerald-800 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-200 min-[1150px]:hidden"
           aria-label={mobileMenuOpen ? "Skrýt hlavní menu" : "Zobrazit hlavní menu"}
           title={mobileMenuOpen ? "Skrýt hlavní menu" : "Zobrazit hlavní menu"}
         >
@@ -148,7 +149,7 @@ function BrandLogo({
           </span>
         </button>
 
-        <Link href="/" className="hidden items-center gap-2 transition hover:opacity-90 md:-ml-3 md:flex">
+        <Link href="/" className="hidden items-center gap-2 transition hover:opacity-90 md:-ml-3 min-[1150px]:flex">
           {/* next/image redirects through an optimizer that is not available in the Cloudflare local Worker. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/Logo.png" alt="AgeWinners logo" width={90} height={60} className="translate-y-2" />
@@ -157,7 +158,7 @@ function BrandLogo({
           </span>
         </Link>
 
-        <div className="min-w-0 translate-x-1.5 pt-0.5 md:hidden">
+        <div className="min-w-0 translate-x-1.5 pt-0.5 min-[1150px]:hidden">
           <div className="truncate text-[1.25rem] font-semibold leading-tight text-slate-800 min-[380px]:text-[1.45rem]">
             Age<span className="text-[#32CD32]">Winners</span>
           </div>
@@ -178,7 +179,7 @@ function BrandLogo({
         </div>
       </div>
 
-      <nav className="ml-[90px] mt-[-6px] hidden flex-nowrap items-center gap-2 whitespace-nowrap text-[9.2px] italic leading-none text-slate-600 md:flex">
+      <nav className="ml-[90px] mt-[-6px] hidden flex-nowrap items-center gap-2 whitespace-nowrap text-[9.2px] italic leading-none text-slate-600 min-[1150px]:flex">
         {INFO_LINKS.map((item) => {
           const active = pathname === item.href;
           return (
@@ -211,7 +212,7 @@ function isAuthEntryRoute(pathname: string) {
 function isPublicStandaloneRoute(pathname: string) {
   return (
     isAuthEntryRoute(pathname) ||
-    pathname === DEMO_PATH ||
+    pathname === "/inspirace" || pathname === DEMO_PATH ||
     pathname === "/auth/callback" ||
     pathname === "/forgot-password" ||
     pathname === "/reset-password" ||
@@ -253,14 +254,14 @@ function AppNavLink({ href, label, iconPath, badgeCount = 0, badgeTone = "emeral
   const badgeClass = badgeTone === "rose" ? "bg-rose-600 text-white" : "bg-[#32CD32] text-white";
   const layoutClass = compact
     ? "min-h-11 min-w-0 flex-row gap-2 rounded-lg px-3 py-2 text-left text-sm"
-    : "min-w-[84px] flex-col gap-1 rounded-xl px-3 py-2 text-center text-sm";
+    : "min-w-[64px] flex-col gap-1 rounded-xl px-1 xl:px-2 py-2 text-center text-sm";
   const iconClass = compact ? "h-5 w-5" : "h-[2.1em] w-[2.1em]";
   const badgePositionClass = compact ? "right-1 top-1" : "right-2 top-2";
 
   return (
     <Link
       onClick={onClick}
-      className={`relative inline-flex items-center justify-center font-medium transition ${layoutClass} ${
+      className={`relative inline-flex items-center justify-center font-medium transition ${href==="/messages"&&!compact?"ml-4 xl:ml-12":""} ${layoutClass} ${
         isActive ? "bg-[#effdef] text-emerald-800 shadow-[0_10px_24px_rgba(50,205,50,0.14)]" : "text-slate-700 hover:bg-slate-100"
       }`}
       href={href}
@@ -892,7 +893,12 @@ export default function AuthShell({ children }: AuthShellProps) {
       if (!demoPersona && p !== DEMO_PATH) router.replace(DEMO_PATH);
       return;
     }
-    if (isAuthEntryRoute(p)) {
+    if(p==="/"||isAuthEntryRoute(p)){
+ try{const [id,at]=JSON.parse(sessionStorage.getItem("aw.story")||"[]")
+ if(/^[a-f0-9-]{36}$/.test(id)&&Date.now()-at<3600000){sessionStorage.removeItem("aw.story");router.replace("/inspirace?id="+id);return}
+ }catch{}
+ }
+ if (isAuthEntryRoute(p)) {
       router.replace("/");
     }
   }, [authLoading, demoPersona, isDemoSession, isLoggedIn, pathname, router]);
@@ -936,6 +942,7 @@ export default function AuthShell({ children }: AuthShellProps) {
     setProfileMenuOpen(false);
   }, [pathname]);
 
+  const counts=useArticleCounts(pathname||"/",isLoggedIn&&!isDemoSession);
   const showSidebarOnMobile =
     pathname === "/messages" || pathname === "/network" || pathname === "/stats" || isProfileSidebarRoute(pathname);
   const isAdminRoute = Boolean(pathname?.startsWith("/admin"));
@@ -1013,7 +1020,7 @@ export default function AuthShell({ children }: AuthShellProps) {
     );
   }
 
-  if (isPublicStandaloneRoute(pathname || "/")) {
+  if (pathname !== "/inspirace" && isPublicStandaloneRoute(pathname || "/")) {
     return (
       <AwDialogProvider>
         <AuthProvider session={session}>{children}</AuthProvider>
@@ -1029,7 +1036,7 @@ export default function AuthShell({ children }: AuthShellProps) {
     : PROFILE_DROPDOWN_LINKS;
   const navItemsWithCounts = APP_NAV_ITEMS.map((item) => ({
     ...item,
-    badgeCount: item.badgeKey === "messages" ? unreadMessages : item.badgeKey === "notifications" ? unreadNotifications : 0,
+    badgeCount: item.badgeKey === "messages" ? unreadMessages : item.badgeKey === "notifications" ? unreadNotifications : item.href==="/network"?counts.network:item.href==="/my-tips"?counts.tips:0,
   }));
 
   return (
@@ -1053,14 +1060,14 @@ export default function AuthShell({ children }: AuthShellProps) {
               </div>
             </div>
           )}
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 min-[380px]:gap-3 min-[380px]:px-4 md:gap-4 md:py-3">
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2 min-[380px]:gap-3 min-[380px]:px-4 md:gap-4 md:py-3">
             <BrandLogo
               pathname={pathname || "/"}
               mobileMenuOpen={mobileNavOpen}
               onMobileToggleMenu={() => setMobileNavOpen((v) => !v)}
             />
 
-            <div className="relative md:hidden">
+            <div className="relative min-[1150px]:hidden">
               <button
                 type="button"
                 onClick={() => setProfileMenuOpen((v) => !v)}
@@ -1111,7 +1118,7 @@ export default function AuthShell({ children }: AuthShellProps) {
               ) : null}
             </div>
 
-            <div className="hidden items-center gap-2 md:ml-8 md:flex">
+            <div className="hidden items-center gap-1 min-[1150px]:flex">
               <nav className="flex items-center gap-2">
                 {navItemsWithCounts.map((item) => (
                   <AppNavLink
@@ -1177,7 +1184,7 @@ export default function AuthShell({ children }: AuthShellProps) {
             </div>
           </div>
 
-          <div className="border-t border-slate-100 md:hidden">
+          <div className="border-t border-slate-100 min-[1150px]:hidden">
             <div className="mx-auto max-w-6xl px-3 py-1.5 min-[380px]:px-4">
               {mobileNavOpen ? (
                 <div className="grid grid-cols-2 gap-1.5 pb-1.5 min-[420px]:grid-cols-3">
@@ -1200,7 +1207,7 @@ export default function AuthShell({ children }: AuthShellProps) {
           </div>
         </header>
 
-        <div className={`mx-auto grid grid-cols-1 gap-6 px-4 py-6 ${isAdminRoute ? "max-w-[1600px]" : "max-w-6xl md:grid-cols-[288px_minmax(0,1fr)]"}`}>
+        <div className={`mx-auto grid grid-cols-1 gap-6 px-4 py-6 ${isAdminRoute ? "max-w-[1600px]" : (pathname==="/"||pathname==="/inspirace")?"max-w-[1440px] md:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_300px]":"max-w-6xl md:grid-cols-[260px_minmax(0,1fr)]"}`}>
           {!isAdminRoute ? (
             <aside className={`${showSidebarOnMobile ? "block" : "hidden"} aw-sidebar-scroll space-y-4 overflow-x-hidden md:sticky md:block md:top-24 md:h-[calc(100vh-160px)] md:overflow-auto`}>
               <LeftSidebar
@@ -1211,6 +1218,7 @@ export default function AuthShell({ children }: AuthShellProps) {
           ) : null}
 
           <main className="min-w-0">{children}</main>
+{(pathname==="/"||pathname==="/inspirace")&&<aside className="hidden xl:block"><div className="sticky top-28 rounded-2xl bg-white p-5 text-slate-800"><b>Objevuj AgeWinners</b><Link className="mt-4 block text-emerald-700" href={pathname==="/" ? "/inspirace":"/"}>{pathname==="/"?"Přečti si příběhy členů →":"Vyzkoušej si tipování →"}</Link><div data-ad-slot="sidebar" className="empty:hidden"/></div></aside>}
         </div>
         </div>
       </AuthProvider>

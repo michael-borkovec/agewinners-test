@@ -16,6 +16,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { PHOTO_CAPTION_MAX_LENGTH } from "@/lib/image/photo-caption";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 import { supabase } from "@/lib/supabaseClient";
 import { getLegacyPhotoCategoryFromTags, normalizeImageTags } from "@/lib/api/posts";
 import { normalizeAwDirectionKeys, type AwDirectionKey } from "@/lib/awDirections";
@@ -191,6 +192,7 @@ export async function uploadAndCreateImage(params: UploadAndCreateImageParams) {
         }),
       });
       reportProgress(100, "Fotka je nahraná");
+      trackAnalyticsEvent("photo_upload");
       return image;
     } catch (error) {
       await deleteR2Files({ bucket: BUCKET, paths: [uploaded.detailPath, uploaded.feedPath, uploaded.thumbPath] }).catch(() => undefined);
@@ -284,6 +286,7 @@ export async function uploadAndCreateImage(params: UploadAndCreateImageParams) {
     }
   }
   reportProgress(100, "Fotka je nahrana");
+  trackAnalyticsEvent("photo_upload");
   return inserted as any;
 }
 export async function getMyImageForEdit(imageId: number) {

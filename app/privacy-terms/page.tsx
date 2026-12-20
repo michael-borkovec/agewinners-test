@@ -9,6 +9,12 @@ export default function PrivacyTermsPage() {
   return (
     <div className="rounded-2xl bg-white p-6">
       <div className="mx-auto max-w-3xl space-y-6">
+        <section id="analytics" className="space-y-3">
+          <h2 className="text-lg font-semibold text-slate-900">Měření návštěvnosti a analytické cookies</h2>
+          <p className="text-sm leading-7 text-slate-700">Pouze s vaším dobrovolným souhlasem používáme Google Analytics 4 (Google Ireland Limited) k měření návštěvnosti, zdrojů příchodů, zařízení, zapojení a používání funkcí webu. Analytické cookies _ga a _ga_7XCKQ1NFMK mají nastavenou platnost nejvýše 180 dní od posledního obnovení. Volbu souhlasu uchováváme v tomto prohlížeči nejvýše 180 dní. Souhlas můžete kdykoli změnit tlačítkem Nastavení cookies. Odvolání zastaví další měření a odstraní analytické cookies v tomto prohlížeči; již odeslaná data tím nejsou vymazána.</p>
+          <p className="text-sm leading-7 text-slate-700">Do vlastních událostí neposíláme jména, e-maily, fotografie, obsah zpráv ani skutečný či tipovaný věk. Adresy stránek jsou očištěné od identifikátorů a parametrů. Reklamní personalizace a Google signals jsou vypnuté. Google zpracovává technické údaje při spojení s jeho servery; zpracování může zahrnovat přenos mimo EU.</p>
+          <a className="text-sm underline" href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Zásady ochrany soukromí Google</a>
+        </section>
         <div className="space-y-2">
           <h1 className="text-2xl font-bold text-slate-900">Soukromí a podmínky používání služby AgeWinners</h1>
           <p className="text-sm text-slate-600">Pracovní verze pro lokální testování. Údaje provozovatele budou doplněny před veřejným spuštěním.</p>

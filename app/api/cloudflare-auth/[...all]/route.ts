@@ -56,7 +56,16 @@ async function handle(request: Request) {
       return response;
     }
     const auth = getCloudflareAuth();
-    if (action !== "get-session" && action !== "sign-out" && action !== "sign-in/email") {
+    // A lingering demo session must not block switching to a real account.
+    // These are sign-in endpoints only; linking providers and account mutations
+    // remain subject to the demo guard. Better Auth still validates OAuth state.
+    const isAccountEntry = action === "get-session"
+      || action === "sign-out"
+      || action === "sign-in/email"
+      || (request.method === "POST" && action === "sign-in/social")
+      || ((request.method === "GET" || request.method === "POST")
+        && (action === "callback/google" || action === "callback/microsoft"));
+    if (!isAccountEntry) {
       const session = await auth.api.getSession({ headers: request.headers });
       if (session?.user.email.toLowerCase() === DEMO_EMAIL) {
         return Response.json({ error: "Tato akce v DEMU není dostupná." }, { status: 403 });

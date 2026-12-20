@@ -9,6 +9,7 @@
 
 import { supabase } from "@/lib/supabaseClient";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 export type CreateAgeGuessInput = {
   imageId: number;
@@ -216,6 +217,7 @@ export async function createAgeGuess(
         return { ok: false, message: payload?.error ?? "Nepodařilo se uložit tip." };
       }
       if (typeof window !== "undefined") window.dispatchEvent(new Event("aw-age-guess-saved"));
+      trackAnalyticsEvent("age_guess");
       return { ok: true, guessId: payload.guess.id, guessedAge: payload.guess.guessedAge ?? guessedAge };
     } catch {
       return { ok: false, message: "Nepodařilo se spojit se serverem." };
@@ -240,10 +242,12 @@ export async function createAgeGuess(
     .maybeSingle();
 
   if (guessError) {
+    trackAnalyticsEvent("age_guess");
     return { ok: true, guessId, guessedAge };
   }
 
   const confirmedAge = toInt((guessRow as { guessed_age?: unknown } | null)?.guessed_age) ?? guessedAge;
+  trackAnalyticsEvent("age_guess");
   return { ok: true, guessId, guessedAge: confirmedAge };
 }
 
@@ -277,5 +281,6 @@ export async function createAlbumGuess(
     return { ok: false, message: "RPC vrátila neplatný počet vložených tipů." };
   }
 
+  if (insertedCount > 0) trackAnalyticsEvent("age_guess");
   return { ok: true, insertedCount };
 }

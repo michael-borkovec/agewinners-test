@@ -14,6 +14,7 @@ import { useSearchParams } from "next/navigation";
 import AuthProviderButtons from "@/components/auth/AuthProviderButtons";
 import { signUpWithEmail } from "../../lib/api/auth";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 const minimumPasswordLength = isCloudflareBackend ? 8 : 6;
 
@@ -131,7 +132,9 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
+      trackAnalyticsEvent("registration_start");
       await signUpWithEmail({ email, password, dateOfBirth: normalizedDateOfBirth, referralSlug: referralSlug || null });
+      trackAnalyticsEvent("sign_up");
       setRegistered(true);
     } catch (e: unknown) {
       console.error(e);

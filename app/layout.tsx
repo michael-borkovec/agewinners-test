@@ -6,6 +6,8 @@ import "./globals.css";
 
 import AuthShell from "@/components/AuthShell";
 import ThemeToggle from "@/components/ThemeToggle";
+import AnalyticsConsent from "@/components/AnalyticsConsent";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "AgeWinners",
@@ -40,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </svg>
         <AuthShell>{children}</AuthShell>
         <ThemeToggle />
+        <Suspense fallback={null}><AnalyticsConsent /></Suspense>
       </body>
     </html>
   );

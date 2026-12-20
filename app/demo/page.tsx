@@ -18,7 +18,6 @@ export default function DemoPage() {
   const [busy,setBusy] = useState(true);
   const [pending,setPending] = useState<string|null>(null);
   const [error,setError] = useState("");
-  const [search,setSearch] = useState("");
   const [requestStatus, setRequestStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [requestError, setRequestError] = useState("");
 
@@ -72,18 +71,35 @@ export default function DemoPage() {
     }
   }
 
-  const visible=profiles?.filter(profile=>profile.name.toLocaleLowerCase("cs").includes(search.trim().toLocaleLowerCase("cs")));
   return <main className="aw-auth-surface min-h-screen text-white">
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
-      <header className="rounded-2xl border border-white/15 bg-white/8 p-6 sm:p-10">
+    <div className="mx-auto max-w-7xl px-5 pt-6 pb-24 sm:px-10 sm:pt-8">
+      <header className="text-center">
         <div className="aw-theme-header flex flex-wrap items-center justify-between gap-4">
-          <Link className="text-xl font-bold tracking-tight" href="/">Age<span className="text-[#98f398]">Winners</span></Link>
-          {profiles ? <button type="button" className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/10" onClick={()=>void signOutCloudflare().then(()=>window.location.assign("/login")).catch(()=>setError("Odhlášení se nepodařilo."))}>Odhlásit se</button> : <Link href="/login" className="text-sm font-semibold text-[#b4f6b4] underline underline-offset-4">Zpět na přihlášení</Link>}
+          <div className="relative text-left">
+            <Link href="/" className="flex items-center gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/Logo.png" alt="" width={90} height={60} className="w-14 rounded-xl bg-white sm:w-[90px] [html[data-aw-theme=light]_&]:bg-transparent" />
+              <span className="text-xl font-semibold leading-tight sm:mb-4 sm:text-[1.88rem] [html[data-aw-theme=light]_&]:text-slate-800">Age<span className="text-[#32CD32]">Winners</span></span>
+            </Link>
+            <nav aria-label="Informace o AgeWinners" className="mt-1 flex gap-2 text-[10px] italic sm:absolute sm:bottom-0 sm:left-[98px] sm:whitespace-nowrap">
+              <Link className="hover:underline" href="/about">O nás</Link>
+              <Link className="hover:underline" href="/help">Nápověda</Link>
+              <Link className="hover:underline" href="/privacy-terms">Soukromí &amp; podmínky</Link>
+            </nav>
+          </div>
+          {profiles ? <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-800/20 bg-white px-4 text-sm font-semibold text-emerald-950 shadow-sm transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-500" onClick={()=>void signOutCloudflare().then(()=>window.location.assign("/login")).catch(()=>setError("Odhlášení se nepodařilo."))}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5"/></svg>
+            Odhlásit se
+          </button> : <Link href="/login" className="text-sm font-semibold text-[#b4f6b4] underline underline-offset-4">Zpět na přihlášení</Link>}
         </div>
-        <h1 className="mt-7 text-3xl font-bold tracking-tight sm:text-5xl">Prohlédni si AgeWinners v DEMU</h1>
-        <p className="mt-3 max-w-xl text-base leading-relaxed text-white/80">Podívej se, jak AgeWinners funguje z pohledu jednoho z ukázkových AI účtů.</p>
-        <details className="mt-5 max-w-xl rounded-xl border border-white/15 p-4 text-sm">
-          <summary className="cursor-pointer font-semibold text-[#b4f6b4]">O demu</summary>
+        <h1 className="mt-5 flex flex-wrap items-center justify-center gap-3 text-3xl font-bold tracking-tight sm:text-4xl">Vyzkoušej si AgeWinners <span className="inline-flex items-center gap-2 rounded-lg bg-emerald-950 px-3 py-2 text-sm font-bold tracking-widest text-emerald-50 shadow-sm ring-1 ring-emerald-400/50"><span aria-hidden="true" className="size-2 rounded-full bg-[#32CD32]"/>DEMO</span></h1>
+        <p className="mt-2 text-base text-white/80">Vyber si ukázkový AI profil a prohlédni si AgeWinners jeho očima.</p>
+        <details className="group mx-auto mt-4 max-w-xl rounded-2xl text-sm open:bg-white/8 open:pb-4 open:px-4 open:pt-2">
+          <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-4 font-semibold text-[#b4f6b4] transition hover:bg-emerald-500/20 [&::-webkit-details-marker]:hidden">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25"/></svg>
+            O demu
+            <svg aria-hidden="true" className="transition-transform group-open:rotate-180" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
           <p className="mt-2 text-white/80">Můžeš procházet obsah, číst zprávy a zkusit tipnout věk. Tvoje prohlížení a zkušební tipy se neukládají a zprávy se neodesílají.</p>
         </details>
       </header>
@@ -123,30 +139,23 @@ export default function DemoPage() {
         {requestError && <p role="alert" className="text-sm text-red-200">{requestError}</p>}
       </section>
       </div>}
-      {profiles && <section className="mt-8">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="text-2xl font-semibold tracking-tight">Vyber AI účet</h2>
-          <label className="grid gap-1 text-sm font-semibold">Hledat podle jména<input className="rounded-lg border border-white/20 bg-white px-3 py-2 font-normal text-slate-950" value={search} onChange={event=>setSearch(event.target.value)} type="search" placeholder="Například Hana" /></label>
-        </div>
-        <div className="mt-4 grid gap-2.5 min-[420px]:grid-cols-2 lg:grid-cols-4">
-          {visible?.map((profile,index)=>{
+      {profiles && <section className="mt-5">
+        <h2 className="sr-only">Vyber AI účet</h2>
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 xl:grid-cols-7">
+          {profiles.map((profile,index)=>{
             const name = profile.name.replace(/^AI\s+/,"");
-            return <button type="button" key={profile.id} disabled={pending!==null} onClick={()=>void chooseProfile(profile)} className="flex min-h-[94px] overflow-hidden rounded-xl border border-white/15 bg-white/8 text-left transition hover:border-[#98f398] focus-visible:outline-2 focus-visible:outline-[#98f398] disabled:opacity-60">
-              <span aria-hidden="true" className={`relative grid w-[74px] shrink-0 place-items-center font-bold ${avatarColors[index%avatarColors.length]}`}>
+            return <button type="button" key={profile.id} disabled={pending!==null} onClick={()=>void chooseProfile(profile)} className="group min-w-0 self-start rounded-2xl text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#98f398] disabled:opacity-60">
+              <span aria-hidden="true" className={`relative grid aspect-[4/5] w-full place-items-center overflow-hidden rounded-2xl border border-white/15 text-4xl font-bold transition-shadow group-hover:ring-2 group-hover:ring-emerald-400 group-hover:shadow-lg group-hover:shadow-emerald-500/20 ${avatarColors[index%avatarColors.length]}`}>
                 {name.charAt(0)}
                 {Boolean(profile.hasAvatar) && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={api+"?avatar="+encodeURIComponent(profile.id)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[center_35%]" onError={event=>{event.currentTarget.hidden=true;}} />
+                  <img src={api+"?avatar="+encodeURIComponent(profile.id)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[center_35%] motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105" onError={event=>{event.currentTarget.hidden=true;}} />
                 )}
               </span>
-              <span className="flex min-w-0 flex-1 flex-col items-start justify-between gap-2 p-2.5">
-                <span className="max-w-full break-words font-semibold">{name}</span>
-                <span className="rounded-md border border-[#98f398]/60 px-2 py-1 text-xs font-semibold text-[#b4f6b4]">{pending===profile.id?"Otevírám…":"Otevřít →"}</span>
-              </span>
+              <span className="mt-2 block break-words text-lg font-semibold group-hover:text-[#b4f6b4]">{name}{pending===profile.id ? " …" : ""}</span>
             </button>;
           })}
         </div>
-        {visible?.length===0 && <p className="mt-4 text-white/80">Žádný AI účet neodpovídá hledání.</p>}
       </section>}
     </div>
   </main>;

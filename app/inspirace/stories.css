@@ -1,0 +1,61 @@
+/* Inspiration typography and form controls for both AW themes. */
+.storyCard {
+  background: white;
+  color: #142744;
+  padding: clamp(16px, 3vw, 30px);
+  border-radius: 20px;
+  box-shadow: 0 6px 24px #06362409;
+  overflow-wrap: anywhere;
+}
+.story :is(input:not([type="checkbox"], [type="range"]), textarea, select) {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  border: 1px solid #879eaa88;
+  border-radius: 10px;
+  padding: 10px;
+  color: inherit;
+  background: transparent;
+}
+.story select option {
+  color: #142744;
+  background: white;
+}
+.story button,
+.story summary,
+.story a {
+  cursor: pointer;
+  font-weight: 600;
+}
+.story button:disabled {
+  opacity: 0.55;
+}
+.story button[aria-pressed="true"],
+.story summary,
+.story a:hover {
+  color: #048449;
+}
+.story .storyPrimary,
+.story .storyPrimary:hover {
+  display: inline-flex;
+  background: #047849;
+  color: white;
+  border-radius: 12px;
+  padding: 11px 18px;
+  font-weight: 650;
+}
+.story input {
+  accent-color: #07824d;
+}
+.story input[type="range"] {
+  width: 70%;
+}
+[data-aw-theme="dark"] .storyCard {
+  background: #142133;
+  color: #edf8fa;
+}
+[data-aw-theme="dark"]
+  .story
+  :is(summary, button[aria-pressed="true"], a:hover) {
+  color: #73efae;
+}

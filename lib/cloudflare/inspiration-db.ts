@@ -1,0 +1,149 @@
+/** D1 access policy shared by article reads, photos and interactions. */
+import { env } from "cloudflare:workers";
+import { getCloudflareSession } from "./runtime-auth";
+import { isCloudflareAccountActive } from "./profile-repository";
+import { day, disclosure, masked, type Article } from "../inspiration";
+export const db = env.DB;
+export async function viewer(request: Request) {
+  const id = (await getCloudflareSession(request))?.user.id;
+  return id && (await isCloudflareAccountActive(db, id)) ? id : "";
+}
+export async function delay() {
+  const days = await db
+    .prepare(
+      "SELECT int_value FROM app_runtime_settings WHERE setting_key='post_reveal_delay_days'",
+    )
+    .first<number>("int_value");
+  return Math.max(1, Number(days ?? 10));
+}
+export type Row = Omit<Article, "topics" | "guesses" | "comments"> & {
+  owner: string;
+  submitted: number | null;
+  topics: string;
+  guesses: string;
+  display_name: string;
+};
+export const contact =
+  "EXISTS(SELECT 1 FROM connections WHERE status='accepted' AND ((user_id_a=a.owner AND user_id_b=?1) OR (user_id_b=a.owner AND user_id_a=?1)))";
+export const select = `SELECT a.*,p.display_name,g.submitted,g.reveal,g.guesses,g.reminder,x.saved,x.liked,
+ (SELECT count(*) FROM inspiration_activity WHERE article=a.id AND liked=1) likes,
+ EXISTS(SELECT 1 FROM inspiration_media WHERE article=a.id AND slot=0) cover,
+ (SELECT count(*) FROM inspiration_media WHERE article=a.id AND slot>0) count
+ FROM inspiration a JOIN user_profiles p ON p.user_id=a.owner AND p.account_status='active'
+ LEFT JOIN inspiration_answers g ON g.article=a.id AND g.viewer=?1
+ LEFT JOIN inspiration_activity x ON x.article=a.id AND x.viewer=?1
+ WHERE NOT EXISTS(SELECT 1 FROM blocked_users b WHERE (b.blocker_user_id=?1 AND b.blocked_user_id=a.owner) OR (b.blocked_user_id=?1 AND b.blocker_user_id=a.owner)) AND NOT EXISTS(SELECT 1 FROM inspiration_media m JOIN images i ON i.id=m.image_id WHERE m.article=a.id AND (i.hidden_by_admin=1 OR i.hidden_by_suspension=1)) AND (a.scope='public' OR (?1<>'' AND (a.owner=?1 OR a.scope='members' OR (a.scope='contacts' AND ${contact}))))`;
+export function find(me: string, id: string) {
+  return db
+    .prepare(select + " AND a.id=?2")
+    .bind(me, id)
+    .first<Row>();
+}
+export async function present(
+  row: Row,
+  me: string,
+  detail: boolean,
+): Promise<Article> {
+  const {
+    id,
+    title,
+    intro,
+    scope,
+    mode,
+    alias,
+    timing,
+    created,
+    count,
+    reveal,
+    liked,
+    saved,
+    likes,
+    reminder,
+  } = row;
+  const own = row.owner === me;
+  const { open, identified } = disclosure(row, own, Date.now());
+  const body = !detail
+    ? ""
+    : own && row.scope === "draft"
+      ? row.body
+      : open
+        ? row.body.replace(/\[\[([^|\]]+)(?:\|[^\]]*)?\]\]/g, "$1")
+        : mode === "gate"
+          ? ""
+          : masked(row.body);
+  const ages =
+    detail && open && count
+      ? (
+          await db
+            .prepare(
+              "SELECT real_age_years age FROM inspiration_media m JOIN images i ON i.id=m.image_id WHERE article=? AND slot>0 ORDER BY slot",
+            )
+            .bind(id)
+            .all<{ age: number }>()
+        ).results.map((x) => x.age)
+      : [];
+  const comments =
+    detail && open && me
+      ? (
+          await db
+            .prepare(
+              "SELECT p.display_name name,c.body FROM inspiration_comments c JOIN user_profiles p ON p.user_id=c.viewer AND p.account_status='active' WHERE article=? ORDER BY c.id DESC LIMIT 50",
+            )
+            .bind(id)
+            .all<{ name: string; body: string }>()
+        ).results
+      : [];
+  // A normal post is never unlocked by a story guess. Link only after all of its own tips mature.
+  let linked = null;
+  if (row.linked && me && open && detail) {
+    const cutoff = Date.now() - day * (await delay());
+    linked = await db
+      .prepare(
+        `SELECT MIN(pi2.image_id) FROM posts p JOIN post_images pi2 ON pi2.post_id=p.id WHERE p.id=? AND p.author_user_id=? AND p.visibility='everyone' AND coalesce(p.hidden_by_suspension,0)=0
+ AND NOT EXISTS(SELECT 1 FROM post_albums WHERE post_id=p.id)
+ AND NOT EXISTS(SELECT 1 FROM post_images pi JOIN images i ON i.id=pi.image_id WHERE pi.post_id=p.id AND
+ (i.visibility!='everyone' OR coalesce(i.hidden_by_admin,0)=1 OR coalesce(i.hidden_by_suspension,0)=1 OR
+ NOT EXISTS(SELECT 1 FROM age_guesses g WHERE g.image_id=i.id AND g.guesser_user_id=? AND unixepoch(g.created_at)*1000<=?)))`,
+      )
+      .bind(row.linked, row.owner, me, cutoff)
+      .first<number>("id");
+  }
+  return {
+    taken:
+      own && detail
+        ? (
+            await db
+              .prepare(
+                "SELECT taken FROM inspiration_media WHERE article=? AND slot>0 ORDER BY slot",
+              )
+              .bind(id)
+              .all<{ taken: string }>()
+          ).results.map((x) => x.taken)
+        : [],
+    id,
+    title,
+    intro,
+    body,
+    topics: JSON.parse(row.topics),
+    scope,
+    mode,
+    alias,
+    timing,
+    created,
+    own,
+    open,
+    cover: Boolean(row.cover),
+    count,
+    ages,
+    guesses: JSON.parse(row.guesses || "[]"),
+    reveal,
+    liked,
+    saved,
+    likes,
+    linked,
+    comments,
+    reminder,
+    author: identified ? row.display_name : alias,
+    profile: identified && me ? row.owner : null,
+  };
+}

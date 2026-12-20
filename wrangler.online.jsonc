@@ -30,7 +30,8 @@
     "MICROSOFT_CLIENT_ID": "852d3f17-8759-4204-ae4c-b3c7b353e392",
     "GOOGLE_CLIENT_ID": "12681266950-qg2prpogj0pdegnq2v24fecp19kpslv5.apps.googleusercontent.com"
   },
-  "main": "vinext/server/fetch-handler",
+  "main": "cloudflare/inspiration-worker.ts",
+  "triggers": { "crons": ["*/15 * * * *"] },
   "assets": {
     "directory": "dist/client",
     "not_found_handling": "none",
