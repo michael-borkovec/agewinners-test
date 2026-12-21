@@ -29,6 +29,7 @@
 import {useArticleCounts} from "@/hooks/useArticleCounts";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useEffect, useState, useCallback, useRef } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { usePathname, useRouter } from "next/navigation";
@@ -120,35 +121,10 @@ const IDLE_CHECK_EVERY_MS = 30_000;
 const IDLE_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "touchstart", "pointerdown"] as const;
 const IDLE_LAST_ACTIVE_KEY = "aw:lastActiveAt";
 
-function BrandLogo({
-  pathname,
-  mobileMenuOpen,
-  onMobileToggleMenu,
-}: {
-  pathname: string;
-  mobileMenuOpen: boolean;
-  onMobileToggleMenu: () => void;
-}) {
-  const activeItem = getActiveNavItem(pathname);
-
+function BrandLogo({ pathname }: { pathname: string }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col md:flex-none">
-      <div className="flex min-w-0 items-start gap-2">
-        <button
-          type="button"
-          onClick={onMobileToggleMenu}
-          className="flex min-h-12 w-10 shrink-0 flex-col items-center justify-center rounded-xl px-1 py-1 text-center text-emerald-800 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-200 min-[1150px]:hidden"
-          aria-label={mobileMenuOpen ? "Skrýt hlavní menu" : "Zobrazit hlavní menu"}
-          title={mobileMenuOpen ? "Skrýt hlavní menu" : "Zobrazit hlavní menu"}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={activeItem.iconPath} alt="" className="h-7 w-7" />
-          <span className="mt-0.5 w-full truncate text-[10px] font-semibold leading-none">{activeItem.label}</span>
-          <span className={`mt-0.5 text-slate-500 transition ${mobileMenuOpen ? "rotate-180" : ""}`}>
-            <ChevronDownIcon />
-          </span>
-        </button>
-
+    <div className="min-w-0">
+      <div className="flex items-center">
         <Link href="/" className="hidden items-center gap-2 transition hover:opacity-90 md:-ml-3 min-[1150px]:flex">
           {/* next/image redirects through an optimizer that is not available in the Cloudflare local Worker. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -158,25 +134,6 @@ function BrandLogo({
           </span>
         </Link>
 
-        <div className="min-w-0 translate-x-1.5 pt-0.5 min-[1150px]:hidden">
-          <div className="flex items-center gap-1 text-sm font-semibold leading-tight text-slate-800 min-[380px]:text-lg sm:text-xl"><img src="/aw-v4.svg" width={30} height={17} alt="" className="hidden min-[380px]:block" /><span>
-            Age<span className="text-[#32CD32]">Winners</span></span>
-          </div>
-          <nav className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] italic leading-tight text-slate-600">
-            {INFO_LINKS.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`inline-flex min-h-7 items-center ${active ? "font-semibold text-slate-900" : "transition hover:text-slate-900"}`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
       </div>
 
       <nav className="ml-[90px] mt-[-6px] hidden flex-nowrap items-center gap-2 whitespace-nowrap text-[9.2px] italic leading-none text-slate-600 min-[1150px]:flex">
@@ -199,10 +156,6 @@ function BrandLogo({
 
 function isNavItemActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function getActiveNavItem(pathname: string) {
-  return APP_NAV_ITEMS.find((item) => isNavItemActive(pathname, item.href)) ?? APP_NAV_ITEMS[0];
 }
 
 function isAuthEntryRoute(pathname: string) {
@@ -253,14 +206,15 @@ function AppNavLink({ href, label, iconPath, badgeCount = 0, badgeTone = "emeral
   const isActive = isNavItemActive(pathname, href);
   const badgeClass = badgeTone === "rose" ? "bg-rose-600 text-white" : "bg-[#32CD32] text-white";
   const layoutClass = compact
-    ? "min-h-11 min-w-0 flex-row gap-2 rounded-lg px-3 py-2 text-left text-sm"
+    ? "aw-nav-tile"
     : "min-w-[64px] flex-col gap-1 rounded-xl px-1 xl:px-2 py-2 text-center text-sm";
-  const iconClass = compact ? "h-5 w-5" : "h-[2.1em] w-[2.1em]";
+  const iconClass = compact ? "size-7" : "h-[2.1em] w-[2.1em]";
   const badgePositionClass = compact ? "right-1 top-1" : "right-2 top-2";
 
   return (
     <Link
       onClick={onClick}
+      aria-current={isActive ? "page" : undefined}
       className={`relative inline-flex items-center justify-center font-medium transition ${href==="/messages"&&!compact?"ml-4 xl:ml-12":""} ${layoutClass} ${
         isActive ? "bg-[#effdef] text-emerald-800 shadow-[0_10px_24px_rgba(50,205,50,0.14)]" : "text-slate-700 hover:bg-slate-100"
       }`}
@@ -940,7 +894,25 @@ export default function AuthShell({ children }: AuthShellProps) {
 
   useEffect(() => {
     setProfileMenuOpen(false);
+    setMobileNavOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const desktop = window.matchMedia("(min-width: 1150px)");
+    const close = () => setMobileNavOpen(false);
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      close();
+      headerRef.current?.querySelector<HTMLButtonElement>("[aria-controls='aw-mobile-nav']")?.focus({ preventScroll: true });
+    }
+    desktop.addEventListener("change", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      desktop.removeEventListener("change", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [mobileNavOpen]);
 
   const counts=useArticleCounts(pathname||"/",isLoggedIn&&!isDemoSession);
   const showSidebarOnMobile =
@@ -1061,30 +1033,55 @@ export default function AuthShell({ children }: AuthShellProps) {
             </div>
           )}
           {/* Offset the theme switcher's 56px gutter to match the feed's 260px / 300px rails. */}
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2 min-[380px]:gap-3 min-[380px]:px-4 md:gap-4 md:py-3 min-[1150px]:grid min-[1150px]:grid-cols-[1fr_auto_1fr] xl:pl-8">
-            <BrandLogo
-              pathname={pathname || "/"}
-              mobileMenuOpen={mobileNavOpen}
-              onMobileToggleMenu={() => setMobileNavOpen((v) => !v)}
-            />
-
-            <nav className="flex items-center gap-1 min-[1150px]:hidden" aria-label="Komunikace">{navItemsWithCounts.filter(item=>item.badgeKey).map(item=><Link className="relative grid size-8 place-items-center" key={item.href} href={item.href} aria-label={item.label}><img alt="" src={item.iconPath} className="size-6"/>{item.badgeCount>0&&<span className="absolute -top-1 -right-1 rounded-full bg-rose-600 px-1 text-[10px] text-white">{item.badgeCount}</span>}</Link>)}</nav>
+          <div className="aw-nav-row mx-auto flex max-w-[1440px] items-center justify-between min-[1150px]:grid min-[1150px]:grid-cols-[1fr_auto_1fr] min-[1150px]:gap-4 min-[1150px]:px-4 min-[1150px]:py-3 xl:pl-8">
+            <div className="hidden min-[1150px]:block"><BrandLogo pathname={pathname || "/"} /></div>
+            <button
+              type="button"
+              className="aw-nav-action min-[1150px]:hidden"
+              aria-expanded={mobileNavOpen}
+              aria-controls="aw-mobile-nav"
+              aria-label={mobileNavOpen ? "Zavřít hlavní menu" : "Otevřít hlavní menu"}
+              onClick={() => {
+                setProfileMenuOpen(false);
+                setMobileNavOpen(open => !open);
+              }}
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d={mobileNavOpen ? "M5 5l14 14M19 5 5 19" : "M3 5h18M3 12h18M3 19h18"} />
+              </svg>
+              {!mobileNavOpen && navItemsWithCounts.some(item => !item.badgeKey && item.badgeCount > 0) && (
+                <span className="absolute right-1 top-1 size-2.5 rounded-full border-2 border-white bg-[#159638]" />
+              )}
+            </button>
+            <Link href="/" onClick={() => { setMobileNavOpen(false); setProfileMenuOpen(false); }}
+              className="aw-mobile-brand mr-auto flex items-center gap-1 font-bold tracking-tight min-[1150px]:hidden" aria-label="AgeWinners – Feed">
+              <img src="/aw-v4.svg" alt="" width={37} height={21} />
+              <span>Age<span className="text-[#23b938]">Winners</span></span>
+            </Link>
+            <nav className="flex items-center min-[1150px]:hidden" aria-label="Komunikace">
+              {navItemsWithCounts.filter(item => item.badgeKey).map(item => (
+                <Link className="aw-nav-action" key={item.href} href={item.href}
+                  onClick={() => { setMobileNavOpen(false); setProfileMenuOpen(false); }}
+                  aria-label={item.badgeCount ? item.label + " (" + item.badgeCount + ")" : item.label}>
+                  <img alt="" src={item.iconPath} className="size-6" />
+                  {item.badgeCount > 0 && (
+                    <span className="absolute right-0 top-0 rounded-full bg-[#159638] px-1 text-[11px] font-bold text-white">
+                      {item.badgeCount > 99 ? "99+" : item.badgeCount}
+                    </span>
+                  )}
+                </Link>
+              ))}
+            </nav>
             <div className="relative min-[1150px]:hidden">
               <button
                 type="button"
-                onClick={() => setProfileMenuOpen((v) => !v)}
-                className="inline-flex w-[64px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-300 min-[380px]:w-[78px]"
+                onClick={() => { setMobileNavOpen(false); setProfileMenuOpen(open => !open); }}
+                className="aw-nav-action"
                 aria-label="Můj profil"
-                title="Můj profil"
+                title={profile?.display_name || "Můj profil"}
                 aria-expanded={profileMenuOpen}
               >
                 <HeaderAvatar avatarUrl={avatarUrlBusted} displayName={profile?.display_name ?? null} />
-                <span className="w-full truncate text-[10px] font-medium leading-tight text-slate-700 min-[380px]:text-[11px]">
-                  {profile?.display_name ?? "Můj profil"}
-                </span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium leading-none text-slate-500">
-                  <ChevronDownIcon />
-                </span>
               </button>
 
               {profileMenuOpen ? (
@@ -1191,30 +1188,33 @@ export default function AuthShell({ children }: AuthShellProps) {
             </div>
           </div>
 
-          <div className="border-t border-slate-100 min-[1150px]:hidden">
-            <div className="mx-auto max-w-6xl px-3 py-1.5 min-[380px]:px-4">
-              {mobileNavOpen ? (
-                <div className="grid grid-cols-2 gap-1.5 pb-1.5 min-[420px]:grid-cols-3">
-                  {navItemsWithCounts.filter(item=>!item.badgeKey).map((item) => (
-                    <AppNavLink
-                      key={item.href}
-                      href={item.href}
-                      label={item.label}
-                      iconPath={item.iconPath}
-                      badgeCount={item.badgeCount}
-                      badgeTone={item.badgeTone}
-                      pathname={pathname || "/"}
-                      onClick={() => setMobileNavOpen(false)}
-                      compact
-                    />
+          <div className="aw-nav-panel min-[1150px]:hidden" id="aw-mobile-nav" inert={!mobileNavOpen}>
+            <div className="min-h-0 overflow-hidden">
+              <nav aria-label="Hlavní navigace" className="aw-nav-content mx-auto max-w-lg px-4 py-2">
+                <div className="grid grid-cols-3 gap-1.5">
+                  {navItemsWithCounts.filter(item => !item.badgeKey).map(item => (
+                    <AppNavLink key={item.href} {...item} pathname={pathname || "/"} compact onClick={() => setMobileNavOpen(false)} />
                   ))}
                 </div>
-              ) : null}
+                <div className="mt-2 flex items-center justify-between border-t border-slate-200 py-1 text-sm font-semibold">
+                  <Link href="/help" onClick={() => setMobileNavOpen(false)} className="inline-flex min-h-11 items-center gap-1">
+                    <img src="/icons/action/help.svg" alt="" className="size-5" /> Nápověda
+                  </Link>
+                  <ThemeToggle inline />
+                </div>
+                <div className="flex justify-between border-t border-slate-200 text-[13px] text-slate-600">
+                  {INFO_LINKS.filter(item => item.href !== "/help").map(item => (
+                    <Link key={item.href} href={item.href} className="inline-flex min-h-11 items-center" onClick={() => setMobileNavOpen(false)}>
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </nav>
             </div>
           </div>
         </header>
 
-        <div className={`mx-auto grid grid-cols-1 gap-6 px-4 py-6 ${isAdminRoute ? "max-w-[1600px]" : (pathname==="/"||pathname==="/inspirace")?"max-w-[1440px] md:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_300px]":"max-w-6xl md:grid-cols-[260px_minmax(0,1fr)]"}`}>
+        <div className={`mx-auto grid grid-cols-1 gap-6 px-4 py-3 sm:py-6 ${isAdminRoute ? "max-w-[1600px]" : (pathname==="/"||pathname==="/inspirace")?"max-w-[1440px] md:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_300px]":"max-w-6xl md:grid-cols-[260px_minmax(0,1fr)]"}`}>
           {!isAdminRoute ? (
             <aside className={`${showSidebarOnMobile ? "block" : "hidden"} aw-sidebar-scroll space-y-4 overflow-x-hidden md:sticky md:block md:top-24 md:h-[calc(100vh-160px)] md:overflow-auto`}>
               <LeftSidebar

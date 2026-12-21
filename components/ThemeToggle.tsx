@@ -3,7 +3,7 @@
  */
 "use client";
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ inline = false }: { inline?: boolean }) {
   function toggle(button: HTMLButtonElement) {
     const dark = getComputedStyle(button).getPropertyValue("--aw-current-dark").trim() === "1";
     const next = dark ? "light" : "dark";
@@ -18,7 +18,7 @@ export default function ThemeToggle() {
   return (
     <button
       type="button"
-      className="aw-theme-toggle"
+      className={inline ? "aw-theme-inline" : "aw-theme-toggle"}
       aria-label="Přepnout světlý nebo tmavý režim"
       title="Přepnout světlý nebo tmavý režim"
       onClick={event => toggle(event.currentTarget)}
@@ -29,6 +29,7 @@ export default function ThemeToggle() {
       <svg className="aw-theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
         <path d="M20.8 15.2A9 9 0 0 1 8.8 3.2a9 9 0 1 0 12 12Z" />
       </svg>
+      {inline && <><span className="aw-theme-moon">Tmavý režim</span><span className="aw-theme-sun">Světlý režim</span></>}
     </button>
   );
 }

@@ -283,85 +283,25 @@ export function SectionHeaderFilter(props: {
 
   return (
     <>
-      <div className="fixed left-[132px] top-[68px] z-[60] sm:hidden" title={headerTooltip}>
-        <div className="flex items-center gap-2 rounded-sm bg-white/80 px-1 py-0.5">
-          {statusText ? (
-            <span className="whitespace-nowrap text-[0.65rem] font-bold tabular-nums text-emerald-800" role="status" aria-live="polite">
-              {statusText}
-            </span>
-          ) : null}
-
-          {helpText ? (
-            <HelpIconButton
-              helpText={helpText}
-              helpKey={helpKey}
-              helpBlocks={helpBlocks}
-              helpHref={helpHref}
-              helpLinkLabel={helpLinkLabel}
-              helpLinkClassName={helpLinkClassName}
-              modalOverlayClassName={helpModalOverlayClassName}
-              iconClassName="h-3.5 w-3.5"
-              className="p-1"
-              modalTitle={helpModalTitle ?? `Nápověda – ${title}`}
-            />
-          ) : null}
-
-          {beforeFilterAction ? (
-            <button
-              type="button"
-              onClick={beforeFilterAction.onClick}
-              className="rounded-md p-1 hover:bg-slate-100"
-              aria-label={beforeFilterAction.label}
-              title={beforeFilterAction.title ?? beforeFilterAction.label}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={beforeFilterAction.iconPath} alt={beforeFilterAction.label} className="h-3.5 w-3.5" />
-            </button>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="rounded-md p-1 hover:bg-slate-100"
-            aria-label="Filtrovat"
-            title="Filtrovat"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={hasActiveState ? "/icons/action/filter-full.svg" : "/icons/action/filter-empty.svg"} alt="" className="h-3.5 w-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleRefreshClick}
-            className="rounded-md p-1 hover:bg-slate-100"
-            aria-label="Obnovit"
-            title="Obnovit"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={refreshIconPath} alt="" className={`h-3.5 w-3.5 ${refreshAnimating ? "animate-spin" : ""}`} />
-          </button>
-        </div>
-      </div>
-
-      <div className="hidden sticky z-40 sm:block" style={{ top: "var(--aw-topbar-h, 0px)" }}>
+      <div className="sm:sticky sm:z-40" style={{ top: "var(--aw-topbar-h, 0px)" }}>
         <div
-          className="mx-4 mb-4 flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-4 shadow-[0_12px_30px_rgba(50,205,50,0.10)]"
+          className="aw-section-heading sm:mx-4 mb-4 flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-4 shadow-[0_12px_30px_rgba(50,205,50,0.10)]"
           title={headerTooltip}
         >
-          <div className="min-w-0 hidden sm:block">
+          <div className="min-w-0">
             <div className="flex items-center gap-3">
               {iconPath ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={iconPath} alt="" className="h-[2.1em] w-[2.1em] shrink-0" />
               ) : null}
               <div>
-                <div className="text-[1.46rem] font-semibold leading-tight">{title}</div>
+                <div className="aw-section-name text-[1.46rem] font-semibold leading-tight">{title}</div>
                 {subtitle ? <div className="mt-0.5 text-sm font-normal text-slate-600">{subtitle}</div> : null}
               </div>
             </div>
           </div>
 
-          <div className="flex min-w-0 items-center justify-end gap-2 sm:flex-1">
+          <div className="aw-section-actions flex min-w-0 items-center justify-end gap-2 sm:flex-1">
             <div className="min-w-0 flex-1 truncate text-right text-sm text-slate-500 hidden sm:block">{summary}</div>
 
             {statusText ? (
@@ -370,53 +310,55 @@ export function SectionHeaderFilter(props: {
               </span>
             ) : null}
 
-            {helpText ? (
-              <HelpIconButton
-                helpText={helpText}
-                helpKey={helpKey}
-                helpBlocks={helpBlocks}
-                helpHref={helpHref}
-                helpLinkLabel={helpLinkLabel}
-                helpLinkClassName={helpLinkClassName}
-                modalOverlayClassName={helpModalOverlayClassName}
-                modalTitle={helpModalTitle ?? `Nápověda – ${title}`}
-              />
-            ) : null}
+            <div className="aw-section-buttons sm:contents">
+              {helpText ? (
+                <HelpIconButton
+                  helpText={helpText}
+                  helpKey={helpKey}
+                  helpBlocks={helpBlocks}
+                  helpHref={helpHref}
+                  helpLinkLabel={helpLinkLabel}
+                  helpLinkClassName={helpLinkClassName}
+                  modalOverlayClassName={helpModalOverlayClassName}
+                  modalTitle={helpModalTitle ?? `Nápověda – ${title}`}
+                />
+              ) : null}
 
-            {beforeFilterAction ? (
+              {beforeFilterAction ? (
+                <button
+                  type="button"
+                  onClick={beforeFilterAction.onClick}
+                  className="rounded-md p-2 hover:bg-slate-100"
+                  aria-label={beforeFilterAction.label}
+                  title={beforeFilterAction.title ?? beforeFilterAction.label}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={beforeFilterAction.iconPath} alt={beforeFilterAction.label} className="h-5 w-5" />
+                </button>
+              ) : null}
+
               <button
                 type="button"
-                onClick={beforeFilterAction.onClick}
+                onClick={() => setOpen(true)}
                 className="rounded-md p-2 hover:bg-slate-100"
-                aria-label={beforeFilterAction.label}
-                title={beforeFilterAction.title ?? beforeFilterAction.label}
+                aria-label="Filtrovat"
+                title="Filtrovat"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={beforeFilterAction.iconPath} alt={beforeFilterAction.label} className="h-5 w-5" />
+                <img src={hasActiveState ? "/icons/action/filter-full.svg" : "/icons/action/filter-empty.svg"} alt="" className="h-5 w-5" />
               </button>
-            ) : null}
 
-            <button
-              type="button"
-              onClick={() => setOpen(true)}
-              className="rounded-md p-2 hover:bg-slate-100"
-              aria-label="Filtrovat"
-              title="Filtrovat"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={hasActiveState ? "/icons/action/filter-full.svg" : "/icons/action/filter-empty.svg"} alt="" className="h-5 w-5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleRefreshClick}
-              className="rounded-md p-2 hover:bg-slate-100"
-              aria-label="Obnovit"
-              title="Obnovit"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={refreshIconPath} alt="" className={`h-5 w-5 ${refreshAnimating ? "animate-spin" : ""}`} />
-            </button>
+              <button
+                type="button"
+                onClick={handleRefreshClick}
+                className="rounded-md p-2 hover:bg-slate-100"
+                aria-label="Obnovit"
+                title="Obnovit"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={refreshIconPath} alt="" className={`h-5 w-5 ${refreshAnimating ? "animate-spin" : ""}`} />
+              </button>
+            </div>
           </div>
         </div>
       </div>
