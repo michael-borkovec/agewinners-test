@@ -24,6 +24,9 @@ import type { ContentVisibility } from "@/types/db";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export type MyTipPhotoRow = {
+  opens?: number | null;
+  identityRevealed?: boolean;
+  contentRevealed?: boolean;
   imageId: number;
   postId: number | null;
 
@@ -42,6 +45,7 @@ export type MyTipPhotoRow = {
 };
 
 export type MyTipPostGroup = {
+  unreadVersion?: number;
   postId: number;
 
   postTitle: string | null;

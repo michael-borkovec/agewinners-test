@@ -6,6 +6,7 @@ export type HistoricalAwView = "1y" | "10y" | "life";
 export type HistoricalAwImage = {
   taken_at: string;
   aw_age_image: number;
+  real_age_years?: number;
   image_weight: number;
 };
 
@@ -46,7 +47,11 @@ export function buildHistoricalAwTrajectory(
     .filter((image) => Number.isFinite(image.aw_age_image) && image.aw_age_image >= 16
       && image.aw_age_image <= 116 && Number.isFinite(image.image_weight) && image.image_weight > 0
       && Number.isFinite(Date.parse(image.taken_at)))
-    .map((image) => ({ ...image, day: image.taken_at.slice(0, 10) }))
+    .map((image) => {
+      const day=image.taken_at.slice(0,10);
+      const age=image.real_age_years ?? (Number(day.slice(0,4))-birth.getUTCFullYear()-Number(day.slice(5)<birthDate.slice(5,10)));
+      return {...image,day,delta:image.aw_age_image-age};
+    })
     .sort((a, b) => a.day.localeCompare(b.day));
 
   // Sample the entire selected interval, even where no photo contributes a value.
@@ -71,19 +76,20 @@ export function buildHistoricalAwTrajectory(
     const windowStart = historicalAwWindowStart(date);
     while (right < photos.length && photos[right].day <= day) {
       weight += photos[right].image_weight;
-      weightedAge += photos[right].aw_age_image * photos[right].image_weight;
+      weightedAge += photos[right].delta * photos[right].image_weight;
       right += 1;
     }
     while (left < right && photos[left].day < windowStart) {
       weight -= photos[left].image_weight;
-      weightedAge -= photos[left].aw_age_image * photos[left].image_weight;
+      weightedAge -= photos[left].delta * photos[left].image_weight;
       left += 1;
     }
     if (left === right) { weight = 0; weightedAge = 0; }
+    const age=date.getUTCFullYear()-birth.getUTCFullYear()-Number(day.slice(5)<birthDate.slice(5,10));
     return {
       point_date: day,
-      real_age_at_point: (date.getTime() - birth.getTime()) / (365.2425 * DAY_MS),
-      aw_age_at_point: weight > 0 ? weightedAge / weight : null,
+      real_age_at_point: age,
+      aw_age_at_point: weight > 0 ? age + weightedAge / weight : null,
       images_used: right - left,
     };
   });

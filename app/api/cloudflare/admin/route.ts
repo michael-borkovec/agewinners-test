@@ -3,6 +3,7 @@
  * It exposes only staff-authorized report queues, report details and resolutions.
  */
 
+import {fields,validRules} from "@/lib/aw/level-rules";
 import { env } from "cloudflare:workers";
 import { PHOTO_TAG_OPTIONS } from "@/lib/api/posts";
 import { CloudflareAuthUnavailableError, getCloudflareSession } from "@/lib/cloudflare/runtime-auth";
@@ -156,7 +157,7 @@ async function userStats(url: URL) {
   if (!userId) return fail("Uživatel není platný.", 400);
   const [user, history, photos, posts, tips, logins] = await Promise.all([
     env.DB.prepare("SELECT user_id,display_name,avatar_url,registration_number,account_status,aw_guesses_count,aw_accuracy_sum,allow_age_visible FROM user_profiles WHERE user_id=? LIMIT 1").bind(userId).first<Row>(),
-    env.DB.prepare("SELECT snapshot_date,aw_age,aw_score_norm_pct,avg_accuracy_pct,power_score FROM aw_user_stats_history WHERE user_id=? ORDER BY snapshot_date DESC LIMIT 180").bind(userId).all<Row>(),
+    env.DB.prepare("SELECT snapshot_date,aw_age,aw_score_norm_pct,avg_accuracy_pct,power_score FROM aw_history_v2 WHERE user_id=? ORDER BY snapshot_date DESC LIMIT 180").bind(userId).all<Row>(),
     env.DB.prepare("SELECT COUNT(*) count FROM images WHERE uploader_user_id=?").bind(userId).first<{ count: number }>(),
     env.DB.prepare("SELECT COUNT(*) count FROM posts WHERE author_user_id=?").bind(userId).first<{ count: number }>(),
     env.DB.prepare("SELECT COUNT(*) count FROM age_guesses WHERE guesser_user_id=?").bind(userId).first<{ count: number }>(),
@@ -189,6 +190,10 @@ export async function GET(request: Request) {
     if (!identity) return fail("Přístup správce je vyžadován.", 403);
     const url = new URL(request.url);
     const action = url.searchParams.get("action");
+    if(action==="levels"){
+      if(!identity.isAdmin)return fail("Pouze pro administrátory.",403);
+      return Response.json(await env.DB.prepare("SELECT * FROM aw_rules WHERE id=1").first(),{headers:{"Cache-Control":"no-store"}});
+    }
     if (action === "image-reports") return imageReports(url);
     if (action === "message-reports") return messageReports(url);
     if (action === "users") {
@@ -235,6 +240,14 @@ export async function POST(request: Request) {
     const kind = body.kind === "image" || body.kind === "message" ? body.kind : null;
     const note = typeof body.adminNote === "string" ? body.adminNote.trim().slice(0, 2000) || null : null;
     const resource = body.resource;
+    if(resource==="levels"){
+      if(!identity.isAdmin||request.headers.get("origin")!==new URL(request.url).origin)return fail("Přístup odepřen.",403);
+      const rules=body.rules as Record<string,number>;
+      if(!rules||!validRules(rules))return fail("Neplatné nastavení.",400);
+      const keys=Object.keys(fields);
+      await env.DB.prepare("UPDATE aw_rules SET "+keys.map(k=>k+"=?").join(",")+" WHERE id=1").bind(...keys.map(k=>rules[k])).run();
+      return Response.json({ok:true});
+    }
     if (resource === "password") return fail("Správce zatím nemůže měnit heslo v Cloudflare režimu. Použijte budoucí e-mailový reset hesla.", 501);
     if (resource === "settings") {
       if (!identity.isAdmin) return fail("Přístup administrátora je vyžadován.", 403);

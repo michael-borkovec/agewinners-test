@@ -143,7 +143,7 @@ export async function loadHotMessageStats(currentUserId: string): Promise<HotMes
     const ownImages = payload?.ownImages ?? [];
     const underStableCounts = ownImages.map((image) => toNumber(image.guesses_count)).filter((count) => count < TARGET_TIPS);
     const thirtyDaysAgo = Date.now() - msFromDays(30);
-    const revealReadyCount = await loadRevealReadyCount(currentUserId);
+    const revealReadyCount = await fetch("/api/cloudflare/inspiration?counts",{cache:"no-store"}).then(async r=>r.ok?Number(((await r.json()) as {tips:number}).tips):0).catch(()=>0);
     const tipsGivenToday = toNumber(payload?.tipsGivenToday);
 
     return {

@@ -8,6 +8,7 @@
  */
 
 "use client";
+import {AgeProgress} from "@/components/AgeProgress";
 
 import ContextHelp from "@/components/help/ContextHelp";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -2923,6 +2924,7 @@ function PowerScoreStatsSection({
       {loading ? <div className="rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Načítám Power skóre...</div> : null}
       {error ? <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">{error}</div> : null}
 
+      {!loading && !error && breakdown && <AgeProgress/>}
       {!loading && !error && breakdown ? (
         <>
           <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
@@ -2934,7 +2936,7 @@ function PowerScoreStatsSection({
                   <div className="mt-2 text-sm text-slate-600">Power skóre roste s tvou aktivitou a přesností.</div>
                 </div>
                 <div className="rounded-xl bg-emerald-50 px-4 py-3">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Level</div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Úroveň komunity</div>
                   <div className="mt-1 text-xl font-black text-emerald-950">{breakdown.level}</div>
                 </div>
               </div>
@@ -2946,7 +2948,7 @@ function PowerScoreStatsSection({
             <div className="rounded-2xl bg-white p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="text-sm font-bold text-slate-950">Další level</div>
+                  <div className="text-sm font-bold text-slate-950">Další úroveň</div>
                   <div className="mt-1 text-sm text-slate-600">
                     {breakdown.nextLevel && breakdown.nextLevelAt !== null
                       ? `${breakdown.nextLevel} od ${breakdown.nextLevelAt} bodů`
@@ -2960,7 +2962,7 @@ function PowerScoreStatsSection({
               </div>
               <div className="mt-4 text-sm text-slate-600">Vyšší úroveň může zrychlit odhalení výsledků.</div>
               {breakdown.revealDelayDays !== null ? (
-                <div className="mt-2 text-xs font-semibold text-slate-500">Produktová orientace: {breakdown.revealDelayDays} dní.</div>
+                <div className="mt-2 text-xs font-semibold text-slate-500">Odhalení nových postů za {Math.round(breakdown.revealDelayDays*24)} h po dokončení tipování.</div>
               ) : null}
             </div>
           </div>

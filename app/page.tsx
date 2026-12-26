@@ -20,7 +20,6 @@ import { createAgeGuess } from "@/lib/api/ageGuesses";
 import { getFeedPosts, hideFeedImage, PHOTO_TAG_LABELS, type PredefinedPhotoTag, unhideFeedImage } from "@/lib/api/posts";
 import { SectionHeaderFilter, type FilterOption } from "@/components/SectionHeaderFilter";
 import { useAuth } from "@/components/auth/AuthContext";
-import { getPostRevealDelayDays } from "@/lib/api/appSettings";
 
 const ALL_TAGS = Object.keys(PHOTO_TAG_LABELS) as PredefinedPhotoTag[];
 const FEED_HIDDEN_MODE_OPTIONS: FilterOption[] = [
@@ -44,17 +43,7 @@ export default function FeedPage() {
   const [err, setErr] = useState<string | null>(null);
   const [guessedInCurrentBatch, setGuessedInCurrentBatch] = useState(0);
   const [savedGuessImageId, setSavedGuessImageId] = useState<number | null>(null);
-  const [revealDelayDays, setRevealDelayDays] = useState<number | null>(null);
-  const hasSavedGuess = savedGuessImageId !== null;
 
-  useEffect(() => {
-    if (!hasSavedGuess || isDemoSession) return;
-    let active = true;
-    void getPostRevealDelayDays().then((days) => {
-      if (active) setRevealDelayDays(days);
-    });
-    return () => { active = false; };
-  }, [hasSavedGuess, isDemoSession]);
 
   const refreshScheduledRef = useRef(false);
   const guessedImageIdsInBatchRef = useRef<Set<number>>(new Set());
@@ -321,8 +310,7 @@ export default function FeedPage() {
                   <p className="mt-1">
                     Příspěvek najdeš v sekci <Link href="/my-tips" className="font-semibold underline underline-offset-2">Moje tipy</Link> po otipování fotek uživatele v tomto příspěvku.
                     {" "}{isPrivilegedViewer ? "Výsledky tam uvidíš hned po dokončení." : (
-                      revealDelayDays === null ? "Výsledky se odhalí po uplynutí čekací doby od posledního tipu v příspěvku."
-                        : `Výsledky se odhalí ${revealDelayDays === 1 ? "po 1 dni" : `po ${revealDelayDays} dnech`} od posledního tipu v příspěvku.`
+                      "Autor a výsledky se odhalí společně. Přesný odpočet najdeš v sekci Moje tipy po dokončení celého postu."
                     )}
                   </p>
                 </div>

@@ -52,6 +52,10 @@ function actorName(notification: AppNotification) {
 }
 
 function notificationText(notification: AppNotification) {
+  if(notification.type==="level_up"||notification.type==="level_down")return "Tvoje nová úroveň je "+["AgeStarter","AgePlayer","AgeLeader"][Number(notification.entity_id)]+".";
+  if(notification.type==="level_warning")return "Power Score kleslo pod hranici tvé úrovně. V sekci Můj vývoj najdeš termín pro její udržení.";
+  if(notification.type==="winner_on")return "Gratulujeme! Splňuješ podmínky titulu AgeWinner.";
+  if(notification.type==="winner_off")return "Platnost titulu AgeWinner skončila. Historii najdeš v sekci Můj vývoj.";
   const actor = actorName(notification);
 
   if (notification.type === "connection_request_received") {

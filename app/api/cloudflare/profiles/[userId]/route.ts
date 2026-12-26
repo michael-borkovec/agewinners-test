@@ -9,6 +9,7 @@
 
 import { env } from "cloudflare:workers";
 import { CloudflareAuthUnavailableError, getCloudflareReadSession } from "@/lib/cloudflare/runtime-auth";
+import { publicLevel } from "@/lib/cloudflare/levels";
 import { getCurrentAwMetrics } from "@/lib/cloudflare/aw-metrics";
 
 export const runtime = "edge";
@@ -111,7 +112,7 @@ export async function GET(request: Request, context: { params: Promise<{ userId:
       env.DB.prepare("SELECT DISTINCT image.id FROM images image JOIN post_images pi ON pi.image_id=image.id JOIN posts post ON post.id=pi.post_id WHERE image.uploader_user_id=? AND COALESCE(image.hidden_by_admin,0)=0 AND COALESCE(image.hidden_by_suspension,0)=0 AND image.visibility='everyone' AND post.visibility='everyone' AND COALESCE(post.hidden_by_suspension,0)=0 ORDER BY image.created_at DESC LIMIT 4").bind(userId).all<Row>(),
     ]);
     return Response.json({
-      profile: toPublicProfile(profile, isSelf, isConnected, isPrivileged),
+      profile: {...toPublicProfile(profile, isSelf, isConnected, isPrivileged),community:await publicLevel(env.DB,userId)},
       relationship,
       isFollowing: Boolean(following),
       challenges: challenges.results.map((row) => publicChallenge(row, isSelf || isPrivileged)),

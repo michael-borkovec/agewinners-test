@@ -53,6 +53,12 @@ async function ensureReadable(viewerId: string, targetType: TargetType, targetId
   const albums = await env.DB.prepare("SELECT a.owner_user_id, a.visibility FROM post_albums pa JOIN albums a ON a.id=pa.album_id WHERE pa.post_id=?").bind(target.postId).all<{ owner_user_id: string; visibility: string }>();
   const albumAllowed = (await Promise.all(albums.results.map((album) => layerAllowed(viewerId, album.visibility, album.owner_user_id, privileged)))).every(Boolean);
   if (!privileged && (!postAllowed || !imageAllowed || !albumAllowed)) throw new Response("K tomuto obsahu nemáš přístup.", { status: 403 });
+  if(!privileged && target.postOwnerId!==viewerId) {
+    const blocked=await env.DB.prepare("SELECT 1 FROM blocked_users WHERE (blocker_user_id=? AND blocked_user_id=?) OR (blocked_user_id=? AND blocker_user_id=?)").bind(viewerId,target.postOwnerId,viewerId,target.postOwnerId).first();
+    if(blocked)throw new Response("Obsah není dostupný.",{status:403});
+    const clock=await env.DB.prepare("SELECT opens FROM aw_post_clock WHERE post_id=? AND viewer=?").bind(target.postId,viewerId).first<{opens:number}>();
+    if(!clock || clock.opens*1000>Date.now())throw new Response("Komentáře se zpřístupní po odhalení postu.",{status:403});
+  }
   return { target, viewer };
 }
 

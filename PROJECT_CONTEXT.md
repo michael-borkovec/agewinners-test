@@ -176,3 +176,6 @@ Auth:
 - D1 migration `0002_aw_guess_invariants.sql` recomputes profile and image aggregates transactionally. The AI export resets mutable aggregates before import so 1,771 source guesses rebuild them exactly once; a fresh local import reported zero profile and image aggregate mismatches.
 - Protected `/api/cloudflare/feed` now implements bounded category/hidden filters, unseen-image selection, blocks, current strict visibility, feed scoring and an author cap. Its local Worker runtime test passed; it is not connected to the UI and still needs later end-to-end parity coverage before cutover.
 
+## Úrovně komunity a AgeWinner
+
+Pravidla změněná oproti původnímu ODT jsou uvedena v [aktuální logice](docs/AGE_LEVELS.md). Provozní omezení včetně Bank iD uvádí [provozní popis](docs/AGE_LEVELS_OPERATIONS.md).

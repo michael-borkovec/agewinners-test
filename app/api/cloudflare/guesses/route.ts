@@ -3,6 +3,7 @@
  * Validates a bounded request and delegates visibility and AW invariants to D1.
  */
 
+import { syncLevels } from "@/lib/cloudflare/levels";
 import { env } from "cloudflare:workers";
 import {
   CloudflareAuthUnavailableError,
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
         : {}),
     });
 
+    await syncLevels(env.DB,session.user.id).catch(()=>console.error("aw_level_sync_deferred"));
     return Response.json({ guess }, { status: 201 });
   } catch (error) {
     if (error instanceof CloudflareAuthUnavailableError) {

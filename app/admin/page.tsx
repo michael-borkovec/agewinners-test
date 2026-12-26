@@ -24,6 +24,7 @@
  */
 
 "use client";
+import {LevelSettings} from "@/components/LevelSettings";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -428,7 +429,7 @@ export default function AdminDashboard() {
 
       {tab === "users" && canSeeUsers && <UsersPanel />}
       {tab === "images" && <ImagesPanel />}
-      {tab === "settings" && canSeeSettings && <RuntimeSettingsPanel />}
+      {tab === "settings" && canSeeSettings && <><LevelSettings/><RuntimeSettingsPanel /></>}
     </div>
   );
 }
@@ -482,9 +483,9 @@ function RuntimeSettingsPanel() {
     <section className="rounded-2xl border bg-white p-5 shadow-sm">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Globální odhalení postů</h2>
+          <h2 className="text-base font-semibold text-slate-900">Odhalení v Inspiraci</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Nastavení se použije pro všechny běžné uživatele, kteří čekají na odanonymizování obsahu postů.
+            Platí pro odložené výsledky nových tipů u článků. U postů platí pravidla úrovní výše.
           </p>
           {updatedAt ? <p className="mt-1 text-xs text-slate-500">Naposledy změněno: {formatDateTime(updatedAt)}</p> : null}
         </div>

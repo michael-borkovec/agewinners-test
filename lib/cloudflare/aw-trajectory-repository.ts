@@ -27,7 +27,7 @@ export async function getHistoricalAwPointPhotos(db: D1Database, userId: string,
 
 async function readTrajectoryPhotos(db: D1Database, userId: string, from: string, to: string, filters: PhotoFilters) {
   const photos = await db.prepare(`
-    SELECT i.id, i.taken_at, i.aw_age_image, SUM(g.weight_at_guess) AS image_weight, COUNT(g.weight_at_guess) AS guesses_used
+    SELECT i.id, i.taken_at, i.real_age_years, i.aw_age_image, SUM(g.weight_at_guess) AS image_weight, COUNT(g.weight_at_guess) AS guesses_used
     FROM images i JOIN age_guesses g ON g.image_id=i.id
     JOIN user_profiles p ON p.user_id=i.uploader_user_id AND p.account_status='active'
     WHERE i.uploader_user_id=?1

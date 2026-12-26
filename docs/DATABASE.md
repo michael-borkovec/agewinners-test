@@ -897,3 +897,7 @@ Migration `0005_introductory_guess_mode.sql` adds two private account preference
 Migration `0006_better_auth_account_identity.sql` removes the obsolete `issuer` column and preserves the account rows. Check for duplicate `(provider_id, account_id)` pairs, record a D1 Time Travel bookmark, and pause authentication and related writes for the coordinated migration and Worker deployment. Apply the migration before starting the upgraded Worker. The previous Worker requires its previous D1 schema. After deploying, request new magic links and restart pending OAuth sign-ins.
 
 Local/experimental and online/public deployments must never share writable data. They use separate Workers, D1 databases, R2 buckets and authentication secrets under one Cloudflare account.
+
+## Úrovně komunity a AgeWinner
+
+Nová pravidla v D1 od migrací 0009 až 0011 mají přednost před staršími popisy pro Supabase. Viz [výpočty](AGE_LEVELS.md) a [tabulky, pohledy a migrace](AGE_LEVELS_OPERATIONS.md).

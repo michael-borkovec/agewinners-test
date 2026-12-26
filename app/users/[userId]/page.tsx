@@ -8,6 +8,7 @@
  */
 
 "use client";
+import {AgeBadge,type Community} from "@/components/AgeBadge";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -34,6 +35,7 @@ import { getProfileAwMetrics } from "@/lib/api/stats";
 import { computeAwScoreNormPct, formatAwScore } from "@/lib/aw/score";
 
 type PublicProfile = {
+  community?:Community|null;
   user_id: string;
   display_name: string | null;
   avatar_url: string | null;
@@ -1052,7 +1054,7 @@ export default function OtherUserProfilePage() {
 
               <div className="min-w-0 pt-0 sm:pt-2">
                 <div className="flex min-w-0 items-center gap-2">
-                  <h1 className="truncate text-3xl font-black leading-tight text-slate-950 sm:text-4xl">{displayName}</h1>
+                  <h1 className="truncate text-3xl font-black leading-tight text-slate-950 sm:text-4xl">{displayName}</h1><AgeBadge value={profile.community}/>
                   <ContextHelp topic="member" />
                 </div>
                 {isTestProfilePreview ? <div className="mt-1 text-sm font-semibold text-amber-700">Náhled testovacího profilu</div> : null}

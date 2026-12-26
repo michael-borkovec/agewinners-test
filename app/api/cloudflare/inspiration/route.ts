@@ -1,4 +1,5 @@
 /** Inspiration API. All reads and writes scoped to the current viewer. */
+import { headerCounts, recordTipViews, type TipReceipt } from "@/lib/cloudflare/my-tip-results";
 import {
   db,
   delay,
@@ -26,18 +27,7 @@ export async function GET(request: Request) {
     me = await viewer(request);
   if (q.has("counts")) {
     if (!me) return json({ tips: 0, network: 0 });
-    const until = Date.now() - day * (await delay());
-    const counts = await db
-      .prepare(
-        `SELECT
- (SELECT count(*) FROM notifications WHERE user_id=?1 AND is_read=0 AND type IN ('connection_request_accepted','connection_request_received') AND unixepoch(created_at)*1000>coalesce(s.network,0)) network,
- (SELECT count(*) FROM inspiration_answers g JOIN inspiration a ON g.article=a.id WHERE viewer=?1 AND reveal<=?2 AND reveal>coalesce(s.tips,0) AND (a.scope IN ('public','members') OR (a.scope='contacts' AND ${contact})))+
- (SELECT count(*) FROM age_guesses WHERE NOT EXISTS(SELECT 1 FROM inspiration_media WHERE image_id=age_guesses.image_id) AND guesser_user_id=?1 AND unixepoch(created_at)*1000 BETWEEN coalesce(s.tips,?2)-?2+?3+1 AND ?3) tips
- FROM (SELECT 1) LEFT JOIN inspiration_seen s ON s.viewer=?1`,
-      )
-      .bind(me, Date.now(), until)
-      .first();
-    return json(counts);
+    return json(await headerCounts(db, me));
   }
   if (q.has("related") && me) {
     const ids = (q.get("related") || "")
@@ -182,6 +172,7 @@ export async function POST(request: Request) {
   const b = (await request.json().catch(() => null)) as null | {
     action: string;
     page?: string;
+    receipts?: TipReceipt[];
     id: string;
     title: string;
     intro: string;
@@ -201,14 +192,19 @@ export async function POST(request: Request) {
   };
   if (!b || typeof b.action !== "string") return fail();
   const now = Date.now();
+  if (b.action === "tipViews") {
+    const rows = b.receipts;
+    if (!Array.isArray(rows) || !rows.length || rows.length > 50 ||
+        rows.some(r => !Number.isSafeInteger(r?.postId) || r.postId <= 0 ||
+          !Number.isSafeInteger(r.version) || r.version <= 0)) return fail();
+    await recordTipViews(db, me, rows);
+    return json(true);
+  }
   if (b.action === "seen") {
-    const field = b.page === "network" ? "network" : "tips";
-    await db
-      .prepare(
-        `INSERT INTO inspiration_seen VALUES(?,?,?) ON CONFLICT(viewer) DO UPDATE SET ${field}=excluded.${field}`,
-      )
-      .bind(me, field === "tips" ? now : 0, field === "network" ? now : 0)
-      .run();
+    if (b.page !== "network") return json(true);
+    await db.prepare(`INSERT INTO inspiration_seen(viewer,tips,network) VALUES(?,0,?)
+      ON CONFLICT(viewer) DO UPDATE SET network=excluded.network`)
+      .bind(me, now).run();
     return json(true);
   }
   if (b.action === "create") {

@@ -336,12 +336,10 @@ export async function getMyPowerScoreSafe(): Promise<SafeResult<PowerScore>> {
   return { data: res.data?.breakdown ?? null, errorMessage: res.errorMessage };
 }
 
-const POWER_LEVELS: Array<{ label: string; min: number; revealDelayDays: number | null }> = [
-  { label: "Nováček", min: 0, revealDelayDays: 10 },
-  { label: "Objevitel", min: 50, revealDelayDays: 8 },
-  { label: "Přispěvatel", min: 150, revealDelayDays: 5 },
-  { label: "Tvůrce", min: 350, revealDelayDays: 3 },
-  { label: "Lídr AW", min: 700, revealDelayDays: 1 },
+const POWER_LEVELS = [
+ {label:"AgeStarter",min:0,revealDelayDays:3},
+ {label:"AgePlayer",min:75,revealDelayDays:2},
+ {label:"AgeLeader",min:135,revealDelayDays:1}
 ];
 
 function toFiniteNumber(value: unknown): number | null {
@@ -388,11 +386,16 @@ function countCurrentTipStreak(createdAtRows: Array<{ created_at?: string | null
   return streak;
 }
 
-function getPowerLevel(powerScore: number | null) {
+function getPowerLevel(powerScore: number | null, settings?: CreditsBreakdown|null) {
+  const levels=settings?.leader ? [
+    {label:"AgeStarter",min:0,revealDelayDays:Number(settings.starter_hours)/24},
+    {label:"AgePlayer",min:Number(settings.player),revealDelayDays:Number(settings.player_hours)/24},
+    {label:"AgeLeader",min:Number(settings.leader),revealDelayDays:Number(settings.leader_hours)/24}
+  ] : POWER_LEVELS;
   const score = Math.max(0, powerScore ?? 0);
-  const currentIndex = POWER_LEVELS.reduce((activeIndex, level, index) => (score >= level.min ? index : activeIndex), 0);
-  const current = POWER_LEVELS[currentIndex];
-  const next = POWER_LEVELS[currentIndex + 1] ?? null;
+  const currentIndex = typeof settings?.effective==="number" ? settings.effective : levels.reduce((activeIndex, level, index) => (score >= level.min ? index : activeIndex), 0);
+  const current = levels[currentIndex];
+  const next = levels[currentIndex + 1] ?? null;
   const previousMin = current.min;
   const nextMin = next?.min ?? null;
   const progressToNextLevelPct =
@@ -439,7 +442,7 @@ export async function getMyPowerScoreBreakdown(): Promise<PowerScoreBreakdown> {
     const avgAcc90d = accuracies.length ? accuracies.reduce((sum, value) => sum + value, 0) / accuracies.length : undefined;
     const rawPower = powerResult.data ?? null;
     const powerScore = toFiniteNumber(rawPower?.p_score);
-    const level = getPowerLevel(powerScore);
+    const level = getPowerLevel(powerScore,rawPower);
     const referralBonus = toFiniteNumber(rawPower?.b_score);
     const rejectedPhotos = toFiniteNumber(details?.rejectedPhotos360d);
     const penalties = toFiniteNumber(rawPower?.t_score) ?? (rejectedPhotos == null ? null : -100 * rejectedPhotos);
@@ -543,7 +546,7 @@ export async function getMyPowerScoreBreakdown(): Promise<PowerScoreBreakdown> {
 
   const rawPower = powerRes.data ?? null;
   const powerScore = toFiniteNumber(rawPower?.p_score);
-  const level = getPowerLevel(powerScore);
+  const level = getPowerLevel(powerScore,rawPower);
   const referralBonus = toFiniteNumber(rawPower?.b_score);
   const penaltiesFromRpc = toFiniteNumber(rawPower?.t_score);
 

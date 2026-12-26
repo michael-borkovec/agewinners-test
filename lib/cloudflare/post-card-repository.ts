@@ -111,7 +111,7 @@ export async function hydrateCloudflareFeedCards(
       feedCardId: `feed:${row.post_id}:${row.image_id}`,
       sourcePostId: row.post_id,
       sourcePostImageIds: [row.image_id],
-      authorUserId: row.author_user_id,
+      authorUserId: privileged ? row.author_user_id : "",
       author: privileged ? row.display_name : "Anonymní uživatel",
       authorAvatarUrl: privileged ? row.avatar_url : null,
       identityRevealed: privileged,

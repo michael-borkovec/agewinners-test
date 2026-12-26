@@ -104,14 +104,14 @@ export async function present(
   // A normal post is never unlocked by a story guess. Link only after all of its own tips mature.
   let linked = null;
   if (row.linked && me && open && detail) {
-    const cutoff = Date.now() - day * (await delay());
+    const cutoff = Date.now();
     linked = await db
       .prepare(
-        `SELECT MIN(pi2.image_id) FROM posts p JOIN post_images pi2 ON pi2.post_id=p.id WHERE p.id=? AND p.author_user_id=? AND p.visibility='everyone' AND coalesce(p.hidden_by_suspension,0)=0
+        `SELECT MIN(pi2.image_id) id FROM posts p JOIN post_images pi2 ON pi2.post_id=p.id WHERE p.id=? AND p.author_user_id=? AND p.visibility='everyone' AND coalesce(p.hidden_by_suspension,0)=0
  AND NOT EXISTS(SELECT 1 FROM post_albums WHERE post_id=p.id)
  AND NOT EXISTS(SELECT 1 FROM post_images pi JOIN images i ON i.id=pi.image_id WHERE pi.post_id=p.id AND
  (i.visibility!='everyone' OR coalesce(i.hidden_by_admin,0)=1 OR coalesce(i.hidden_by_suspension,0)=1 OR
- NOT EXISTS(SELECT 1 FROM age_guesses g WHERE g.image_id=i.id AND g.guesser_user_id=? AND unixepoch(g.created_at)*1000<=?)))`,
+ NOT EXISTS(SELECT 1 FROM aw_post_clock k WHERE k.post_id=p.id AND k.viewer=? AND k.opens*1000<=?)))`,
       )
       .bind(row.linked, row.owner, me, cutoff)
       .first<number>("id");

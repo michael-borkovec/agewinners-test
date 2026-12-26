@@ -1136,3 +1136,7 @@ Cloudflare migration (in progress)
  - `scripts/cloudflare/verify-ai-d1-export.mjs` = identity-isolation and precomputed-aggregate check for the private export
  - `scripts/cloudflare/create-local-auth-env.mjs` = creates an ignored local secret and explicit experimental auth switches without printing the secret
  - `cloudflare/d1/data/` = private generated snapshots/imports; always excluded from Git
+
+## Úrovně komunity a AgeWinner
+
+Moduly Power Score, časování, ověření věku a nových statistik popisuje [přehled implementace](AGE_LEVELS_OPERATIONS.md).

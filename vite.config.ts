@@ -84,6 +84,7 @@ export default defineConfig({
       cache: { cdn: cdnAdapter() },
     }),
     cloudflare({
+      ...(process.env.AW_ONLINE_BUILD === "1" ? { configPath: "wrangler.online.jsonc" } : {}),
       viteEnvironment: {
         name: "rsc",
         childEnvironments: ["ssr"],

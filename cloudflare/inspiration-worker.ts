@@ -1,4 +1,5 @@
 /** Vinext HTTP handler plus opt-in article result reminders. */
+import {syncLevels} from "../lib/cloudflare/levels";
 import handler from "vinext/server/fetch-handler";
 import { env as bindings } from "cloudflare:workers";
 import { find, present } from "../lib/cloudflare/inspiration-db";
@@ -75,6 +76,7 @@ export default {
       .transform(response);
   },
   async scheduled() {
+    await syncLevels(env.DB);
     if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) return;
     const rows = await env.DB.prepare(
       `SELECT g.article,g.viewer,u.email FROM inspiration_answers g

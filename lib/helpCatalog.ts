@@ -123,7 +123,8 @@ export const helpCatalog: HelpEntry[] = [
     cards: [
       { title: "Jak hledat", text: "Trychtýřem vyber kategorii, stav tipu, viditelnost nebo typ obsahu. Plný trychtýř značí aktivní filtr." },
       { title: "Další výsledky", text: "Filtr prohledává načtené tipy. Pokud chybí starší výsledek, použij Načíst další tipy nebo zruš filtr." },
-      { title: "Čekání na odhalení", text: "Odhalení autora a obsahu může nastat v různou dobu. Lhůta se počítá od posledního tvého tipu v postu. Aktuální stav načteš kruhovými šipkami." },
+      {title:"Kdy uvidím výsledky?",text:"Tipni všechny fotky v postu. Autor, výsledky a komentáře se pak odhalí společně. Odpočet určí tvoje úroveň při posledním tipu. U starších postů může ještě běžet původní lhůta."},
+      {title:"Co znamená číslo v menu?",text:"Každý nový odhalený post se počítá jednou. Odečte se, když na chvíli uvidíš výsledek v přehledu nebo v galerii."},
     ],
   },
   {
@@ -227,7 +228,7 @@ export const helpCatalog: HelpEntry[] = [
     overviewTitle: "Můj vývoj",
     overviewText: statsOverviewIntro,
     intro:
-      "AW věk ukazuje, jak mladě nebo starší dojmem působí tvoje fotky v různých obdobích. Pomáhá sledovat nejen celkový trend, ale i to, zda výsledek vytváří dlouhodobá změna, konkrétní skupina fotek nebo rozdílné vnímání různými generacemi tipujících.",
+      "AW věk přenáší odhady na dnešek. Pokud ti na čtyři roky staré fotce tipovali o dva roky méně, i pro dnešek se počítá rozdíl dvou let. V grafu uvidíš, jak se odhady měnily.",
     cards: [
       { title: "AW věk v čase", text: "Dlouhodobý vývoj podle období, ve kterých máš dostupná data." },
       { title: "Po jednotlivých fotkách", text: "Detailní pohled na rozdíl mezi skutečným věkem a dojmem konkrétní fotky." },
@@ -333,13 +334,13 @@ export const helpCatalog: HelpEntry[] = [
     overviewTitle: "Můj vývoj",
     overviewText: statsOverviewIntro,
     intro:
-      "Power skóre spojuje aktivitu, přesnost a přínos do jednoho doplňkového ukazatele. Ukazuje, jak silně se v daném období zapojuješ do systému AW, aniž by měnilo samotný AW věk nebo váhu tipů; je to spíš měřítko účasti než hodnocení vzhledu.",
+      "Přesné a pravidelné tipy, vlastní fotky a aktivní pozvánky zvyšují Power Score. Vyšší úroveň zkracuje čekání na výsledky a pomáhá tvým příspěvkům ve Feedu.",
     cards: [
-      { title: "Co ovlivňuje", text: "Roste s aktivitou a přesností." },
-      { title: "Co neovlivňuje", text: "Nemění AW věk ani váhu tipů." },
-      { title: "Bonusy", text: "Denní série a aktivní pozvánky mohou přidat další body." },
+      {title:"Úrovně",text:"Začínáš jako AgeStarter. Přehled ukazuje, kolik ti chybí na AgePlayer nebo AgeLeader. Při poklesu máš čas získat body zpět."},
+      {title:"AgeWinner",text:"Jako AgeLeader můžeš získat titul za výjimečný výsledek nebo zlepšení AW skóre. V přehledu uvidíš svoje cíle i to, co ještě chybí."},
+      {title:"Ověření věku",text:"Pro titul ověříš datum narození přes Bank iD. Občanku do AW nenahráváš. Zveřejnění historie je na tobě."},
     ],
-    tip: "Power skóre čti jako energii účasti v systému, ne jako náhradu AW skóre.",
+    tip:"Power Score nemění tvůj AW věk ani váhu tvých tipů.",
   },
   {
     key: "stats-aw-invites",

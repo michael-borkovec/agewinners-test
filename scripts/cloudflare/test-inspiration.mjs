@@ -92,6 +92,9 @@ modules["../inspiration"] = modules["@/lib/inspiration"] =
 modules["@/lib/cloudflare/inspiration-db"] = load(
   "lib/cloudflare/inspiration-db.ts",
 );
+const results = (modules["@/lib/cloudflare/my-tip-results"] = load(
+  "lib/cloudflare/my-tip-results.ts",
+));
 const { POST, GET } = load("app/api/cloudflare/inspiration/route.ts");
 const send = async (body) =>
   POST(
@@ -176,3 +179,176 @@ for (const timing of ["now", "later"]) {
 console.log(
   "Guest, authenticated submission, instant and delayed disclosure OK",
 );
+assert.equal((await read("counts")).tips, 0);
+db.exec(`INSERT INTO posts(id,author_user_id,text) VALUES (101,'a','multi'),(102,'a','single');
+INSERT INTO images(id,uploader_user_id,storage_path,public_url,taken_at,real_age_years,visibility)
+SELECT id,'a','p/'||id,'',date('now'),41,'everyone' FROM (SELECT 101 id UNION SELECT 102 UNION SELECT 103);`);
+db.exec(`INSERT INTO post_images(post_id,image_id) VALUES(101,101),(101,103),(102,102);
+INSERT INTO age_guesses(image_id,guesser_user_id,guessed_age,created_at)
+VALUES(101,'b',39,datetime('now','-40 days')),(102,'b',42,datetime('now','-1 day'));`);
+assert.equal((await read("counts")).tips, 0, "partial and identity-only");
+db.exec(`INSERT INTO age_guesses(image_id,guesser_user_id,guessed_age,created_at)
+VALUES(103,'b',39,datetime('now','-40 days'));
+DELETE FROM age_guesses WHERE image_id=102;
+INSERT INTO age_guesses(image_id,guesser_user_id,guessed_age,created_at)
+VALUES(102,'b',42,datetime('now','-40 days'));`);
+await send({ action: "seen", page: "tips" });
+assert.equal((await read("counts")).tips, 2);
+db.exec("UPDATE posts SET visibility='private' WHERE id=102");
+assert.equal((await read("counts")).tips, 1);
+db.exec("UPDATE posts SET visibility='everyone' WHERE id=102");
+const versions = await results.unreadForPage(adapter, me, [101, 102]);
+assert.equal(versions.size, 2);
+const view = (version) =>
+  send({ action: "tipViews", receipts: [{ postId: 101, version }] });
+assert.equal((await view(-1)).status, 400);
+await view(versions.get(101) + 1);
+assert.equal((await read("counts")).tips, 2);
+for (let i = 0; i < 2; i++) {
+  assert.equal((await view(versions.get(101))).status, 200);
+  assert.equal((await read("counts")).tips, 1);
+}
+assert.deepEqual(
+  [...(await results.unreadForPage(adapter, me, [101, 102]))],
+  [[102, versions.get(102)]],
+);
+console.log(
+  "Full post disclosure, access, version and individual view receipts OK",
+);
+const levels = load("lib/cloudflare/levels.ts");
+await levels.syncLevels(adapter);
+await levels.syncLevels(adapter, "b");
+
+await load("lib/cloudflare/feed-repository.ts").getCloudflareFeedBatch(
+  adapter,
+  { trustedUserId: "b" },
+);
+assert.equal(
+  levels.completeMonths(
+    Date.UTC(2025, 0, 31) / 1000,
+    Date.UTC(2025, 1, 28) / 1000,
+  ),
+  1,
+);
+assert.equal(
+  levels.completeMonths(
+    Date.UTC(2025, 0, 15) / 1000,
+    Date.UTC(2025, 1, 14) / 1000,
+  ),
+  0,
+);
+db.exec(`INSERT INTO auth_users(id,name,email,email_verified,created_at,must_reset_password,updated_at) VALUES('c','C','c@example.org',1,1,0,1);
+UPDATE user_profiles SET date_of_birth=date('now','-60 years'),created_at=datetime('now','-200 days') WHERE user_id='c';
+INSERT INTO posts(id,author_user_id,text) VALUES(500,'c','test');
+INSERT INTO images(id,uploader_user_id,storage_path,public_url,taken_at,real_age_years,visibility)
+VALUES(500,'c','check/500','',date('now','-4 years'),56,'everyone'),(501,'c','check/501','',date('now','-4 years'),56,'everyone');
+INSERT INTO post_images(post_id,image_id) VALUES(500,500),(500,501);
+INSERT INTO age_guesses(image_id,guesser_user_id,guessed_age) VALUES(500,'b',54);`);
+assert.equal(
+  get("SELECT COUNT(*) n FROM aw_post_clock WHERE post_id=500").n,
+  0,
+);
+const metrics = await load("lib/cloudflare/aw-metrics.ts").getCurrentAwMetrics(
+  adapter,
+  "c",
+);
+assert.equal(metrics.realAge, 60);
+assert.equal(metrics.awAge, 58);
+assert.ok(Math.abs(metrics.relative + 100 / 28) < 1e-8);
+db.exec(
+  "INSERT INTO age_guesses(image_id,guesser_user_id,guessed_age) VALUES(501,'b',54)",
+);
+const k = get("select * from aw_post_clock where post_id=500");
+assert.equal(k.opens, k.identity_at);
+assert.equal(
+  k.opens -
+    get("select unixepoch(created_at) t from age_guesses where image_id=501").t,
+  72 * 3600,
+);
+db.exec(`UPDATE aw_rules SET player=1,leader=2;
+INSERT INTO images(id,uploader_user_id,storage_path,public_url,taken_at,real_age_years,visibility)
+WITH RECURSIVE seq(i) AS (SELECT 510 UNION ALL SELECT i+1 FROM seq WHERE i<533) SELECT i,'c','p/'||i,'',date('now'),60,'everyone' FROM seq;`);
+await levels.syncLevels(adapter);
+assert.equal(get("select tier from aw_members where user_id='c'").tier, 2);
+assert.equal(get("select r_score from aw_power where user_id='c'").r_score, 40);
+assert.equal(
+  get("select opens from aw_post_clock where post_id=500").opens,
+  k.opens,
+);
+db.exec(`UPDATE aw_rules SET player=75,leader=135;`);
+await levels.syncLevels(adapter, "c");
+assert.ok(
+  get("select below_since from aw_members where user_id='c'").below_since,
+);
+db.exec(
+  "update aw_members set below_since=unixepoch()-30*86400 where user_id='c'",
+);
+await levels.syncLevels(adapter, "c");
+assert.equal(get("select tier from aw_members where user_id='c'").tier, 0);
+db.exec(`UPDATE aw_rules SET player=1,leader=2,min_tips=1,min_photos=1,min_people=1,min_new=1;
+INSERT INTO age_guesses(image_id,guesser_user_id,guessed_age) VALUES(510,'b',39);`);
+await levels.syncLevels(adapter, "c");
+db.exec("UPDATE aw_members SET since=unixepoch()-31*86400 WHERE user_id='c'");
+await levels.syncLevels(adapter, "c");
+assert.equal(
+  get("SELECT winner FROM aw_members WHERE user_id='c'").winner,
+  null,
+);
+db.exec("INSERT INTO aw_verification VALUES('c',unixepoch(),'fixture')");
+await levels.syncLevels(adapter, "c");
+assert.equal(
+  get("SELECT winner FROM aw_members WHERE user_id='c'").winner,
+  "result",
+);
+db.exec(`UPDATE aw_rules SET exceptional=50;
+INSERT INTO aw_samples VALUES('c',date('now','-95 days'),-1,15,150,30);`);
+await levels.syncLevels(adapter, "c");
+assert.equal(
+  get("SELECT winner FROM aw_members WHERE user_id='c'").winner,
+  "progress",
+);
+assert.equal((await levels.levelHistory(adapter, "c")).length, 1);
+db.exec(
+  "UPDATE aw_samples SET score=-50 WHERE user_id='c' AND day<date('now')",
+);
+await levels.syncLevels(adapter, "c");
+assert.equal(
+  get("SELECT winner FROM aw_members WHERE user_id='c'").winner,
+  null,
+);
+assert.ok((await levels.levelHistory(adapter, "c"))[0].ended);
+console.log(
+  "Clock, present age, relative difference, feed, grace, evidence, title paths and months OK",
+);
+modules["@/lib/cloudflare/runtime-auth"] = {
+  getCloudflareReadSession: () => ({ user: { id: "b" } }),
+  CloudflareAuthUnavailableError: class extends Error {},
+};
+const tips = load("app/api/cloudflare/my-tips/route.ts");
+const readTip = async () =>
+  (
+    await (
+      await tips.GET(
+        new Request("https://example.test/api/cloudflare/my-tips?imageId=500"),
+      )
+    ).json()
+  ).groups[0];
+let maskedPost = await readTip();
+assert.equal(maskedPost.authorUserId, null);
+assert.equal(maskedPost.postText, null);
+assert.equal(maskedPost.photos[0].realAgeYears, null);
+db.exec(
+  "UPDATE aw_deadlines SET identity_at=0,opens=0 WHERE guess_id=" + k.version,
+);
+let opened = await readTip();
+assert.equal(opened.authorUserId, "c");
+assert.equal(opened.postText, "test");
+assert.equal(opened.photos[0].realAgeYears, 56);
+const rules = load("lib/aw/level-rules.ts");
+assert.equal(rules.validRules(get("SELECT * FROM aw_rules")), true);
+assert.equal(
+  rules.validRules({ ...get("SELECT * FROM aw_rules"), player: 10, leader: 1 }),
+  false,
+);
+assert.equal((await levels.publicLevel(adapter, "c")).months, null);
+console.log("Masked and open My Tips responses, rules and private history OK");

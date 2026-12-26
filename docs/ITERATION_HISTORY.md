@@ -1672,3 +1672,7 @@ Produkční ověření: nové API i sidebar vracejí shodný souhrn (`200`), ano
 přístup je odmítnut (`401`), stránka grafu i nové UI assety jsou dostupné.
 Smoke test přihlášení, profilu, feedu a privátních médií prošel.
 Návratová verze: `ba584494-f2f7-4033-b6c4-3b6768cbb278`. Bez migrace databáze.
+
+## Úrovně komunity a AgeWinner
+
+Schválená varianta A odznaků, přepočet věku na dnešek, tři úrovně Power Score, samostatný titul, společné odhalení nových postů, potvrzení viditelnosti výsledků a správa pravidel. Viz [pravidla](AGE_LEVELS.md).

@@ -16,6 +16,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 export type NetworkNotificationType =
+  | "level_up" | "level_down" | "level_warning" | "winner_on" | "winner_off"
   | "connection_request_received"
   | "connection_request_accepted"
   | "connection_request_declined"

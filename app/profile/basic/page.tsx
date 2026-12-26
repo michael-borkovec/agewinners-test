@@ -9,6 +9,7 @@
  */
 
 "use client";
+import {AgeProgress} from "@/components/AgeProgress";
 
 import { IntroductoryGuessModeSetting } from "@/components/auth/IntroductoryGuessMode";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -340,6 +341,7 @@ export default function BasicProfilePage() {
           </div>
         </div>
 
+        <AgeProgress compact/>
         <div className="mt-6 grid gap-4">
           <label className="grid gap-1">
             <span className="text-sm font-medium text-slate-800">Jméno</span>

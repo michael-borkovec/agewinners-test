@@ -51,7 +51,7 @@ export async function GET(request: Request) {
       ...filters,
     });
 
-    return Response.json({ candidates });
+    return Response.json({ candidates:candidates.map(({imageId,postId})=>({imageId,postId})) });
   } catch (error) {
     if (error instanceof CloudflareAuthUnavailableError) {
       return Response.json({ error: error.message }, { status: 503 });

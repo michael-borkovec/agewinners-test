@@ -6,6 +6,7 @@
  */
 
 "use client";
+import {AgeBadge,type Community} from "@/components/AgeBadge";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthContext";
@@ -224,6 +225,7 @@ function compactIntroItems(items: Array<IntroItemData | null>) {
 
 export default function ProfileAsSeenPage() {
   const { userId } = useAuth();
+  const [community,setCommunity]=useState<Community|null>(null);
   const [mode, setMode] = useState<PreviewMode>("connected");
   const [profile, setProfile] = useState<MyProfilePreview | null>(null);
   const [stats, setStats] = useState<StatsSummary>({ awAge: null, awScoreNormPct: null });
@@ -253,7 +255,8 @@ export default function ProfileAsSeenPage() {
             fetch("/api/cloudflare/stats?action=images", { credentials: "include" }),
           ]);
           const ownPayload = await ownResponse.json().catch(() => null) as { error?: string; profile?: Record<string, unknown> } | null;
-          const publicPayload = await publicResponse.json().catch(() => null) as { metrics?: { awAge?: unknown; awScoreNormPct?: unknown }; coverImages?: string[] } | null;
+          const publicPayload = await publicResponse.json().catch(() => null) as { profile?:{community?:Community};metrics?: { awAge?: unknown; awScoreNormPct?: unknown }; coverImages?: string[] } | null;
+          if(!cancelled)setCommunity(publicPayload?.profile?.community??null);
           const imagePayload = await imagesResponse.json().catch(() => null) as { images?: Array<Record<string, unknown>> } | null;
           if (!ownResponse.ok || !ownPayload?.profile) throw new Error(ownPayload?.error ?? "Profil se nepodařilo načíst.");
 
@@ -549,6 +552,7 @@ export default function ProfileAsSeenPage() {
         </div>
       </section>
 
+      <AgeBadge value={community}/>
       <ProfileHero
         eyebrow={modeLabel}
         title={displayName}

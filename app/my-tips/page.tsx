@@ -34,6 +34,7 @@ import {
 } from "@/lib/api/myTips";
 import { useAuth } from "@/components/auth/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import { useTipResultViews } from "@/hooks/useTipResultViews";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import { hideFeedImage, PHOTO_CATEGORY_LABELS, type PhotoCategory, unhideFeedImage } from "@/lib/api/posts";
 import { SectionHeaderFilter } from "@/components/SectionHeaderFilter";
@@ -104,7 +105,8 @@ function formatCzCount(value: number, forms: [string, string, string]) {
 }
 
 function formatRevealRemaining(ms: number) {
-  if (!Number.isFinite(ms) || ms <= 0) return "méne jak minutu";
+  if (!Number.isFinite(ms)) return "po dokončení tipování";
+  if(ms<=0)return "méně než minutu";
 
   const totalMinutes = Math.ceil(ms / (60 * 1000));
   if (totalMinutes < 1) return "méne jak minutu";
@@ -244,6 +246,10 @@ function getPostRevealMeta(params: {
   nowMs: number;
   isPrivilegedViewer: boolean;
 }): PostRevealMeta {
+  const first=params.photos[0];
+  if(first?.contentRevealed!==undefined){
+    return {latestGuessAtMs:Date.parse(first.createdAt??""),groupRevealed:first.contentRevealed,identityRevealed:!!first.identityRevealed,remainingMs:first.opens==null?Infinity:Math.max(0,first.opens-params.nowMs)};
+  }
   if (params.isPrivilegedViewer) {
     return {
       latestGuessAtMs: Number.NaN,
@@ -379,12 +385,14 @@ function thumbImageClass(isPortrait: boolean) {
 }
 
 function TipInfoBox({
+  postId,
   realAge,
   awAge,
   myTip,
   photoCategory,
   showPhotoCategory = false,
 }: {
+  postId: number | null;
   realAge: number | null;
   awAge: number | null;
   myTip: number | null;
@@ -394,7 +402,7 @@ function TipInfoBox({
   const photoCategoryText = getPhotoCategoryText(photoCategory);
 
   return (
-    <div className="w-full max-w-full space-y-2 text-center text-xs">
+    <div data-tip-result={realAge != null ? postId : undefined} className="w-full max-w-full space-y-2 text-center text-xs">
       <div className="grid w-full grid-cols-3 gap-1.5">
         <div className="rounded-xl bg-white px-2 py-1.5">
           <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">Věk</div>
@@ -863,7 +871,7 @@ function TipPhotoCard({
 
           <div className="mt-3 grid w-full grid-cols-1 items-stretch gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <div className="min-w-0">
-              <TipInfoBox realAge={realAge} awAge={awAge} myTip={myTip} />
+              <TipInfoBox postId={postId} realAge={realAge} awAge={awAge} myTip={myTip} />
             </div>
 
             <div className="flex w-fit max-w-full items-center gap-2 justify-self-end">
@@ -985,7 +993,7 @@ const ALL_CATS = Object.keys(PHOTO_CATEGORY_LABELS) as PhotoCategory[];
 const TIPS_PAGE_SIZE = 10;
 
 export default function MyTipsPage() {
-  const { userId } = useAuth();
+  const { userId, isDemoSession } = useAuth();
   const searchParams = useSearchParams();
 
   const [loading, setLoading] = useState(true);
@@ -1058,7 +1066,7 @@ export default function MyTipsPage() {
   const focusedImageRef = useRef<number | null>(null);
   const focusImageId = Number(searchParams.get("focusImage") ?? 0) || null;
   const focusComments = searchParams.get("comments") === "1";
-  const myTipsHelpPlainText = `Tady najdeš své odhady u fotek ostatních. Obsah se běžně odhalí po ${formatCzAfterDays(revealDelayDays)} od posledního tvého tipu v postu.`;
+  const myTipsHelpPlainText = "Odpočet začne po poslední fotce v postu. Délku určuje tvoje úroveň při dokončení.";
 
   async function loadPrivilegedFlag() {
     if (!userId) return;
@@ -1122,6 +1130,20 @@ export default function MyTipsPage() {
       setLoading(false);
     }
   }
+
+  useEffect(()=>{
+    if(!isCloudflareBackend||!userId||loading)return;
+    const due=groups.find(g=>g.photos[0]?.opens && !g.photos[0].contentRevealed && Number(g.photos[0].opens)<=nowMs);
+    if(!due)return;
+    let valid=true;
+    const id=due.photos[0].imageId;
+    void loadMyTipPostForImage({currentUserId:userId,imageId:id,revealDelayDays}).then(fresh=>{
+      if(!valid||!fresh?.photos[0]?.contentRevealed)return;
+      setGroups(prev=>prev.map(g=>g.postId===fresh.postId?fresh:g));
+      window.dispatchEvent(new Event("aw:tip-views"));
+    }).catch(()=>{});
+    return ()=>{valid=false}
+  },[groups,nowMs,userId,loading,revealDelayDays]);
 
   async function loadMore() {
     if (!userId || loadingMore || !hasMore) return;
@@ -1472,6 +1494,7 @@ export default function MyTipsPage() {
   ]);
 
   const displayedGroups = visibleGroups;
+  useTipResultViews(isCloudflareBackend && !isDemoSession && !!userId && !loading && !err, displayedGroups, setGroups);
   const [related,setRelated]=useState<{post:number;id:string;title:string}[]>([]);
   const relatedIds=displayedGroups.map(g=>g.postId).join(",");
   useEffect(()=>{
@@ -1711,6 +1734,9 @@ export default function MyTipsPage() {
 
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
+                        {!isDemoSession && groupRevealed && g.unreadVersion ? (
+                          <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-900">NOVÉ</span>
+                        ) : null}
                         {albumBadgeText ? (
                           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">{albumBadgeText}</span>
                         ) : null}
@@ -1721,7 +1747,7 @@ export default function MyTipsPage() {
 
                       {!groupRevealed ? (
                         <div className="mt-0.5 text-sm font-bold text-slate-900">
-                          Autora a komentáře uvidíš za {formatRevealRemaining(postRevealRemainingMs)}.
+                          {Number.isFinite(postRevealRemainingMs)? "Výsledky uvidíš za "+formatRevealRemaining(postRevealRemainingMs)+".":"Odpočet začne, až tipneš všechny fotky v postu."}
                         </div>
                       ) : null}
 
@@ -1876,7 +1902,7 @@ export default function MyTipsPage() {
               {zoom.revealed ? (
                 <>
                   <div className="flex justify-center">
-                    <TipInfoBox
+                    <TipInfoBox postId={item.photo.postId}
                       realAge={item.photo.realAgeYears}
                       awAge={item.photo.awAgeYears}
                       myTip={item.photo.guessedAge}

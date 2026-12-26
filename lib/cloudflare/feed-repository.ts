@@ -204,55 +204,12 @@ export async function getCloudflareFeedBatch(
       WHERE julianday(guess.created_at) >= julianday('now', '-30 days')
       GROUP BY owned.uploader_user_id
     ),
-    power_guesses AS (
-      SELECT
-        guess.guesser_user_id AS author_user_id,
-        SUM(CASE WHEN COALESCE(guess.is_anonymous, 0) = 0 THEN 1 ELSE 0 END) AS guesses_public_90d,
-        SUM(CASE WHEN COALESCE(guess.is_anonymous, 0) = 1 THEN 1 ELSE 0 END) AS guesses_anonymous_90d,
-        AVG(MAX(0.0, MIN(
-          100.0,
-          100.0 * (1.0 - ABS(guess.guessed_age - image.real_age_years) * 1.0
-            / MAX(image.real_age_years - 16, 116 - image.real_age_years))
-        ))) AS avg_accuracy_90d,
-        COUNT(DISTINCT date(guess.created_at)) AS active_days_90d
-      FROM age_guesses guess
-      JOIN images image ON image.id = guess.image_id
-      WHERE julianday(guess.created_at) >= julianday('now', '-90 days')
-        AND image.real_age_years BETWEEN 16 AND 116
-      GROUP BY guess.guesser_user_id
-    ),
-    uploads AS (
-      SELECT uploader_user_id AS author_user_id, COUNT(*) AS uploads_90d
-      FROM images
-      WHERE julianday(created_at) >= julianday('now', '-90 days')
-      GROUP BY uploader_user_id
-    ),
-    rejected AS (
-      SELECT uploader_user_id AS author_user_id, COUNT(*) AS rejected_photos_360d
-      FROM image_moderation_events
-      WHERE event_type = 'rejected_and_deleted'
-        AND julianday(created_at) >= julianday('now', '-360 days')
-      GROUP BY uploader_user_id
-    ),
     author_activity AS (
-      SELECT
-        authors.author_user_id,
-        COALESCE(given.given_tips_30d, 0) AS given_tips_30d,
-        COALESCE(received.received_tips_30d, 0) AS received_tips_30d,
-        COALESCE(power_guesses.guesses_public_90d, 0) AS guesses_public_90d,
-        COALESCE(power_guesses.guesses_anonymous_90d, 0) AS guesses_anonymous_90d,
-        COALESCE(power_guesses.avg_accuracy_90d, 0.0) AS avg_accuracy_90d,
-        COALESCE(power_guesses.active_days_90d, 0) AS active_days_90d,
-        COALESCE(uploads.uploads_90d, 0) AS uploads_90d,
-        COALESCE(rejected.rejected_photos_360d, 0) AS rejected_photos_360d,
-        COALESCE(profile.allow_age_visible, 1) AS allow_age_visible
-      FROM authors
-      JOIN user_profiles profile ON profile.user_id = authors.author_user_id
-      LEFT JOIN given ON given.author_user_id = authors.author_user_id
-      LEFT JOIN received ON received.author_user_id = authors.author_user_id
-      LEFT JOIN power_guesses ON power_guesses.author_user_id = authors.author_user_id
-      LEFT JOIN uploads ON uploads.author_user_id = authors.author_user_id
-      LEFT JOIN rejected ON rejected.author_user_id = authors.author_user_id
+      SELECT authors.author_user_id,COALESCE(given.given_tips_30d,0) given_tips_30d,
+      COALESCE(received.received_tips_30d,0) received_tips_30d,p.p_score,r.feed_weight/100.0 power_weight,r.leader
+      FROM authors JOIN aw_power p ON p.user_id=authors.author_user_id CROSS JOIN aw_rules r
+      LEFT JOIN given ON given.author_user_id=authors.author_user_id
+      LEFT JOIN received ON received.author_user_id=authors.author_user_id
     ),
     scored_raw AS (
       SELECT
@@ -267,17 +224,7 @@ export async function getCloudflareFeedBatch(
               )
             ELSE (activity.given_tips_30d - activity.received_tips_30d + 20.0) / 40.0
           END
-        ) AS raw_contribution_score,
-        (
-          (activity.avg_accuracy_90d / 100.0)
-            * (0.4 * activity.guesses_public_90d + 0.15 * activity.guesses_anonymous_90d)
-          + (CASE WHEN activity.allow_age_visible = 1 THEN 0.7 ELSE 0.15 END)
-            * (activity.avg_accuracy_90d / 100.0)
-            * (0.4 * activity.guesses_public_90d + 0.15 * activity.guesses_anonymous_90d)
-            * (activity.active_days_90d * 1.0 / MAX(1, 90 - activity.active_days_90d))
-          + activity.uploads_90d * 3.0
-          - activity.rejected_photos_360d * 100.0
-        ) AS power_score,
+        ) AS raw_contribution_score, activity.p_score AS power_score,activity.power_weight,activity.leader,
         1.0 - MAX(0.0, MIN(1.0, COALESCE(candidate.guesses_count, 0) / 30.0)) AS under_tipped_score,
         MAX(0.0, MIN(1.0, 1.0 - (julianday('now') - julianday(candidate.image_created_at)) / 14.0)) AS recency_score
       FROM base_candidates candidate
@@ -287,22 +234,22 @@ export async function getCloudflareFeedBatch(
       SELECT
         scored_raw.*,
         MAX(0.0, MIN(1.0, raw_contribution_score)) AS contribution_score,
-        MAX(0.0, MIN(1.0, power_score / 500.0)) AS power_score_norm
+        MAX(0.0, MIN(1.0, power_score / (leader * 2.0))) AS power_score_norm
       FROM scored_raw
     ),
     preferred_ranked AS (
       SELECT
         scored.*,
-        0.4 * contribution_score
-          + 0.2 * power_score_norm
+        (0.6 - power_weight) * contribution_score
+          + power_weight * power_score_norm
           + 0.2 * under_tipped_score
           + 0.1 * recency_score
           + 0.1 AS feed_score,
         ROW_NUMBER() OVER (
           PARTITION BY author_user_id
           ORDER BY (
-            0.4 * contribution_score
-            + 0.2 * power_score_norm
+            (0.6 - power_weight) * contribution_score
+            + power_weight * power_score_norm
             + 0.2 * under_tipped_score
             + 0.1 * recency_score
             + 0.1
@@ -334,8 +281,8 @@ export async function getCloudflareFeedBatch(
       SELECT
         random_ranked.*,
         CASE already_selected_count WHEN 0 THEN 1.0 WHEN 1 THEN 0.5 ELSE 0.0 END AS diversity_score,
-        0.4 * contribution_score
-          + 0.2 * power_score_norm
+        (0.6 - power_weight) * contribution_score
+          + power_weight * power_score_norm
           + 0.2 * under_tipped_score
           + 0.1 * recency_score
           + 0.1 * CASE already_selected_count WHEN 0 THEN 1.0 WHEN 1 THEN 0.5 ELSE 0.0 END AS feed_score
