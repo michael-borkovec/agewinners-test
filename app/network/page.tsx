@@ -457,6 +457,7 @@ export default function NetworkPage() {
     setBusyKey(key);
     try {
       await action();
+      window.dispatchEvent(new Event("aw:tip-views"));
       await reloadAll();
       await refreshSearchIfNeeded();
       if (detailUser) {

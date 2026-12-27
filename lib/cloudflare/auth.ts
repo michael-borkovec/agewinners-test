@@ -173,6 +173,8 @@ export function createCloudflareAuth({
       },
     },
     advanced: {
+      // Validate the migrated D1 schema in the release gate, not on every request.
+      database: { validateSchema: false },
       ipAddress: {
         ipAddressHeaders: ["cf-connecting-ip"],
       },

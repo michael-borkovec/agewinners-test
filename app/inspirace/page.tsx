@@ -90,8 +90,15 @@ export default function Inspiration() {
     };
   }, [query, rev]);
   useEffect(() => {
-    const timer = setInterval(() => setRev((n) => n + 1), 60000);
-    return () => clearInterval(timer);
+    const update = () => {
+      if (!document.hidden) setRev((n) => n + 1);
+    };
+    const timer = setInterval(update, 60000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, []);
   const params = new URLSearchParams(query || ""),
     id = params.get("id"),

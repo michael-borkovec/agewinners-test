@@ -1,4 +1,4 @@
-\# AgeWinners (AW) â€” AI Agent Configuration
+\# AgeWinners (AW) — AI Agent Configuration
 
 
 
@@ -8,7 +8,7 @@ AgeWinners is a React + Supabase social network focused on wellbeing, beauty, sp
 
 
 
-Audience: ages 16â€“116, primarily urban, diverse, and lifestyle-oriented.
+Audience: ages 16–116, primarily urban, diverse, and lifestyle-oriented.
 
 
 
@@ -174,7 +174,7 @@ Use project context in this order of importance:
 
 
 
-\### 1. AW Logic â€” Source of Truth
+\### 1. AW Logic — Source of Truth
 
 All AW calculations, visibility, reveal logic, comment access, retroactive visibility changes, and AW recomputation must follow the official AgeWinners logic specification.
 
@@ -446,3 +446,13 @@ Each file should start with a short header comment in this format:
 &#x20;  - žádné chybějící háčky a čárky
 
 \- Před dokončením změny u uživatelských textů ověřit alespoň dotčené soubory vyhledáním mojibake znaků.
+
+
+## Cloudflare D1 – trvalá pravidla výkonu
+
+- Před změnou horkého dotazu zkontrolovat indexy v migracích, lokální EXPLAIN QUERY PLAN a meta.rows_read i meta.rows_written na stejné sadě před a po. Nezaměňovat údaje emulátoru s produkcí ani počet volání s počtem řádků.
+- Při nedostatku kvóty používat Insights a syntetická data. Neprovádět v produkci plošné diagnostické skeny. Před změnou databáze vysvětlit náklady na zápisy, ověřit čekající migrace a plán obnovy.
+- Nejprve omezit výběr na přihlášeného uživatele a aktuální stránku, pak agregovat. Vyhnout se N+1, opakovaným skenům a neomezeným seznamům parametrů. Při změnách historických výpočtů ověřit shodu s kanonickými pohledy.
+- Nesdílet relace, oprávnění ani počítadla mezi účty. Při skrytí karty pozastavit obnovování, po návratu obnovit aktuální data. Sloučit souběžné žádosti a invalidovat po změně. Oprávnění a odhalování musí vždy kontrolovat server.
+- Introspekci Better Auth kontrolovat mimo jednotlivé požadavky přes node scripts/cloudflare/check-auth-schema.mjs před nasazením a po aktualizaci závislostí. Nevynechávat ověření identity, blokací ani přístupů. U plánovaných úloh nezapisovat nezměněné hodnoty.
+- Srovnávací test node scripts/cloudflare/benchmark-d1.cjs spouštět lokálně v repozitáři s historií. Metodika a rizika jsou v docs/D1_PERFORMANCE.md.

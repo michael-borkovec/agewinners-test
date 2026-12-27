@@ -252,6 +252,12 @@ const metrics = await load("lib/cloudflare/aw-metrics.ts").getCurrentAwMetrics(
   adapter,
   "c",
 );
+for (const uid of ["a","b","c"]) {
+  const values = await load("lib/cloudflare/aw-metrics.ts").getCurrentAwMetrics(adapter, uid);
+  const reference = db.prepare("SELECT real_age,aw_age,relative,score FROM aw_current WHERE user_id=?").get(uid);
+  assert.deepEqual([values.realAge,values.awAge,values.relative,values.awScoreNormPct],
+    [reference.real_age,reference.aw_age,reference.relative,reference.score]);
+}
 assert.equal(metrics.realAge, 60);
 assert.equal(metrics.awAge, 58);
 assert.ok(Math.abs(metrics.relative + 100 / 28) < 1e-8);
@@ -342,6 +348,13 @@ const readTip = async () =>
     ).json()
   ).groups[0];
 db.exec("INSERT INTO post_images(post_id,image_id) VALUES(500,511),(500,512); UPDATE images SET visibility='private' WHERE id=512");
+db.exec("SAVEPOINT contact_check; UPDATE posts SET visibility='contacts' WHERE id=500; UPDATE images SET visibility='contacts' WHERE id=500");
+assert.equal(await readTip(),undefined);
+db.exec("INSERT INTO connections(id,user_id_a,user_id_b,requested_by,status) VALUES('read-test','b','c','c','accepted')");
+assert.equal((await readTip()).postId,500);
+db.exec("DELETE FROM connections WHERE id='read-test'");
+assert.equal(await readTip(),undefined);
+db.exec("ROLLBACK TO contact_check; RELEASE contact_check");
 let partial=await readTip();
 assert.deepEqual(partial.pendingIds,[511]);
 assert.equal(partial.photos[0].opens,null);

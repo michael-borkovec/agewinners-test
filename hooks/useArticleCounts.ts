@@ -1,34 +1,62 @@
-/** Read newly unlocked results and connection activity in the header. */
+/**
+ * Account-scoped header counts. Coalesce bursts, never reuse another viewer's
+ * data and keep the existing 90-second refresh while visible.
+ */
 import { useEffect, useState } from "react";
 import { call } from "@/lib/inspiration";
-export function useArticleCounts(path: string, active: boolean) {
-  const [counts, setCounts] = useState({ network: 0, tips: 0 });
+
+const empty = { network: 0, tips: 0 };
+type Counts = typeof empty;
+
+export function useArticleCounts(path: string, userId: string | null) {
+  const [snapshot, setSnapshot] = useState<{ owner: string; counts: Counts }>();
+  const network = path === "/network";
   useEffect(() => {
-    if (!active) return;
-    let valid = true;
-    let request = 0;
-    const page = path === "/network" ? "network" : "";
-    async function reload() {
-      try {
-        if (document.hidden) return;
-        const current = ++request;
-        if (page) await call("", { action: "seen", page });
-        const data = await call<typeof counts>("?counts");
-        if (valid && current === request) setCounts(data);
-      } catch {
+    if (!userId) {
+      setSnapshot(undefined);
+      return;
+    }
+    const owner = userId;
+    let live = true;
+    let running = false;
+    let pending = false;
+    let timer: ReturnType<typeof setTimeout>;
+    function schedule(delay: number) {
+      clearTimeout(timer);
+      if (live && !document.hidden) timer = setTimeout(refresh, delay);
+    }
+    async function refresh() {
+      if (!live || document.hidden) return;
+      if (running) {
+        pending = true;
         return;
       }
+      running = true;
+      try {
+        if (network) await call("", { action: "seen", page: "network" });
+        if (!live || document.hidden) return;
+        const counts = await call<Counts>("?counts");
+        if (live && !pending) setSnapshot({ owner, counts });
+      } catch {
+        // Keep the last successful snapshot for this account until the next tick.
+      } finally {
+        running = false;
+        schedule(pending ? 0 : 90_000);
+        pending = false;
+      }
     }
-    window.addEventListener("aw:tip-views", reload);
-    document.addEventListener("visibilitychange", reload);
-    void reload();
-    const timer = setInterval(reload, 90000);
+    const invalidate = () => schedule(100);
+    document.addEventListener("visibilitychange", invalidate);
+    window.addEventListener("aw:tip-views", invalidate);
+    window.addEventListener("aw-notifications-changed", invalidate);
+    schedule(0);
     return () => {
-      window.removeEventListener("aw:tip-views", reload);
-      document.removeEventListener("visibilitychange", reload);
-      valid = false;
-      clearInterval(timer);
+      live = false;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", invalidate);
+      window.removeEventListener("aw:tip-views", invalidate);
+      window.removeEventListener("aw-notifications-changed", invalidate);
     };
-  }, [path, active]);
-  return active ? counts : { network: 0, tips: 0 };
+  }, [network, userId]);
+  return snapshot && snapshot.owner === userId ? snapshot.counts : empty;
 }

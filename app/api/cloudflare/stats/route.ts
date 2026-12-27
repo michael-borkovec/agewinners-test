@@ -24,8 +24,8 @@ async function getTopPosts(userId: string, metric: TopPostMetric, direction: Top
   if (!posts.length) return [];
 
   const postIds = posts.map((post) => post.postId);
-  const postPlaceholders = postIds.map(() => "?").join(",");
-  const relations = await env.DB.prepare(`SELECT post_id,image_id FROM post_images WHERE post_id IN (${postPlaceholders})`).bind(...postIds).all<Record<string, unknown>>();
+  const postSelection = JSON.stringify(postIds);
+  const relations = await env.DB.prepare(`SELECT post_id,image_id FROM post_images WHERE post_id IN (SELECT value FROM json_each(?))`).bind(postSelection).all<Record<string, unknown>>();
   const imageIdsByPostId = new Map<number, number[]>();
   const postIdsByImageId = new Map<number, number[]>();
   for (const row of relations.results) {
@@ -40,11 +40,11 @@ async function getTopPosts(userId: string, metric: TopPostMetric, direction: Top
   const likesByPostId = new Map<number, number>();
   const imageCommentsByPostId = new Map<number, number>();
   if (imageIds.length) {
-    const imagePlaceholders = imageIds.map(() => "?").join(",");
+    const imageSelection = JSON.stringify(imageIds);
     const [images, likes, comments] = await Promise.all([
-      env.DB.prepare(`SELECT id,guesses_count FROM images WHERE id IN (${imagePlaceholders})`).bind(...imageIds).all<Record<string, unknown>>(),
-      env.DB.prepare(`SELECT image_id FROM image_likes WHERE image_id IN (${imagePlaceholders})`).bind(...imageIds).all<Record<string, unknown>>(),
-      env.DB.prepare(`SELECT image_id FROM comments WHERE image_id IN (${imagePlaceholders}) AND COALESCE(is_deleted,0)=0 AND COALESCE(is_hidden_by_moderation,0)=0`).bind(...imageIds).all<Record<string, unknown>>(),
+      env.DB.prepare(`SELECT id,guesses_count FROM images WHERE id IN (SELECT value FROM json_each(?))`).bind(imageSelection).all<Record<string, unknown>>(),
+      env.DB.prepare(`SELECT image_id FROM image_likes WHERE image_id IN (SELECT value FROM json_each(?))`).bind(imageSelection).all<Record<string, unknown>>(),
+      env.DB.prepare(`SELECT image_id FROM comments WHERE image_id IN (SELECT value FROM json_each(?)) AND COALESCE(is_deleted,0)=0 AND COALESCE(is_hidden_by_moderation,0)=0`).bind(imageSelection).all<Record<string, unknown>>(),
     ]);
     for (const row of images.results) {
       const imageId = Number(row.id), guessesCount = Number(row.guesses_count ?? 0);
@@ -54,7 +54,7 @@ async function getTopPosts(userId: string, metric: TopPostMetric, direction: Top
     for (const [imageId, count] of countRowsById(comments.results, "image_id")) for (const postId of postIdsByImageId.get(imageId) ?? []) imageCommentsByPostId.set(postId, (imageCommentsByPostId.get(postId) ?? 0) + count);
   }
 
-  const postComments = await env.DB.prepare(`SELECT post_id FROM comments WHERE post_id IN (${postPlaceholders}) AND COALESCE(is_deleted,0)=0 AND COALESCE(is_hidden_by_moderation,0)=0`).bind(...postIds).all<Record<string, unknown>>();
+  const postComments = await env.DB.prepare(`SELECT post_id FROM comments WHERE post_id IN (SELECT value FROM json_each(?)) AND COALESCE(is_deleted,0)=0 AND COALESCE(is_hidden_by_moderation,0)=0`).bind(postSelection).all<Record<string, unknown>>();
   const postCommentsByPostId = countRowsById(postComments.results, "post_id");
   const metricKey = metric === "views" ? "viewsCount" : metric === "comments" ? "commentsCount" : metric === "likes" ? "likesCount" : "guessesCount";
   return posts.map((post) => {
@@ -118,7 +118,7 @@ export async function GET(request: Request) {
       env.DB.prepare("SELECT p_score power_score FROM aw_power WHERE user_id=?").bind(s.user.id).first<Record<string,unknown>>(),
       env.DB.prepare("SELECT 1 active FROM referrals WHERE referrer_user_id=? AND activated_at IS NOT NULL AND bonus_expires_at>CURRENT_TIMESTAMP LIMIT 1").bind(s.user.id).first<Record<string,unknown>>(),
       getPhotoGaps(env.DB,s.user.id).catch(() => null),
-    ]); const imageIds=images.results.map(row=>Number(row.id)).filter(Number.isInteger);const received=imageIds.length?await env.DB.prepare(`SELECT COUNT(*) count FROM age_guesses WHERE image_id IN (${imageIds.map(()=>"?").join(",")}) AND created_at>=datetime('now','-30 days')`).bind(...imageIds).first<{count:number}>():{count:0};return Response.json({photoGaps,hasGivenTip:Number(counts?.has_given_tip)===1,tipsGivenToday:Number(counts?.tips_given_today??0),tipsGiven30d:Number(counts?.tips_given_30d??0),recentGuessRows:recentGuesses.results,ownImages:images.results,tipsReceived30d:Number(received?.count??0),powerScore:Number(power?.power_score??0),referralBonusActive:Boolean(referral?.active)}); }
+    ]); const imageIds=images.results.map(row=>Number(row.id)).filter(Number.isInteger);const received=imageIds.length?await env.DB.prepare(`SELECT COUNT(*) count FROM age_guesses WHERE image_id IN (SELECT value FROM json_each(?)) AND created_at>=datetime('now','-30 days')`).bind(JSON.stringify(imageIds)).first<{count:number}>():{count:0};return Response.json({photoGaps,hasGivenTip:Number(counts?.has_given_tip)===1,tipsGivenToday:Number(counts?.tips_given_today??0),tipsGiven30d:Number(counts?.tips_given_30d??0),recentGuessRows:recentGuesses.results,ownImages:images.results,tipsReceived30d:Number(received?.count??0),powerScore:Number(power?.power_score??0),referralBonusActive:Boolean(referral?.active)}); }
     if(action==="credits") {
       const breakdown=await env.DB.prepare("SELECT t.*,r.* FROM aw_tiers t CROSS JOIN aw_rules r WHERE t.user_id=?").bind(s.user.id).first();
       return Response.json({breakdown});

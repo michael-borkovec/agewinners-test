@@ -14,9 +14,17 @@ export async function syncLevels(db: D1Database, user?: string) {
     stmt(`INSERT INTO aw_samples(user_id,day,score,photos,tips,people)
  SELECT c.user_id,date('now'),c.score,c.photos,e.tips,e.people FROM aw_current c JOIN aw_evidence e ON c.user_id=e.user_id
  WHERE c.score IS NOT NULL ${user ? "AND c.user_id=?1" : ""}
- ON CONFLICT(user_id,day) DO UPDATE SET score=excluded.score,photos=excluded.photos,tips=excluded.tips,people=excluded.people`),
+ ON CONFLICT(user_id,day) DO UPDATE SET score=excluded.score,photos=excluded.photos,tips=excluded.tips,people=excluded.people
+ WHERE score IS NOT excluded.score OR photos IS NOT excluded.photos OR tips IS NOT excluded.tips OR people IS NOT excluded.people`),
+    // Skip evaluating the heavy view only if nobody in scope can qualify
+    // and no existing title could be revoked. Keep this in the atomic batch.
     stmt(`UPDATE aw_members SET winner=chosen.title FROM
- (SELECT user_id uid,route title FROM aw_chances ${scope}) chosen
+ (SELECT user_id uid,route title FROM aw_chances ${scope}
+ LIMIT CASE WHEN EXISTS (
+   SELECT 1 FROM aw_members m JOIN user_profiles p ON p.user_id=m.user_id
+   WHERE (m.winner IS NOT NULL OR (m.tier=2 AND p.is_ai_test_user=0 AND p.account_status='active'))
+   ${user ? "AND m.user_id=?1" : ""}
+ ) THEN -1 ELSE 0 END) chosen
  WHERE user_id=chosen.uid AND winner IS NOT chosen.title`),
   ];
   if (!user)
@@ -24,7 +32,9 @@ export async function syncLevels(db: D1Database, user?: string) {
       db.prepare(`INSERT INTO aw_history_v2(user_id,snapshot_date,aw_age,aw_score_norm_pct,avg_accuracy_pct,power_score)
  SELECT c.user_id,date('now'),c.aw_age,c.score,p.aw_accuracy_sum/NULLIF(p.aw_guesses_count,0),t.p_score
  FROM aw_current c JOIN user_profiles p ON p.user_id=c.user_id JOIN aw_power t ON t.user_id=c.user_id WHERE 1
- ON CONFLICT(user_id,snapshot_date) DO UPDATE SET aw_age=excluded.aw_age,aw_score_norm_pct=excluded.aw_score_norm_pct,avg_accuracy_pct=excluded.avg_accuracy_pct,power_score=excluded.power_score`),
+ ON CONFLICT(user_id,snapshot_date) DO UPDATE SET aw_age=excluded.aw_age,aw_score_norm_pct=excluded.aw_score_norm_pct,avg_accuracy_pct=excluded.avg_accuracy_pct,power_score=excluded.power_score
+ WHERE aw_age IS NOT excluded.aw_age OR aw_score_norm_pct IS NOT excluded.aw_score_norm_pct
+ OR avg_accuracy_pct IS NOT excluded.avg_accuracy_pct OR power_score IS NOT excluded.power_score`),
       db.prepare("DELETE FROM aw_bank_requests WHERE expires<unixepoch()"),
       db.prepare("DELETE FROM aw_samples WHERE day<date('now','-1 year')"),
     );

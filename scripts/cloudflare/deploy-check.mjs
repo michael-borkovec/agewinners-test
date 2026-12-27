@@ -57,6 +57,7 @@ if (mode === "record") {
     "--incremental",
     "false",
   );
+  run("scripts/cloudflare/check-auth-schema.mjs");
   run("scripts/cloudflare/test-contracts.mjs");
   run("scripts/cloudflare/test-inspiration.mjs");
   run("scripts/cloudflare/verify-cloudflare-bundle.mjs");

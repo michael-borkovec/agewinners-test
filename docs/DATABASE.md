@@ -905,3 +905,7 @@ Nová pravidla v D1 od migrací 0009 až 0011 mají přednost před staršími p
 Migrace 0012 mění výchozí nastavení aw_rules.min_account_days na 120. Aplikace uděluje titul podle aw_chances.route bez podmínky aw_verification. Datové struktury ověření zůstávají zachované.
 
 Migrace 0013 doplňuje samostatné publikum odkazů do user_profile_contacts.social_audiences, zdroj registrace do referrals.invite_source a souhrn otevření do referral_opens. Přístupová pravidla a význam měření popisují [sociální sítě](SOCIAL_NETWORKS.md).
+
+## D1 a rozhraní AW – prosinec 2026
+
+Migrace 0014_d1_read_indexes.sql doplňuje pouze indexy. Lhůty, pravidla viditelnosti a verze výsledků se nemění. Kontrola schématu Better Auth běží před vydáním na lokálních migracích. Viz D1_PERFORMANCE.md.

@@ -1169,11 +1169,13 @@ export default function MyTipsPage() {
   }, [userId]);
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 60 * 1000);
-
-    return () => window.clearInterval(intervalId);
+    const tick = () => { if (!document.hidden) setNowMs(Date.now()); };
+    const intervalId = window.setInterval(tick, 60 * 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      document.removeEventListener("visibilitychange", tick);
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   function onThumbLoad(imageId: number, el: HTMLImageElement | null) {

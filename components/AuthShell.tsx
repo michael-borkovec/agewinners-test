@@ -914,7 +914,7 @@ export default function AuthShell({ children }: AuthShellProps) {
     };
   }, [mobileNavOpen]);
 
-  const counts=useArticleCounts(pathname||"/",isLoggedIn&&!isDemoSession);
+  const counts=useArticleCounts(pathname || "/", activeUserId);
   const showSidebarOnMobile =
     pathname === "/messages" || pathname === "/network" || pathname === "/stats" || isProfileSidebarRoute(pathname);
   const isAdminRoute = Boolean(pathname?.startsWith("/admin"));

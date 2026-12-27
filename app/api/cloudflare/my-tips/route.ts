@@ -17,19 +17,6 @@ const dateMs = (value: unknown) => {
   const ms = Date.parse(String(value ?? ""));
   return Number.isFinite(ms) ? ms : 0;
 };
-async function isConnected(a: string, b: string) {
-  return (
-    a === b ||
-    Boolean(
-      await env.DB.prepare(
-        "SELECT 1 FROM connections WHERE status='accepted' AND ((user_id_a=? AND user_id_b=?) OR (user_id_a=? AND user_id_b=?)) LIMIT 1",
-      )
-        .bind(a, b, b, a)
-        .first(),
-    )
-  );
-}
-
 export async function GET(request: Request) {
   try {
     const session = await getCloudflareReadSession(request);
@@ -70,21 +57,79 @@ export async function GET(request: Request) {
         hasMore: false,
         revealDelayDays: revealDays,
       });
+    // Page first. The most recent timestamp orders posts, while the highest
+    // visible guess ID controls the immutable deadline (aw_post_clock).
+    const scoped = focusedPost != null;
+    const source = scoped
+      ? "post_images pi CROSS JOIN age_guesses g ON g.image_id=pi.image_id WHERE pi.post_id=?4 AND g.guesser_user_id=?1"
+      : "age_guesses g CROSS JOIN post_images pi ON pi.image_id=g.image_id WHERE g.guesser_user_id=?1";
     const candidates = await env.DB.prepare(
-      `WITH latest AS (SELECT g.image_id,g.guessed_age,g.created_at,ROW_NUMBER() OVER(PARTITION BY g.image_id ORDER BY g.created_at DESC,g.id DESC) rn FROM age_guesses g WHERE g.guesser_user_id=?), post_dates AS (SELECT pi.post_id,MAX(l.created_at) last_guess_at FROM latest l JOIN post_images pi ON pi.image_id=l.image_id WHERE l.rn=1 GROUP BY pi.post_id) SELECT p.id,p.author_user_id,p.visibility,p.title,p.text,p.body,p.created_at,pd.last_guess_at,profile.display_name,profile.avatar_url,profile.account_status,k.opens,k.identity_at FROM post_dates pd JOIN posts p ON p.id=pd.post_id JOIN user_profiles profile ON profile.user_id=p.author_user_id LEFT JOIN aw_post_clock k ON k.post_id=p.id AND k.viewer=? WHERE COALESCE(p.hidden_by_suspension,0)=0 AND profile.account_status='active' AND NOT EXISTS(SELECT 1 FROM blocked_users b WHERE (b.blocker_user_id=? AND b.blocked_user_id=p.author_user_id) OR (b.blocked_user_id=? AND b.blocker_user_id=p.author_user_id)) AND (? IS NULL OR p.id=?) ORDER BY pd.last_guess_at DESC,p.id DESC LIMIT ? OFFSET ?`,
-    )
-      .bind(
-        me,
-        me,
-        me,
-        me,
-        focusedPost?.post_id ?? null,
-        focusedPost?.post_id ?? null,
-        limit + 1,
-        offset,
+      `WITH post_dates AS (
+        SELECT pi.post_id,MAX(g.created_at) last_guess_at FROM ${source} GROUP BY pi.post_id
+      ), page AS MATERIALIZED (
+        SELECT p.id,p.author_user_id,p.visibility,p.title,p.text,p.body,p.created_at,pd.last_guess_at,
+          profile.display_name,profile.avatar_url,profile.account_status
+        FROM post_dates pd CROSS JOIN posts p ON p.id=pd.post_id
+        JOIN user_profiles profile ON profile.user_id=p.author_user_id
+        WHERE COALESCE(p.hidden_by_suspension,0)=0 AND profile.account_status='active'
+        AND NOT EXISTS(SELECT 1 FROM blocked_users b WHERE (b.blocker_user_id=?1 AND b.blocked_user_id=p.author_user_id)
+          OR (b.blocked_user_id=?1 AND b.blocker_user_id=p.author_user_id))
+        ORDER BY pd.last_guess_at DESC,p.id DESC LIMIT ?2 OFFSET ?3
       )
+      SELECT page.*,d.opens,d.identity_at FROM page LEFT JOIN aw_deadlines d ON d.guess_id=(
+        SELECT CASE WHEN COUNT(g.id)=COUNT(*) THEN MAX(g.id) END
+        FROM post_images pi JOIN images i ON i.id=pi.image_id
+        LEFT JOIN age_guesses g ON g.image_id=pi.image_id AND g.guesser_user_id=?1
+        WHERE pi.post_id=page.id AND i.hidden_by_admin=0 AND i.hidden_by_suspension=0
+      ) ORDER BY page.last_guess_at DESC,page.id DESC`,
+    )
+      .bind(me, limit + 1, offset, ...(scoped ? [focusedPost.post_id] : []))
       .all<Record<string, unknown>>();
     const page = candidates.results.slice(0, limit);
+    const pageIds = JSON.stringify(page.map((p) => p.id));
+    const pageAlbums = await env.DB.prepare(
+      "SELECT pa.post_id,a.id,a.title,a.visibility,a.owner_user_id FROM post_albums pa JOIN albums a ON a.id=pa.album_id WHERE pa.post_id IN (SELECT value FROM json_each(?)) ORDER BY pa.post_id,pa.sort_order,pa.created_at",
+    )
+      .bind(pageIds)
+      .all<{
+        post_id: number;
+        id: number;
+        title: string | null;
+        visibility: string;
+        owner_user_id: string;
+      }>();
+    const pagePhotos = await env.DB.prepare(
+      `SELECT pi.post_id,i.id image_id,i.visibility,i.uploader_user_id,i.storage_path_medium,i.storage_path_thumb,
+        l.guessed_age,l.created_at,i.photo_category,i.comment,i.real_age_years,i.aw_age_image,i.avg_guessed_age
+       FROM json_each(?2) ids CROSS JOIN post_images pi ON pi.post_id=ids.value
+       CROSS JOIN images i ON i.id=pi.image_id CROSS JOIN age_guesses l ON l.id=(
+         SELECT g.id FROM age_guesses g WHERE g.guesser_user_id=?1 AND g.image_id=pi.image_id
+         ORDER BY g.created_at DESC,g.id DESC LIMIT 1)
+       WHERE COALESCE(i.hidden_by_suspension,0)=0 AND COALESCE(i.hidden_by_admin,0)=0
+       ORDER BY pi.post_id,l.created_at DESC,i.id`,
+    )
+      .bind(me, pageIds)
+      .all<Record<string, unknown>>();
+    // Never share relationship data across requests.
+    const owners = new Set<string>();
+    for (const row of page)
+      if (row.visibility === "contacts") owners.add(String(row.author_user_id));
+    for (const row of pageAlbums.results)
+      if (row.visibility === "contacts") owners.add(row.owner_user_id);
+    for (const row of pagePhotos.results)
+      if (row.visibility === "contacts")
+        owners.add(String(row.uploader_user_id));
+    const contacts = new Set(
+      !privileged && owners.size
+        ? (
+            await env.DB.prepare(
+              "SELECT value id FROM json_each(?2) WHERE EXISTS(SELECT 1 FROM connections WHERE status='accepted' AND ((user_id_a=?1 AND user_id_b=value) OR (user_id_b=?1 AND user_id_a=value)))",
+            )
+              .bind(me, JSON.stringify([...owners]))
+              .all<{ id: string }>()
+          ).results.map((c) => c.id)
+        : [],
+    );
     const groups = [] as Record<string, unknown>[];
     for (const post of page) {
       const postId = Number(post.id),
@@ -93,52 +138,38 @@ export async function GET(request: Request) {
         privileged ||
         authorId === me ||
         post.visibility === "everyone" ||
-        (post.visibility === "contacts" && (await isConnected(me, authorId)));
+        (post.visibility === "contacts" && contacts.has(authorId));
       if (!postAllowed) continue;
-      const albums = await env.DB.prepare(
-        "SELECT a.id,a.title,a.visibility,a.owner_user_id FROM post_albums pa JOIN albums a ON a.id=pa.album_id WHERE pa.post_id=? ORDER BY pa.sort_order,pa.created_at",
-      )
-        .bind(postId)
-        .all<{
-          id: number;
-          title: string | null;
-          visibility: string;
-          owner_user_id: string;
-        }>();
+      const albums = pageAlbums.results.filter((a) => a.post_id === postId);
       let albumsAllowed = true;
-      for (const album of albums.results) {
+      for (const album of albums) {
         if (!(
           privileged ||
           album.owner_user_id === me ||
           album.visibility === "everyone" ||
-          (album.visibility === "contacts" &&
-            (await isConnected(me, album.owner_user_id)))
+          (album.visibility === "contacts" && contacts.has(album.owner_user_id))
         )) {
           albumsAllowed = false;
           break;
         }
       }
       if (!albumsAllowed) continue;
-      const photos = await env.DB.prepare(
-        `WITH latest AS (SELECT g.image_id,g.guessed_age,g.created_at,ROW_NUMBER() OVER(PARTITION BY g.image_id ORDER BY g.created_at DESC,g.id DESC) rn FROM age_guesses g WHERE g.guesser_user_id=?) SELECT i.id image_id,i.visibility,i.uploader_user_id,i.storage_path_medium,i.storage_path_thumb,l.guessed_age,l.created_at,i.photo_category,i.comment,i.real_age_years,i.aw_age_image,i.avg_guessed_age FROM latest l JOIN images i ON i.id=l.image_id JOIN post_images pi ON pi.image_id=i.id WHERE l.rn=1 AND pi.post_id=? AND COALESCE(i.hidden_by_suspension,0)=0 AND COALESCE(i.hidden_by_admin,0)=0 ORDER BY l.created_at DESC`,
-      )
-        .bind(me, postId)
-        .all<Record<string, unknown>>();
-      if (!photos.results.length) continue;
+      const photos = pagePhotos.results.filter((i) => i.post_id === postId);
+      if (!photos.length) continue;
       if (
         !privileged &&
-        photos.results.some(
+        photos.some(
           (i) => i.uploader_user_id !== me && i.visibility !== "everyone",
         )
       ) {
         let ok = true;
-        for (const i of photos.results)
+        for (const i of photos)
           if (
             i.uploader_user_id !== me &&
             i.visibility !== "everyone" &&
             !(
               i.visibility === "contacts" &&
-              (await isConnected(me, String(i.uploader_user_id)))
+              contacts.has(String(i.uploader_user_id))
             )
           ) {
             ok = false;
@@ -153,7 +184,7 @@ export async function GET(request: Request) {
         contentRevealed ||
         (post.identity_at != null &&
           Date.now() >= Number(post.identity_at) * 1000);
-      const firstAlbum = albums.results[0] ?? null;
+      const firstAlbum = albums[0] ?? null;
       groups.push({
         postId,
         postTitle: contentRevealed ? (post.title ?? null) : null,
@@ -170,7 +201,7 @@ export async function GET(request: Request) {
         albumTitle: contentRevealed ? (firstAlbum?.title ?? null) : null,
         albumVisibility: firstAlbum ? visibility(firstAlbum.visibility) : null,
         story: null,
-        photos: photos.results.map((row) => ({
+        photos: photos.map((row) => ({
           opens,
           identityRevealed,
           contentRevealed,

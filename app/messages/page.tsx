@@ -412,7 +412,7 @@ export default function MessagesPage() {
   useEffect(() => {
     void touchMyPresence();
     const presenceTimer = window.setInterval(() => {
-      void touchMyPresence();
+      if (!document.hidden) void touchMyPresence();
     }, 60000);
 
     return () => {

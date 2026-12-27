@@ -1696,3 +1696,7 @@ Zelená přerušovaná linka u režimu Nejdřív tipuj přechází do plné. Kom
 ## Vizuální hierarchie v AW
 
 Veřejné i vlastní profily, alba, posty, tipy, síť, statistiky, zprávy, upozornění, nastavení a nápověda rozlišují popisky a akce podle AW_VISUAL_HIERARCHY.md. Nová upozornění mají tečku do dalšího načtení seznamu. Přístup k obsahu, výpočty a zápisy do databáze se nemění.
+
+## D1 a rozhraní AW – prosinec 2026
+
+Optimalizace D1 zachovává vizuální změny 82fab1e a Inspiraci 8bb6554. Podrobnosti, měření a omezení viz D1_PERFORMANCE.md.

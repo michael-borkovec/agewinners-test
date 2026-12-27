@@ -1142,3 +1142,7 @@ Cloudflare migration (in progress)
 Moduly Power Score, časování, délky členství a nových statistik popisuje [přehled implementace](AGE_LEVELS_OPERATIONS.md). Stávající odkazy v app/profile/social/page.tsx a jejich rozšíření popisují [sociální sítě](SOCIAL_NETWORKS.md).
 
 Editor, náhled a sdílení jsou v components/social, společné adresy, zdroje, odznaky a kreslení v lib/social. Registraci obsluhuje hooks/useReferralLanding.ts, otevření app/api/cloudflare/invite-open/route.ts a souhrny app/api/cloudflare/referrals/route.ts. D1 testy v scripts/cloudflare/test-social.mjs jsou zapojeny do test-inspiration.mjs.
+
+## D1 a rozhraní AW – prosinec 2026
+
+scripts/cloudflare/benchmark-d1.cjs srovnává čtení a zápisy na lokální D1. scripts/cloudflare/check-auth-schema.mjs ověřuje schéma při vydání. hooks/useArticleCounts.ts sjednocuje obnovování počítadel. Podrobnosti v D1_PERFORMANCE.md.
