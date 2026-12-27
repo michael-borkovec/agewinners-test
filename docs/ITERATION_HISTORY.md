@@ -1684,3 +1684,7 @@ Připravená změna 0012 ruší povinné Bank iD a posouvá podmínku stáří �
 ## Sociální sítě a sdílení
 
 Etapy 1 až 5 zahrnují 120 dní členství, jednotlivá publika šesti odkazů, pozvánky s QR kódem, grafiku A se společným W a opravenou hvězdou, zdroje a kontrolu nezkráceného kódu. Zdroj není podmínkou titulů. Nové migrace 0012 a 0013 čekají na vydání.
+
+## Dokončení tipování v sekci Moje tipy
+
+V Mojich tipech lze dokončit tipování postu. Každá fotka má stav odhalení. Přibyla šipka pro další tipy, kompaktní ovládání účtu s přepínačem motivu, oprava pole Věk a přechod z bílé do zelené u Skrývače.

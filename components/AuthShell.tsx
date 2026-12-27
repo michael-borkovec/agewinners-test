@@ -1131,7 +1131,7 @@ export default function AuthShell({ children }: AuthShellProps) {
                 ))}
               </nav>
 
-            <div className="hidden items-center justify-self-end gap-1 min-[1150px]:flex">
+            <div className="aw-account-actions hidden items-center justify-self-end gap-1 min-[1150px]:flex">
               <nav className="flex items-center gap-2" aria-label="Komunikace">
                 {navItemsWithCounts.filter(item => item.badgeKey).map(item => (
                   <AppNavLink key={item.href} {...item} pathname={pathname || "/"} />
@@ -1185,6 +1185,7 @@ export default function AuthShell({ children }: AuthShellProps) {
                   </div>
                 ) : null}
               </div>
+              <ThemeToggle />
             </div>
           </div>
 

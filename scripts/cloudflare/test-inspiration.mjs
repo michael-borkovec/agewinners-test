@@ -341,6 +341,17 @@ const readTip = async () =>
       )
     ).json()
   ).groups[0];
+db.exec("INSERT INTO post_images(post_id,image_id) VALUES(500,511),(500,512); UPDATE images SET visibility='private' WHERE id=512");
+let partial=await readTip();
+assert.deepEqual(partial.pendingIds,[511]);
+assert.equal(partial.photos[0].opens,null);
+assert.equal(partial.authorUserId,null);
+db.exec("DELETE FROM post_images WHERE post_id=500 AND image_id=512; INSERT INTO age_guesses(image_id,guesser_user_id,guessed_age) VALUES(511,'b',50)");
+const completed=await readTip();
+assert.equal(completed.pendingIds,undefined);
+assert.equal(completed.photos.length,3);
+assert.ok(completed.photos.every(p=>p.opens>Date.now()&&p.realAgeYears===null));
+db.exec("DELETE FROM post_images WHERE post_id=500 AND image_id=511");
 let maskedPost = await readTip();
 assert.equal(maskedPost.authorUserId, null);
 assert.equal(maskedPost.postText, null);

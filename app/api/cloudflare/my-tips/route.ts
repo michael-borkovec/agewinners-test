@@ -54,12 +54,13 @@ export async function GET(request: Request) {
       viewer.role === "moderator" ||
       viewer.role === "admin";
     const revealDays = 3;
+    const target = Number(url.searchParams.get("postId")) || null;
     const focusedPost =
       Number.isInteger(focusImageId) && focusImageId > 0
         ? await env.DB.prepare(
-            "SELECT pi.post_id FROM age_guesses g JOIN post_images pi ON pi.image_id=g.image_id WHERE g.guesser_user_id=? AND g.image_id=? LIMIT 1",
+            "SELECT pi.post_id FROM age_guesses g JOIN post_images pi ON pi.image_id=g.image_id WHERE g.guesser_user_id=? AND g.image_id=? AND (? IS NULL OR pi.post_id=?) LIMIT 1",
           )
-            .bind(me, focusImageId)
+            .bind(me, focusImageId, target, target)
             .first<{ post_id: number }>()
         : null;
     if (Number.isInteger(focusImageId) && focusImageId > 0 && !focusedPost)
@@ -200,6 +201,31 @@ export async function GET(request: Request) {
             : null,
         })),
       });
+    }
+    // Only posts already authorized above can contribute pending images.
+    const incomplete = groups.filter(
+      (g) => (g.photos as { opens: number | null }[])[0].opens == null,
+    );
+    if (incomplete.length && !privileged) {
+      const ids = incomplete.map((g) => Number(g.postId));
+      const pending = await env.DB.prepare(
+        `SELECT pi.post_id,i.id FROM post_images pi
+        JOIN images i ON i.id=pi.image_id JOIN user_profiles u ON u.user_id=i.uploader_user_id
+        WHERE pi.post_id IN (${ids.map((_, n) => "?" + (n + 2)).join(",")})
+        AND i.hidden_by_admin=0 AND i.hidden_by_suspension=0 AND u.account_status='active'
+        AND i.real_age_years BETWEEN 16 AND 116 AND i.uploader_user_id<>?1
+        AND NOT EXISTS(SELECT 1 FROM age_guesses g WHERE g.image_id=i.id AND g.guesser_user_id=?1)
+        AND NOT EXISTS(SELECT 1 FROM blocked_users b WHERE (b.blocker_user_id=?1 AND b.blocked_user_id=i.uploader_user_id) OR (b.blocked_user_id=?1 AND b.blocker_user_id=i.uploader_user_id))
+        AND (i.visibility='everyone' OR (i.visibility='contacts' AND EXISTS(
+          SELECT 1 FROM connections c WHERE c.status='accepted' AND ((c.user_id_a=?1 AND c.user_id_b=i.uploader_user_id) OR (c.user_id_b=?1 AND c.user_id_a=i.uploader_user_id)))))
+        ORDER BY pi.post_id,i.id`,
+      )
+        .bind(me, ...ids)
+        .all<{ post_id: number; id: number }>();
+      for (const group of incomplete)
+        group.pendingIds = pending.results
+          .filter((i) => i.post_id === group.postId)
+          .map((i) => i.id);
     }
     const unread = await unreadForPage(
       env.DB,

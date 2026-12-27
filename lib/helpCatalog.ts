@@ -126,6 +126,7 @@ export const helpCatalog: HelpEntry[] = [
     intro: "Tady se můžeš vrátit ke svým odhadům u fotek ostatních a sledovat, co už se odhalilo.",
     cards: [
       { title: "Jak hledat", text: "Trychtýřem vyber kategorii, stav tipu, viditelnost nebo typ obsahu. Plný trychtýř značí aktivní filtr." },
+      { title: "Zbývající fotky", text: "U nedokončeného postu si můžeš zobrazit zbývající dostupné fotky a rovnou je otipovat. Po posledním tipu se u fotek ukáže čas do odhalení." },
       { title: "Další výsledky", text: "Filtr prohledává načtené tipy. Pokud chybí starší výsledek, použij Načíst další tipy nebo zruš filtr." },
       {title:"Kdy uvidím výsledky?",text:"Tipni všechny fotky v postu. Autor, výsledky a komentáře se pak odhalí společně. Odpočet určí tvoje úroveň při posledním tipu. U starších postů může ještě běžet původní lhůta."},
       {title:"Co znamená číslo v menu?",text:"Každý nový odhalený post se počítá jednou. Odečte se, když na chvíli uvidíš výsledek v přehledu nebo v galerii."},

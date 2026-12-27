@@ -45,6 +45,7 @@ export type MyTipPhotoRow = {
 };
 
 export type MyTipPostGroup = {
+  pendingIds?: number[];
   unreadVersion?: number;
   postId: number;
 
@@ -501,6 +502,7 @@ export async function loadMyTipPostPage(params: {
 }
 
 export async function loadMyTipPostForImage(params: {
+  postId?: number;
   currentUserId: string;
   imageId: number;
   revealDelayDays?: number;
@@ -509,7 +511,7 @@ export async function loadMyTipPostForImage(params: {
   if (!params.currentUserId || imageId <= 0) return null;
 
   if (isCloudflareBackend) {
-    const response = await fetch(`/api/cloudflare/my-tips?imageId=${encodeURIComponent(imageId)}&limit=1`, { credentials: "include" });
+    const response = await fetch(`/api/cloudflare/my-tips?imageId=${encodeURIComponent(imageId)}&limit=1${params.postId?"&postId="+Number(params.postId):""}`, { credentials: "include" });
     const payload = await response.json().catch(() => null) as { groups?: MyTipPostGroup[]; error?: string } | null;
     if (!response.ok) throw new Error(payload?.error ?? "Tip se nepodařilo načíst.");
     return payload?.groups?.[0] ?? null;

@@ -32,6 +32,7 @@ import {
   type MyTipPostGroup,
   type MyTipPhotoRow,
 } from "@/lib/api/myTips";
+import {RemainingTips} from "@/components/RemainingTips";
 import { useAuth } from "@/components/auth/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
 import { useTipResultViews } from "@/hooks/useTipResultViews";
@@ -105,18 +106,11 @@ function formatCzCount(value: number, forms: [string, string, string]) {
 }
 
 function formatRevealRemaining(ms: number) {
-  if (!Number.isFinite(ms)) return "po dokončení tipování";
-  if(ms<=0)return "méně než minutu";
-
-  const totalMinutes = Math.ceil(ms / (60 * 1000));
-  if (totalMinutes < 1) return "méne jak minutu";
-  if (totalMinutes < 60) return formatCzCount(totalMinutes, ["minutu", "minuty", "minut"]);
-
-  const totalHours = Math.ceil(ms / (60 * 60 * 1000));
-  if (totalHours < 24) return formatCzCount(totalHours, ["hodinu", "hodiny", "hodin"]);
-
-  const totalDays = Math.ceil(ms / (24 * 60 * 60 * 1000));
-  return formatCzCount(totalDays, ["den", "dny", "dní"]);
+  if (!Number.isFinite(ms)) return "Odpočet začne po posledním tipu.";
+  if(ms<=0)return "Načítám výsledky…";
+  const minutes=Math.ceil(ms/60000);
+  const days=Math.floor(minutes/1440),hours=Math.floor(minutes%1440/60);
+  return "Do odhalení zbývá "+(days?formatCzCount(days,["den","dny","dní"])+" a ":"")+(days||hours?formatCzCount(hours,["hodina","hodiny","hodin"]):"") + (!days?(hours?" a ":"")+formatCzCount(minutes%60,["minuta","minuty","minut"]):"")+".";
 }
 
 function formatPhotoCount(count: number) {
@@ -830,6 +824,7 @@ function TipPhotoCard({
         </div>
       </div>
 
+      {!revealed && <p className="mt-2 text-center text-sm font-semibold text-emerald-800">Tvůj tip {fmtInt(photo.guessedAge)} · {formatRevealRemaining(remainingMs)}</p>}
       {revealed ? (
         <>
           <div className="mt-3 flex items-center justify-between gap-3 pl-1">
@@ -1066,7 +1061,7 @@ export default function MyTipsPage() {
   const focusedImageRef = useRef<number | null>(null);
   const focusImageId = Number(searchParams.get("focusImage") ?? 0) || null;
   const focusComments = searchParams.get("comments") === "1";
-  const myTipsHelpPlainText = "Odpočet začne po poslední fotce v postu. Délku určuje tvoje úroveň při dokončení.";
+  const myTipsHelpPlainText = "Zbývající fotky můžeš otipovat přímo v postu. Po posledním tipu začne odpočet. Délku určuje tvoje úroveň při dokončení.";
 
   async function loadPrivilegedFlag() {
     if (!userId) return;
@@ -1137,7 +1132,7 @@ export default function MyTipsPage() {
     if(!due)return;
     let valid=true;
     const id=due.photos[0].imageId;
-    void loadMyTipPostForImage({currentUserId:userId,imageId:id,revealDelayDays}).then(fresh=>{
+    void loadMyTipPostForImage({currentUserId:userId,imageId:id,postId:due.postId,revealDelayDays}).then(fresh=>{
       if(!valid||!fresh?.photos[0]?.contentRevealed)return;
       setGroups(prev=>prev.map(g=>g.postId===fresh.postId?fresh:g));
       window.dispatchEvent(new Event("aw:tip-views"));
@@ -1747,12 +1742,12 @@ export default function MyTipsPage() {
 
                       {!groupRevealed ? (
                         <div className="mt-0.5 text-sm font-bold text-slate-900">
-                          {Number.isFinite(postRevealRemainingMs)? "Výsledky uvidíš za "+formatRevealRemaining(postRevealRemainingMs)+".":"Odpočet začne, až tipneš všechny fotky v postu."}
+                          {formatRevealRemaining(postRevealRemainingMs)}
                         </div>
                       ) : null}
 
                       <div className="mt-1 text-xs text-slate-500">
-                        Tipování postu dokončeno
+                        {Number.isFinite(postRevealRemainingMs) || groupRevealed ? "Tipování postu dokončeno" : "Poslední tip"}
                         {shouldUseRelativePrefix(lastTipText) ? " před " : " "}
                         {lastTipText} • {formatPhotoCount(revealSourcePhotos.length)}
                       </div>
@@ -1764,6 +1759,12 @@ export default function MyTipsPage() {
                   </div>
                 </div>
 
+                {userId && !isDemoSession && !groupRevealed && !Number.isFinite(postRevealRemainingMs) && g.pendingIds &&
+                  <RemainingTips group={g} userId={userId} delay={revealDelayDays} done={fresh=>{
+                    setGroups(prev=>prev.map(row=>row.postId===fresh.postId?fresh:row));
+                    setNowMs(Date.now());
+                    window.dispatchEvent(new Event("aw:tip-views"));
+                  }}/>}
                 {groupRevealed && g.postText ? <div className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{g.postText}</div> : null}
                 <TipStoryBlock story={(g as any).story ?? null} revealed={groupRevealed} />
 
@@ -1882,7 +1883,7 @@ export default function MyTipsPage() {
               disabled={loadingMore}
               className="min-h-11 px-6"
             >
-              {loadingMore ? "Načítám další…" : "Načíst další tipy"}
+              {loadingMore ? "Načítám další…" : <span className="inline-flex items-center gap-2">Načíst další tipy <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></span>}
             </AwButton>
           </div>
         ) : null}
@@ -1915,8 +1916,8 @@ export default function MyTipsPage() {
                 <div className="rounded-xl bg-amber-50 px-3 py-2 text-center text-sm text-amber-900">
                   <span className="font-semibold">Tvůj tip {fmtInt(item.photo.guessedAge)}</span>
                   <br />
-                  Tipoval/a jsi {formatRelativeUiTimestamp(item.photo.createdAt)}. Autora a komentáře uvidíš za{" "}
-                  <span className="font-semibold">{formatRevealRemaining(zoom.remainingMs)}</span>.
+                  Tipoval/a jsi {formatRelativeUiTimestamp(item.photo.createdAt)}.{" "}
+                  <span className="font-semibold">{formatRevealRemaining(item.photo.opens!=null?item.photo.opens-nowMs:zoom.remainingMs)}</span>
                 </div>
               )}
 

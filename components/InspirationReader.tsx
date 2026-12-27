@@ -293,9 +293,9 @@ export default function InspirationReader({
                           )}
                         </div>
                       ) : (
-                        <label className="flex items-center gap-3">
-                          Věk
-                          <input
+                        <div className="storyAge">
+                          <label htmlFor={`story-age-${i}`}>Věk</label>
+                          <input id={`story-age-${i}`}
                             type="number"
                             min={16}
                             max={116}
@@ -318,7 +318,7 @@ export default function InspirationReader({
                               setAnswers(n);
                             }}
                           />
-                        </label>
+                        </div>
                       )}
                     </div>
                   ))}

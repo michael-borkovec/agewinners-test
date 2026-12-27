@@ -356,3 +356,10 @@ button.awConfirm::before{content:"";width:39px;height:39px;background:currentCol
 button.awConfirm:disabled,.story button.awConfirm:disabled{color:#94a3b8;opacity:1;cursor:default}
 button.awConfirm:focus-visible{outline:2px solid currentColor;outline-offset:1px}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){button.awConfirm:enabled:hover::before{transform:scale(1.12)}}
+
+/* Desktop account tools share the header. Keep the public and mobile toggles independent. */
+body:has(.aw-nav-row) > .aw-theme-toggle {display:none}
+body:has(.aw-nav-row) .aw-theme-header {padding-right:0}
+.aw-account-actions {zoom:.8}
+.aw-account-actions .aw-theme-toggle {position:static; flex-shrink:0; z-index:auto}
+.aw-account-actions [aria-label="Můj profil"] + div {zoom:1.25}

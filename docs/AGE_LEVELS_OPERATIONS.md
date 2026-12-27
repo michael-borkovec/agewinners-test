@@ -44,3 +44,7 @@ Server ověřuje relaci, podmínky, jednorázový stav s desetiminutovou platnos
 2. V čistém archivu zveřejněného commitu nastavit AW_ONLINE_BUILD=1 a spustit npm run build:vinext. Ověřit název, obě domény a vazbu DB v dist/server/wrangler.json. Spustit kontrolu vydání a Wrangler dry-run. Testy scripts/cloudflare/test-inspiration.mjs používají pouze paměťovou SQLite.
 3. Před změnou produkční D1 ověřit seznam migrací a zaznamenat bod Time Travel mimo Git. Použít jen uvedené přírůstkové migrace. Ověřit pohledy a poté nasadit Worker s SHA commitu. Prověřit obě domény a ověřit plánovaný přepočet.
 4. Při problému vrátit Worker na výchozí verzi. Tabulky kvůli návratu nemazat. Starý Worker nepoužívá nové pohledy, ale triggery D1 zůstávají aktivní. Při problému s ukládáním tipů samostatně prověřit trigger aw_guess_clock. Obnova celé databáze může přepsat pozdější aktivitu. Před ní zastavit zápisy a zajistit zálohu následných změn.
+
+## Dokončení tipování v sekci Moje tipy
+
+Moje tipy nabízejí zbývající dostupné fotky pouze u nedokončených postů. API kontroluje oprávnění a vrací jejich ID bez věku a identity. Po uložení tipu se načte aktuální stav postu ze serveru. Dokud server nevrátí čas odhalení, klient jej neodhaduje. Odpočet je informativní, o přístupu rozhoduje server.

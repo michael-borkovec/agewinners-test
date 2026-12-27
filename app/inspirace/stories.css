@@ -74,7 +74,7 @@
   line-height: 1.55;
 }
 [data-mode="mask"] .storyBadge {
-  background: #d598242e;
+  background: #10986a19;
 }
 [data-mode="gate"] .storyBadge {
   background: #6573db25;
@@ -83,7 +83,25 @@
   border-top: 3px solid #26996b;
 }
 .storyCard[data-mode="mask"] {
-  border-color: #db9b2b;
+  border-color: transparent;
+  background: linear-gradient(var(--story-bg,white),var(--story-bg,white)) padding-box,
+    linear-gradient(90deg, var(--story-bg,white), #26996b) border-box;
+}
+[data-aw-theme="dark"] .storyCard[data-mode="mask"] { --story-bg: #142133; }
+.storyAge {
+  display:grid;
+  grid-template-columns:max-content minmax(4.8rem,6rem) minmax(0,1fr);
+  align-items:center;
+  gap: .75rem;
+}
+.story .storyAge input[type=number], .story .storyAge input[type=range] {
+  margin:0;
+  width:100%;
+  min-width:0;
+  min-height:44px;
+}
+.storyAge label {
+  white-space:nowrap;
 }
 .storyCard[data-mode="gate"] {
   border-color: #717ecc;
