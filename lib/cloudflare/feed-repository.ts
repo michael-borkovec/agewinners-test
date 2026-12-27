@@ -71,6 +71,12 @@ export async function getCloudflareFeedBatch(
       ))`
     : "1 = 1";
 
+  // Avoid ranking the entire feed for viewers who have never hidden anything.
+  const hiddenGuard = hiddenMode === "only"
+    ? `AND (EXISTS (SELECT 1 FROM hidden_posts WHERE user_id = profile.user_id)
+         OR EXISTS (SELECT 1 FROM hidden_images WHERE user_id = profile.user_id))`
+    : "";
+
   const statement = database.prepare(
     `WITH
     viewer AS (
@@ -80,6 +86,7 @@ export async function getCloudflareFeedBatch(
       FROM user_profiles profile
       WHERE profile.user_id = ?
         AND profile.account_status = 'active'
+        ${hiddenGuard}
     ),
     params AS (
       SELECT ? AS batch_limit, ? AS preferred_limit, ? AS hidden_mode
@@ -120,8 +127,8 @@ export async function getCloudflareFeedBatch(
         )
         AND NOT EXISTS (
           SELECT 1 FROM blocked_users block
-          WHERE (block.blocker_user_id = viewer.user_id AND block.blocked_user_id = image.uploader_user_id)
-             OR (block.blocked_user_id = viewer.user_id AND block.blocker_user_id = image.uploader_user_id)
+          WHERE (block.blocker_user_id = viewer.user_id AND block.blocked_user_id = author.user_id)
+             OR (block.blocked_user_id = viewer.user_id AND block.blocker_user_id = author.user_id)
         )
         AND ${tagFilter}
         AND (
@@ -189,22 +196,24 @@ export async function getCloudflareFeedBatch(
     authors AS (
       SELECT DISTINCT author_user_id FROM base_candidates
     ),
-    given AS (
-      SELECT guess.guesser_user_id AS author_user_id, COUNT(*) AS given_tips_30d
+    recent_tips AS MATERIALIZED (
+      SELECT guess.guesser_user_id, target.uploader_user_id
       FROM age_guesses guess
       JOIN images target ON target.id = guess.image_id
       WHERE julianday(guess.created_at) >= julianday('now', '-30 days')
-        AND target.uploader_user_id <> guess.guesser_user_id
-      GROUP BY guess.guesser_user_id
+    ),
+    given AS (
+      SELECT guesser_user_id AS author_user_id, COUNT(*) AS given_tips_30d
+      FROM recent_tips
+      WHERE uploader_user_id <> guesser_user_id
+      GROUP BY guesser_user_id
     ),
     received AS (
-      SELECT owned.uploader_user_id AS author_user_id, COUNT(*) AS received_tips_30d
-      FROM age_guesses guess
-      JOIN images owned ON owned.id = guess.image_id
-      WHERE julianday(guess.created_at) >= julianday('now', '-30 days')
-      GROUP BY owned.uploader_user_id
+      SELECT uploader_user_id AS author_user_id, COUNT(*) AS received_tips_30d
+      FROM recent_tips
+      GROUP BY uploader_user_id
     ),
-    author_activity AS (
+    author_activity AS MATERIALIZED (
       SELECT authors.author_user_id,COALESCE(given.given_tips_30d,0) given_tips_30d,
       COALESCE(received.received_tips_30d,0) received_tips_30d,p.p_score,r.feed_weight/100.0 power_weight,r.leader
       FROM authors JOIN aw_power p ON p.user_id=authors.author_user_id CROSS JOIN aw_rules r
@@ -230,7 +239,7 @@ export async function getCloudflareFeedBatch(
       FROM base_candidates candidate
       JOIN author_activity activity ON activity.author_user_id = candidate.author_user_id
     ),
-    scored AS (
+    scored AS MATERIALIZED (
       SELECT
         scored_raw.*,
         MAX(0.0, MIN(1.0, raw_contribution_score)) AS contribution_score,
@@ -257,7 +266,7 @@ export async function getCloudflareFeedBatch(
         ) AS author_rank
       FROM scored
     ),
-    preferred AS (
+    preferred AS MATERIALIZED (
       SELECT * FROM preferred_ranked
       WHERE author_rank <= 2
       ORDER BY feed_score DESC, RANDOM()
@@ -275,7 +284,8 @@ export async function getCloudflareFeedBatch(
         ROW_NUMBER() OVER (PARTITION BY scored.author_user_id ORDER BY RANDOM()) AS author_random_rank
       FROM scored
       LEFT JOIN preferred_author_counts author_count ON author_count.author_user_id = scored.author_user_id
-      WHERE NOT EXISTS (SELECT 1 FROM preferred WHERE preferred.image_id = scored.image_id)
+      WHERE COALESCE(author_count.selected_count, 0) < 2
+        AND scored.image_id NOT IN (SELECT image_id FROM preferred)
     ),
     random_pick AS (
       SELECT

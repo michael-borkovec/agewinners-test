@@ -1700,3 +1700,7 @@ Veřejné i vlastní profily, alba, posty, tipy, síť, statistiky, zprávy, upo
 ## D1 a rozhraní AW – prosinec 2026
 
 Optimalizace D1 zachovává vizuální změny 82fab1e a Inspiraci 8bb6554. Podrobnosti, měření a omezení viz D1_PERFORMANCE.md.
+
+## Feed a spotřeba D1 – prosinec 2026
+
+Lokální optimalizace výběru a načtení karet proti 7ea96db. Měření a kontrola shody v scripts/cloudflare/benchmark-feed.cjs jsou popsané v D1_PERFORMANCE.md. Bez změny schématu.

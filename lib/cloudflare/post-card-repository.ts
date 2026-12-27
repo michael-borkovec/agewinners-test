@@ -73,10 +73,8 @@ export async function hydrateCloudflareFeedCards(
 ): Promise<CloudflareFeedCard[]> {
   if (candidates.length === 0) return [];
 
-  const tupleFilter = candidates.map(() => "(post.id = ? AND image.id = ?)").join(" OR ");
-  const pairBindings: unknown[] = [];
-  for (const candidate of candidates) pairBindings.push(candidate.postId, candidate.imageId);
-
+  // Bind one bounded list of authorized pairs, even for the 50-card limit.
+  const pairs = JSON.stringify(candidates.map(({ postId, imageId }) => [postId, imageId]));
   const result = await database.prepare(
     `WITH viewer AS (
       SELECT CASE WHEN super_user = 1 OR role IN ('moderator', 'admin') THEN 1 ELSE 0 END AS privileged
@@ -90,16 +88,18 @@ export async function hydrateCloudflareFeedCards(
       CASE WHEN hidden_post.post_id IS NOT NULL OR hidden_image.image_id IS NOT NULL THEN 1 ELSE 0 END AS hidden_by_viewer,
       viewer.privileged, author.display_name, author.avatar_url, post.title, post.text
     FROM viewer
-    JOIN posts post
-    JOIN post_images membership ON membership.post_id = post.id
-    JOIN images image ON image.id = membership.image_id
+    CROSS JOIN json_each(?) pair
+    CROSS JOIN post_images membership
+      ON membership.post_id = json_extract(pair.value, '$[0]')
+      AND membership.image_id = json_extract(pair.value, '$[1]')
+    CROSS JOIN posts post ON post.id = membership.post_id
+    CROSS JOIN images image ON image.id = membership.image_id
     JOIN user_profiles author ON author.user_id = post.author_user_id
     LEFT JOIN image_tags image_tag ON image_tag.image_id = image.id
     LEFT JOIN hidden_posts hidden_post ON hidden_post.user_id = ? AND hidden_post.post_id = post.id
     LEFT JOIN hidden_images hidden_image ON hidden_image.user_id = ? AND hidden_image.image_id = image.id
-    WHERE ${tupleFilter}
     GROUP BY post.id, image.id`,
-  ).bind(trustedUserId, trustedUserId, trustedUserId, ...pairBindings).all<CardRow>();
+  ).bind(trustedUserId, pairs, trustedUserId, trustedUserId).all<CardRow>();
 
   const byPair = new Map(result.results.map((row) => [`${row.post_id}:${row.image_id}`, row]));
   return candidates.flatMap((candidate) => {

@@ -47,3 +47,19 @@ Scénář pro dnešní objem dat předpokládá přibližně 2 miliony čtení d
 | 10 000 | 402 000 000 | 400 000 |
 
 [Cloudflare D1](https://developers.cloudflare.com/d1/platform/pricing/) uvádí pro Free 5 milionů čtení a 100 tisíc zápisů denně. Při opakované reálné spotřebě přes 70–80 % limitu nebo špičkách, které jej mohou vyčerpat, připravit změnu tarifu. Odhad uživatelů není spolehlivou hranicí. Tarif měnit jen po souhlasu vlastníka.
+
+## Feed – místní porovnání proti 7ea96db
+
+Spuštění z kořene repozitáře pomocí `node scripts/cloudflare/benchmark-feed.cjs` vyžaduje historii Git včetně 7ea96db. Miniflare načte migrace do 0014 a vytvoří 100 postů, 400 fotek, 130 tipů starých 6 dní a 400 tipů starých 110 dní. Ukládá EXPLAIN QUERY PLAN výběru a načtení karet do dočasné složky. Měření zahrnuje oba dotazy včetně náhodného výběru. Čísla se mezi běhy mohou mírně lišit.
+
+| Scénář | Před | Po | Úspora čtení |
+| --- | ---: | ---: | ---: |
+| 1 autor, 2 karty | 14 804 | 7 292 | 50,7 % |
+| 20 autorů, 10 karet | 16 753 | 8 926 | 46,7 % |
+| 20 autorů, vše otipováno | 1 916 | 866 | 54,8 % |
+| 20 autorů, žádná shoda tagu | 1 646 | 596 | 63,8 % |
+| 20 autorů, pouze skryté, nic skryto | 2 455 | 20 | 99,2 % |
+
+Všechny měřené dotazy měly nula zápisů. U dvou karet vzrostlo samotné načtení detailů z 11 na 13 čtení, u deseti kleslo ze 121 na 61. Dvojice postu a fotky se předávají jedním parametrem JSON. Výběr sdílí v rámci dotazu nedávné tipy, aktivitu autorů, skóre a preferované fotky. Autoři se dvěma vybranými fotkami se vynechají při losování. Prázdný filtr skrytých položek lze vyhodnotit hned u profilu.
+
+Samostatných 16 porovnání s pevným časem v dotazu a deterministickým řazením ověřuje shodu výběru, skóre, pořadí a karet. Bez nové migrace a bez sdílení výsledků mezi uživateli. Náklady dále rostou s počtem kandidátů a aktivitou v síti. Po obnovení kvóty ověřit na běžném provozu přes D1 Insights. Čísla nezahrnují ostatní požadavky stránky.
