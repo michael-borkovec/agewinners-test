@@ -9,7 +9,8 @@
  */
 
 import ContextHelp from "@/components/help/ContextHelp";
-import { useEffect, useMemo, useState } from "react";
+import {useReferralLanding,clearReferralLanding} from "@/hooks/useReferralLanding";
+import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import AuthProviderButtons from "@/components/auth/AuthProviderButtons";
@@ -71,32 +72,15 @@ function getErrorMessage(error: unknown) {
   return "Registrace se nepovedla.";
 }
 
-function normalizeReferralSlug(value: string | null | undefined) {
-  const slug = String(value ?? "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 8);
-  return slug.length >= 6 ? slug : "";
-}
-
 export default function RegisterPage() {
   const searchParams = useSearchParams();
-  const referralSlugFromUrl = useMemo(() => normalizeReferralSlug(searchParams?.get("ref")), [searchParams]);
+  const {referralSlug,referralSource}=useReferralLanding(searchParams?.get("ref"),searchParams?.get("src"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
-  const [referralSlug, setReferralSlug] = useState("");
   const [loading, setLoading] = useState(false);
   const [registered, setRegistered] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (referralSlugFromUrl) {
-      setReferralSlug(referralSlugFromUrl);
-      window.localStorage.setItem("aw_referral_slug", referralSlugFromUrl);
-      return;
-    }
-
-    const stored = normalizeReferralSlug(window.localStorage.getItem("aw_referral_slug"));
-    if (stored) setReferralSlug(stored);
-  }, [referralSlugFromUrl]);
 
   async function handleRegister(event?: React.FormEvent<HTMLFormElement>) {
     event?.preventDefault();
@@ -134,7 +118,8 @@ export default function RegisterPage() {
 
     try {
       trackAnalyticsEvent("registration_start");
-      await signUpWithEmail({ email, password, dateOfBirth: normalizedDateOfBirth, referralSlug: referralSlug || null });
+      await signUpWithEmail({ email, password, dateOfBirth: normalizedDateOfBirth, referralSlug: referralSlug || null,referralSource });
+      clearReferralLanding();
       trackAnalyticsEvent("sign_up");
       setRegistered(true);
     } catch (e: unknown) {

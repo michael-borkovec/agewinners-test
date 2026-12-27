@@ -9,6 +9,7 @@
  * - supabase/migrations/20260510_aw_referrals.sql
  */
 
+import type {SourceCount} from "@/lib/social/sources";
 import { supabase } from "@/lib/supabaseClient";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
@@ -29,6 +30,7 @@ export type ReferralSummaryRow = {
 };
 
 export type ReferralOverview = {
+  sources?: SourceCount[];
   slug: string;
   rows: ReferralSummaryRow[];
   activeCount: number;
@@ -92,11 +94,11 @@ export async function ensureMyReferralSlug(): Promise<string> {
 export async function getMyReferralOverview(): Promise<ReferralOverview> {
   if (isCloudflareBackend) {
     const response = await fetch("/api/cloudflare/referrals", { credentials: "include" });
-    const payload = await response.json().catch(() => null) as { slug?: string; rows?: ReferralSummaryRow[]; activeBonusScore?: number; error?: string } | null;
+    const payload = await response.json().catch(() => null) as { slug?: string; sources?:SourceCount[]; rows?: ReferralSummaryRow[]; activeBonusScore?: number; error?: string } | null;
     if (!response.ok) throw new Error(payload?.error ?? "Pozvánky se nepodařilo načíst.");
     const rows = payload?.rows ?? [];
     const activeRows = rows.filter((row) => row.referredUserId && row.status === "active");
-    return { slug: String(payload?.slug ?? ""), rows: rows.filter((row) => row.referredUserId), activeCount: activeRows.length, pendingCount: rows.filter((row) => row.referredUserId && row.status === "pending").length, expiredCount: rows.filter((row) => row.referredUserId && row.status === "expired").length, totalUsedCount: rows.filter((row) => row.referredUserId).length, activeBonusScore: toNumber(payload?.activeBonusScore) };
+    return {sources:payload?.sources, slug: String(payload?.slug ?? ""), rows: rows.filter((row) => row.referredUserId), activeCount: activeRows.length, pendingCount: rows.filter((row) => row.referredUserId && row.status === "pending").length, expiredCount: rows.filter((row) => row.referredUserId && row.status === "expired").length, totalUsedCount: rows.filter((row) => row.referredUserId).length, activeBonusScore: toNumber(payload?.activeBonusScore) };
   }
   const slug = await ensureMyReferralSlug();
   const { data, error } = await supabase.rpc("get_my_referral_summary");

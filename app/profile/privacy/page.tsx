@@ -24,6 +24,7 @@
  */
 
 "use client";
+import {isCloudflareBackend} from "@/lib/cloudflare/client-auth";
 
 import { useEffect, useState } from "react";
 import AwButton from "@/components/AwButton";
@@ -301,7 +302,8 @@ export default function ProfilePrivacyPage() {
 
       <ProfileSectionCard title="Viditelnost profilu" description="Tady nastavuješ, kdo uvidí vybrané informace z části O mně a sociální sítě. Samotný obsah těchto polí upravuješ v O mně a Sociálních sítích.">
         <div className="grid gap-3">
-          <ProfileVisibilitySelect label="Sociální sítě" value={socialLinksVisibility} onChange={setSocialLinksVisibility} />
+          <ProfileVisibilitySelect label={isCloudflareBackend?"Web, veřejný e-mail a kontaktní poznámka":"Sociální sítě"} value={socialLinksVisibility} onChange={setSocialLinksVisibility} />
+          <a className="font-semibold text-emerald-800 underline" href="/profile/social">Nastavit viditelnost jednotlivých sociálních sítí →</a>
           <ProfileVisibilitySelect label="Povolání" value={profileOccupationVisibility} onChange={setProfileOccupationVisibility} />
           <ProfileVisibilitySelect label="Vzdělání a student" value={profileEducationVisibility} onChange={setProfileEducationVisibility} />
           <ProfileVisibilitySelect label="Jazyky" value={profileLanguagesVisibility} onChange={setProfileLanguagesVisibility} />

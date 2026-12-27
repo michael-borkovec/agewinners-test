@@ -56,6 +56,10 @@ export const helpCatalog: HelpEntry[] = [
         text: "Nevybírej vzdálenou postavu, záběr zezadu, skupinovou fotografii ani snímek, na kterém obličej zakrývají vlasy, brýle, stín nebo jiné předměty.",
       },
       {
+        title: "Sociální sítě",
+        text: "V profilu otevři Sociální sítě. Zadej jméno nebo adresu, vyber publikum a ulož. Náhled ukáže, co vidí tvoje spojení a ostatní členové AW. Web a veřejný e-mail mají vlastní nastavení v Soukromí.",
+      },
+      {
         title: "Bio a zájmy",
         text: "Bio nech krátké a výstižné. Podrobnější zájmy, aktivity a životní styl doplň v části O mně, aby tě ostatní mohli lépe poznat a najít.",
       },
@@ -338,7 +342,8 @@ export const helpCatalog: HelpEntry[] = [
     cards: [
       {title:"Úrovně",text:"Začínáš jako AgeStarter. Přehled ukazuje, kolik ti chybí na AgePlayer nebo AgeLeader. Při poklesu máš čas získat body zpět."},
       {title:"AgeWinner",text:"Jako AgeLeader můžeš získat titul za výjimečný výsledek nebo zlepšení AW skóre. V přehledu uvidíš svoje cíle i to, co ještě chybí."},
-      {title:"Ověření věku",text:"Pro titul ověříš datum narození přes Bank iD. Občanku do AW nenahráváš. Zveřejnění historie je na tobě."},
+      {title:"Karty výsledků",text:"V Mém vývoji v části Power Score můžeš uložit obrázek své úrovně, titulu, přesnosti nebo zlepšení. Před sdílením zkontroluj náhled. Jméno doplníš jen pokud chceš."},
+      {title:"Délka členství",text:"Pro titul potřebuješ účet alespoň 120 dní a potvrzený e-mail. Věk vychází z data narození při registraci. Sociální sítě pro získání titulu nepotřebuješ."},
     ],
     tip:"Power Score nemění tvůj AW věk ani váhu tvých tipů.",
   },
@@ -354,6 +359,7 @@ export const helpCatalog: HelpEntry[] = [
     cards: [
       { title: "Aktivace", text: "Počítá se registrace, alespoň 1 fotka a 10 tipů." },
       { title: "Doba bonusu", text: "Bonus běží 30 dní od aktivace." },
+      { title:"Sdílení a zdroje",text:"V profilové kartě vyber zdroj odkazu nebo ukaž QR kód. Přehled počítá otevření registrace, registrace a aktivace. Zdroj odpovídá odkazu, který jsi připravil." },
       { title: "Limit", text: "Do bonusu se počítá nejvýše 10 aktivních pozvánek s nejvyšším Power skóre." },
     ],
     tip: "Nejde jen o počet pozvaných, ale o to, zda se skutečně zapojí.",

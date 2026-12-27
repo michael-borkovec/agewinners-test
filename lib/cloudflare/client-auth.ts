@@ -69,6 +69,7 @@ export async function signUpWithCloudflareEmail(params: {
   email: string;
   password: string;
   dateOfBirth: string;
+  referralSource?:string;
   referralSlug?: string | null;
 }) {
   await request("/sign-up/email", {
@@ -80,6 +81,7 @@ export async function signUpWithCloudflareEmail(params: {
       name: "AgeWinners uživatel",
       dateOfBirth: params.dateOfBirth,
       referralSlug: params.referralSlug,
+      referralSource:params.referralSource,
       callbackURL: "/onboarding",
     }),
   });

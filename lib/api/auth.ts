@@ -45,12 +45,13 @@ export async function signUpWithEmail(params: {
   email: string;
   password: string;
   dateOfBirth: string;
+  referralSource?:string;
   referralSlug?: string | null;
 }): Promise<{ user: { id: string } | null }> {
   const { email, password, dateOfBirth, referralSlug } = params;
 
   if (isCloudflareBackend) {
-    await signUpWithCloudflareEmail({ email, password, dateOfBirth, referralSlug });
+    await signUpWithCloudflareEmail({ email, password, dateOfBirth, referralSlug,referralSource:params.referralSource });
     return { user: null };
   }
 

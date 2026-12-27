@@ -1139,4 +1139,6 @@ Cloudflare migration (in progress)
 
 ## Úrovně komunity a AgeWinner
 
-Moduly Power Score, časování, ověření věku a nových statistik popisuje [přehled implementace](AGE_LEVELS_OPERATIONS.md).
+Moduly Power Score, časování, délky členství a nových statistik popisuje [přehled implementace](AGE_LEVELS_OPERATIONS.md). Stávající odkazy v app/profile/social/page.tsx a jejich rozšíření popisují [sociální sítě](SOCIAL_NETWORKS.md).
+
+Editor, náhled a sdílení jsou v components/social, společné adresy, zdroje, odznaky a kreslení v lib/social. Registraci obsluhuje hooks/useReferralLanding.ts, otevření app/api/cloudflare/invite-open/route.ts a souhrny app/api/cloudflare/referrals/route.ts. D1 testy v scripts/cloudflare/test-social.mjs jsou zapojeny do test-inspiration.mjs.

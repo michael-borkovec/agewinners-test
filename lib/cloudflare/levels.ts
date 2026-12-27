@@ -16,7 +16,7 @@ export async function syncLevels(db: D1Database, user?: string) {
  WHERE c.score IS NOT NULL ${user ? "AND c.user_id=?1" : ""}
  ON CONFLICT(user_id,day) DO UPDATE SET score=excluded.score,photos=excluded.photos,tips=excluded.tips,people=excluded.people`),
     stmt(`UPDATE aw_members SET winner=chosen.title FROM
- (SELECT user_id uid,CASE WHEN verified THEN route END title FROM aw_chances ${scope}) chosen
+ (SELECT user_id uid,route title FROM aw_chances ${scope}) chosen
  WHERE user_id=chosen.uid AND winner IS NOT chosen.title`),
   ];
   if (!user)

@@ -1676,3 +1676,11 @@ Návratová verze: `ba584494-f2f7-4033-b6c4-3b6768cbb278`. Bez migrace databáze
 ## Úrovně komunity a AgeWinner
 
 Schválená varianta A odznaků, přepočet věku na dnešek, tři úrovně Power Score, samostatný titul, společné odhalení nových postů, potvrzení viditelnosti výsledků a správa pravidel. Viz [pravidla](AGE_LEVELS.md).
+
+## AgeWinner po 120 dnech
+
+Připravená změna 0012 ruší povinné Bank iD a posouvá podmínku stáří účtu na 120 dní. Obě cesty, další hranice i výpočet skóre zůstávají zachované. [Správa sociálních sítí](SOCIAL_NETWORKS.md) není součástí výpočtu.
+
+## Sociální sítě a sdílení
+
+Etapy 1 až 5 zahrnují 120 dní členství, jednotlivá publika šesti odkazů, pozvánky s QR kódem, grafiku A se společným W a opravenou hvězdou, zdroje a kontrolu nezkráceného kódu. Zdroj není podmínkou titulů. Nové migrace 0012 a 0013 čekají na vydání.

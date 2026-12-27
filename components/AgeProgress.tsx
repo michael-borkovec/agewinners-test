@@ -1,6 +1,8 @@
-/** Private goals, Bank iD readiness and optional title history sharing. */
+/** Private goals, membership duration and optional title history sharing. */
 "use client";
 import { useEffect, useState } from "react";
+import { ShareCards } from "@/components/social/ShareCards";
+import { badgeTitles } from "@/lib/social/social-mark";
 import { AgeBadge } from "./AgeBadge";
 const number = (n: number | null) =>
   n == null ? "—" : n.toLocaleString("cs-CZ", { maximumFractionDigits: 2 });
@@ -14,7 +16,6 @@ type HistoryRow = {
   months: number;
 };
 type Data = Record<
-  | "verified"
   | "tier"
   | "real_age"
   | "mean_real"
@@ -55,7 +56,11 @@ type Data = Record<
   first_day?: string;
   route?: string;
 };
-type Payload = { data: Data; history: HistoryRow[]; bank: boolean };
+type Payload = {
+  data: Data;
+  history: HistoryRow[];
+  tiers?: Omit<HistoryRow, "months">[];
+};
 export function AgeProgress({ compact = false }: { compact?: boolean }) {
   const [result, set] = useState<Payload | null>(null),
     [error, fail] = useState(""),
@@ -73,8 +78,8 @@ export function AgeProgress({ compact = false }: { compact?: boolean }) {
     return () => c.abort();
   }, []);
   if (!result) return <p role="status">{error}</p>;
-  const { data: d, history, bank } = result;
-  const winner = !!(d.route && d.verified);
+  const { data: d, history } = result;
+  const winner = !!d.route;
   const badge = <AgeBadge value={{ tier: d.tier, winner }} />;
   if (compact)
     return (
@@ -205,27 +210,22 @@ export function AgeProgress({ compact = false }: { compact?: boolean }) {
         <p>Titul je dostupný dospělým uživatelům mimo testovací účty.</p>
       )}
       {!d.email_verified && <p>Potvrď svůj e-mail.</p>}
-      {d.verified ? (
-        <p>✓ Datum narození ověřeno přes Bank iD.</p>
-      ) : d.route && bank ? (
-        <form method="post" action="/api/cloudflare/levels/bank">
-          <button className="rounded-lg bg-emerald-800 px-4 py-2 text-white">
-            Ověřit datum narození přes Bank iD
-          </button>
-        </form>
-      ) : (
-        <p>
-          {bank
-            ? "Po splnění podmínek ověříš datum narození přes Bank iD."
-            : "Ověření přes Bank iD zatím není dostupné. Bez ověření nelze titul udělit."}
-        </p>
-      )}
-      {typeof window !== "undefined" &&
-        new URLSearchParams(location.search).get("bank") === "failed" && (
-          <p role="alert">
-            Ověření nebylo dokončeno. Zkus to znovu nebo kontaktuj podporu.
+      <p>
+        Věk počítáme z data narození uvedeného při registraci. Propojení
+        sociálních sítí je dobrovolné.
+      </p>
+      <ShareCards metrics={d} />
+      <details>
+        <summary className="cursor-pointer font-bold">
+          Historie mých úrovní
+        </summary>
+        {result.tiers?.map((row, i) => (
+          <p key={i}>
+            Age{badgeTitles[Number(row.label)]} · {date(row.started)} –{" "}
+            {row.ended ? date(row.ended) : "dosud"}
           </p>
-        )}
+        ))}
+      </details>
       <details>
         <summary className="cursor-pointer font-bold">
           Historie AgeWinner · celých měsíců {total}

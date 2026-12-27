@@ -36,7 +36,7 @@ Titul vyžaduje současné splnění všech společných podmínek a alespoň je
 ### Společné podmínky
 
 - AgeLeader s aktuálním Power Score alespoň na hranici AgeLeadera. Ochranná lhůta komunitní úrovně neprodlužuje titul.
-- Před udělením titulu ověřit přes Bank iD shodu celého data narození s neměnnou hodnotou při registraci. Při neshodě titul neudělit a datum automaticky nepřepisovat. Nevyžadovat nahrání občanky do AW. Uchovat pouze potřebný výsledek, čas a referenci ověření. Ověření data nepotvrzuje osobu na fotce.
+- Titul vychází z data narození při registraci. Běžný uživatel nemůže zadané datum změnit. Titul nepotvrzuje ověřenou totožnost ani skutečný věk. Bank iD, připojení sociálních sítí, jejich stáří a počet spojení nemají na titul vliv.
 - Alespoň **15 různých fotografií** s kladnou vahou, které právě vstupují do profilového AW skóre. Použít stejnou množinu jako [aktuální výpočet v D1](../lib/cloudflare/aw-metrics.ts). Dnes jde o pětileté období podle data pořízení. Nepřidávat samostatné omezení stáří fotky. Devadesátidenní bonus za nahrávání je nezávislý.
 - Rozhoduje **relativní rozdíl věku nejvýše −4,99 %** vztažený ke skutečnému věku v době pořízení fotek. Použít nezaokrouhlené hodnoty. Chybějící údaje nesplňují podmínku. Normalizované AW skóre zůstává samostatnou metrikou.
 - Žádná povinná série ověřovacích snímků, povinné focení přes AW ani automatický test AI. Případná budoucí kontrola původu fotek je samostatná otázka.
@@ -58,7 +58,7 @@ Uvedené prahy jsou výchozí hodnoty pilotu. Obě cesty udělují stejný titul
 
 **Další společné podmínky pro důvěryhodnost**
 
-- Skutečný aktivní účet dospělého uživatele starý alespoň 90 dní, ověřený e-mail a Bank iD. Testovací účty a AI jsou vyloučeny.
+- Skutečný aktivní účet dospělého uživatele starý alespoň 120 celých dní od vytvoření profilu AW a ověřený e-mail. Testovací účty a AI jsou vyloučeny. Doba členství a doba na úrovni AgeLeader se mohou překrývat.
 - Nepřetržitě alespoň 30 dní na úrovni AgeLeader a aktuálně Power Score alespoň 135. U ochranné lhůty platí pravidlo výše.
 - Na právě započítaných fotografiích celkem alespoň 150 platných tipů od alespoň 30 různých dalších účtů. Počítat unikátní tipující napříč všemi fotkami včetně anonymních tipů bez zveřejnění identity. Nestanovovat samostatné minimum na každou fotku.
 - Pro pilot nepřidávat další kvóty na aktivní dny nebo počet otipovaných lidí. Pravidelnost se promítá do Power Score.

@@ -40,7 +40,8 @@ const personalGroups: Array<{ visibility: string; hidden: string[]; fields: stri
   { visibility: "contacts", hidden: ["mindset_hidden"], fields: ["mindset"] },
   { visibility: "contacts", hidden: ["life_pace_hidden"], fields: ["life_pace"] },
 ];
-const contactFields = ["website_url", "public_email", "instagram_url", "facebook_url", "tiktok_url", "youtube_url", "linkedin_url", "x_url", "contact_note"];
+import {filterSocial} from "@/lib/social/profiles";
+const contactFields = ["website_url", "public_email", "contact_note"];
 
 function toBoolean(value: unknown) { return Number(value) === 1 || value === true; }
 function profileVisibility(value: unknown, fallback: Visibility = "contacts"): Visibility { return value === "everyone" || value === "contacts" || value === "private" ? value : fallback; }
@@ -60,12 +61,13 @@ function hideGroup(row: Row, group: { visibility: string; hidden: string[]; fiel
   const allowed = canSee(group.visibility === "contacts" ? "contacts" : row[group.visibility], isSelf, isConnected, isPrivileged);
   for (const field of group.fields) if (!allowed || group.hidden.some((key) => toBoolean(row[key]))) row[field] = null;
 }
-function toPublicProfile(row: Row, isSelf: boolean, isConnected: boolean, isPrivileged: boolean) {
+function toPublicProfile(row: Row, isSelf: boolean, isConnected: boolean, isPrivileged: boolean, blocked:boolean) {
   const profile = parseJsonColumns(row);
   const ageVisibility = profile.profile_age_visibility ?? (toBoolean(profile.allow_age_visible) ? "contacts" : "private");
   if (!toBoolean(profile.allow_age_visible) || !canSee(ageVisibility, isSelf, isConnected, isPrivileged)) profile.date_of_birth = null;
   for (const group of personalGroups) hideGroup(profile, group, isSelf, isConnected, isPrivileged);
-  const contactsAllowed = canSee(profile.social_links_visibility, isSelf, isConnected, isPrivileged);
+  filterSocial(profile,isSelf,isConnected,isPrivileged,blocked);
+  const contactsAllowed = !blocked && canSee(profile.social_links_visibility, isSelf, isConnected, isPrivileged);
   for (const field of contactFields) if (!contactsAllowed || toBoolean(profile[`${field}_hidden`])) profile[field] = null;
   delete profile.role;
   delete profile.super_user;
@@ -94,11 +96,12 @@ export async function GET(request: Request, context: { params: Promise<{ userId:
     const profile = { ...coreProfile, ...personalProfile, ...contactProfile };
     const isSelf = userId === session.user.id;
     const isPrivileged = toBoolean(viewer.super_user) || viewer.role === "admin" || viewer.role === "moderator";
-    const [connection, following, outgoing, incoming] = await Promise.all([
+    const [connection, following, outgoing, incoming, blocked] = await Promise.all([
       isSelf ? Promise.resolve(null) : env.DB.prepare("SELECT 1 FROM connections WHERE status='accepted' AND ((user_id_a=? AND user_id_b=?) OR (user_id_b=? AND user_id_a=?)) LIMIT 1").bind(session.user.id, userId, session.user.id, userId).first(),
       isSelf ? Promise.resolve(null) : env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND following_id=? LIMIT 1").bind(session.user.id, userId).first(),
       isSelf ? Promise.resolve(null) : env.DB.prepare("SELECT id FROM connection_requests WHERE requester_id=? AND target_id=? AND status='pending' LIMIT 1").bind(session.user.id, userId).first<Row>(),
       isSelf ? Promise.resolve(null) : env.DB.prepare("SELECT id FROM connection_requests WHERE requester_id=? AND target_id=? AND status='pending' LIMIT 1").bind(userId, session.user.id).first<Row>(),
+      isSelf ? Promise.resolve(null) : env.DB.prepare("SELECT 1 FROM blocked_users WHERE (blocker_user_id=?1 AND blocked_user_id=?2) OR (blocker_user_id=?2 AND blocked_user_id=?1) LIMIT 1").bind(session.user.id,userId).first(),
     ]);
     const isConnected = Boolean(connection);
     const relationship = isSelf ? { kind: "self" } : isConnected ? { kind: "connected" } : outgoing?.id ? { kind: "outgoing_request", requestId: String(outgoing.id) } : incoming?.id ? { kind: "incoming_request", requestId: String(incoming.id) } : { kind: "none" };
@@ -112,7 +115,7 @@ export async function GET(request: Request, context: { params: Promise<{ userId:
       env.DB.prepare("SELECT DISTINCT image.id FROM images image JOIN post_images pi ON pi.image_id=image.id JOIN posts post ON post.id=pi.post_id WHERE image.uploader_user_id=? AND COALESCE(image.hidden_by_admin,0)=0 AND COALESCE(image.hidden_by_suspension,0)=0 AND image.visibility='everyone' AND post.visibility='everyone' AND COALESCE(post.hidden_by_suspension,0)=0 ORDER BY image.created_at DESC LIMIT 4").bind(userId).all<Row>(),
     ]);
     return Response.json({
-      profile: {...toPublicProfile(profile, isSelf, isConnected, isPrivileged),community:await publicLevel(env.DB,userId)},
+      profile: {...toPublicProfile(profile, isSelf, isConnected, isPrivileged,Boolean(blocked)),community:await publicLevel(env.DB,userId)},
       relationship,
       isFollowing: Boolean(following),
       challenges: challenges.results.map((row) => publicChallenge(row, isSelf || isPrivileged)),

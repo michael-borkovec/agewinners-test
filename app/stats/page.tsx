@@ -8,6 +8,8 @@
  */
 
 "use client";
+import SourceStats from "@/components/social/SourceStats";
+import {withSource} from "@/lib/social/sources";
 import {AgeProgress} from "@/components/AgeProgress";
 
 import ContextHelp from "@/components/help/ContextHelp";
@@ -3041,7 +3043,7 @@ function AwInvitesStatsSection({
   error: string | null;
   onRefresh: () => void;
 }) {
-  const referralUrl = overview?.slug ? buildReferralUrl(overview.slug) : "";
+  const referralUrl = overview?.slug ? withSource(buildReferralUrl(overview.slug),"copy") : "";
   const [copiedReferralUrl, setCopiedReferralUrl] = useState(false);
   const countedReferralIds = useMemo(
     () =>
@@ -3081,7 +3083,7 @@ function AwInvitesStatsSection({
             <StatsSummaryCell label="Bonus do Power skóre" value={`+${formatPowerValue(overview.activeBonusScore)}`} />
             <StatsSummaryCell label="Aktivní pozvánky" value={`${overview.activeCount}/10`} />
             <StatsSummaryCell label="Čeká na aktivaci" value={String(overview.pendingCount)} />
-            <StatsSummaryCell label="Použití odkazu" value={String(overview.totalUsedCount)} />
+            <StatsSummaryCell label="Registrace" value={String(overview.totalUsedCount)} />
           </div>
 
           <div className="rounded-2xl bg-emerald-50/60 p-5">
@@ -3101,13 +3103,14 @@ function AwInvitesStatsSection({
             </div>
             <p className="mt-3 text-sm text-slate-700">
               Pozvánku se svým odkazem si můžeš připravit ve svém{" "}
-              <Link href="/profile/basic" className="font-bold text-emerald-800 hover:underline">
+              <Link href="/profile/basic#aw-invites" className="font-bold text-emerald-800 hover:underline">
                 profilu
               </Link>
               .
             </p>
           </div>
 
+          {overview.sources && <SourceStats rows={overview.sources}/>}
           <div className="rounded-2xl bg-white p-5">
             <div className="text-sm font-bold text-slate-950">Přehled pozvánek</div>
 

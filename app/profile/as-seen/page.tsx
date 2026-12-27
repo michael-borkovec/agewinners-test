@@ -15,6 +15,7 @@ import { ProfileHero } from "@/app/profile/components/ProfileSurface";
 import { supabase } from "@/lib/supabaseClient";
 import { getProfileAwMetrics } from "@/lib/api/stats";
 import { computeAwScoreNormPct, formatAwScore } from "@/lib/aw/score";
+import { SocialProfiles } from "@/components/social/SocialProfiles";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 type PreviewMode = "connected" | "disconnected";
@@ -384,18 +385,6 @@ export default function ProfileAsSeenPage() {
     return items.length ? <BadgeList items={items} /> : null;
   }
 
-  function visibleContact(hiddenFlag: boolean | null | undefined, value: string | null | undefined, isEmail = false): ReactNode | null {
-    if (!canSeeGroup(profile?.social_links_visibility ?? (hiddenFlag ? "private" : "contacts"))) return null;
-    if (Boolean(hiddenFlag)) return null;
-    const clean = safeText(value);
-    if (!clean) return null;
-    const href = isEmail ? `mailto:${clean}` : clean;
-    return (
-      <a href={href} target={isEmail ? undefined : "_blank"} rel={isEmail ? undefined : "noreferrer"} className="break-all text-emerald-700 hover:underline">
-        {clean}
-      </a>
-    );
-  }
 
   function canSeeGroup(visibility: "everyone" | "contacts" | "private" | null | undefined) {
     if (visibility === "everyone") return true;
@@ -509,14 +498,7 @@ export default function ProfileAsSeenPage() {
     visibleValue(profile.life_pace_hidden, profile.life_pace) ? { icon: "activity", text: <>Tempo života: {visibleValue(profile.life_pace_hidden, profile.life_pace)}</> } : null,
   ]);
 
-  const contactItems = compactIntroItems([
-    visibleContact(profile.instagram_url_hidden, profile.instagram_url) ? { icon: "link", text: <>Instagram: {visibleContact(profile.instagram_url_hidden, profile.instagram_url)}</> } : null,
-    visibleContact(profile.facebook_url_hidden, profile.facebook_url) ? { icon: "link", text: <>Facebook: {visibleContact(profile.facebook_url_hidden, profile.facebook_url)}</> } : null,
-    visibleContact(profile.tiktok_url_hidden, profile.tiktok_url) ? { icon: "link", text: <>TikTok: {visibleContact(profile.tiktok_url_hidden, profile.tiktok_url)}</> } : null,
-    visibleContact(profile.youtube_url_hidden, profile.youtube_url) ? { icon: "link", text: <>YouTube: {visibleContact(profile.youtube_url_hidden, profile.youtube_url)}</> } : null,
-    visibleContact(profile.linkedin_url_hidden, profile.linkedin_url) ? { icon: "link", text: <>LinkedIn: {visibleContact(profile.linkedin_url_hidden, profile.linkedin_url)}</> } : null,
-    visibleContact(profile.x_url_hidden, profile.x_url) ? { icon: "link", text: <>X: {visibleContact(profile.x_url_hidden, profile.x_url)}</> } : null,
-  ]);
+
 
   return (
     <div className="space-y-5">
@@ -588,11 +570,7 @@ export default function ProfileAsSeenPage() {
             </IntroPanel>
           ) : null}
 
-          {contactItems.length > 0 ? (
-            <IntroPanel title="Kontakt">
-              <IntroList items={contactItems} />
-            </IntroPanel>
-          ) : null}
+          <SocialProfiles profile={profile} preview={mode === "connected" ? "contacts" : "everyone"}/>
         </div>
       </div>
     </div>

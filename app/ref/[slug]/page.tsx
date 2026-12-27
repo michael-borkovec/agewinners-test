@@ -10,13 +10,15 @@
 
 import { redirect } from "next/navigation";
 
-function normalizeReferralSlug(value: string | string[] | undefined) {
-  const raw = Array.isArray(value) ? value[0] : value;
-  return String(raw ?? "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 8);
-}
-
-export default async function ReferralRedirectPage({ params }: { params: Promise<{ slug?: string }> }) {
-  const { slug } = await params;
-  const referralSlug = normalizeReferralSlug(slug);
-  redirect(referralSlug ? `/register?ref=${referralSlug}` : "/register");
+import { slugOf, sourceOf } from "@/lib/social/sources";
+export default async function ReferralRedirectPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug?: string }>;
+  searchParams: Promise<{ src?: string }>;
+}) {
+  const slug = slugOf((await params).slug);
+  const src = sourceOf((await searchParams)?.src);
+  redirect(slug ? `/register?ref=${slug}&src=${src}` : "/register");
 }

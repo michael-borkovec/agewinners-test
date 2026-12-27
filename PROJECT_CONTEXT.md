@@ -178,4 +178,4 @@ Auth:
 
 ## Úrovně komunity a AgeWinner
 
-Pravidla změněná oproti původnímu ODT jsou uvedena v [aktuální logice](docs/AGE_LEVELS.md). Provozní omezení včetně Bank iD uvádí [provozní popis](docs/AGE_LEVELS_OPERATIONS.md).
+Pravidla změněná oproti původnímu ODT jsou uvedena v [aktuální logice](docs/AGE_LEVELS.md). Od migrace 0012 platí 120 dní členství bez Bank iD. Viz [provozní popis](docs/AGE_LEVELS_OPERATIONS.md). [Sociální sítě](docs/SOCIAL_NETWORKS.md) zahrnují etapy 1 až 5 s migrací 0013. Připojení účtu poskytovatele ani externí tipování nejsou součástí tohoto vydání.

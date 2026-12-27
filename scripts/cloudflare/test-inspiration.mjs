@@ -289,12 +289,20 @@ db.exec(`UPDATE aw_rules SET player=1,leader=2,min_tips=1,min_photos=1,min_peopl
 INSERT INTO age_guesses(image_id,guesser_user_id,guessed_age) VALUES(510,'b',39);`);
 await levels.syncLevels(adapter, "c");
 db.exec("UPDATE aw_members SET since=unixepoch()-31*86400 WHERE user_id='c'");
+assert.equal(get("SELECT min_account_days FROM aw_rules").min_account_days, 120);
+assert.equal(get("SELECT min_tracking_days FROM aw_rules").min_tracking_days, 90);
+db.exec("UPDATE user_profiles SET created_at=datetime('now','-119 days','-23 hours') WHERE user_id='c'");
 await levels.syncLevels(adapter, "c");
 assert.equal(
   get("SELECT winner FROM aw_members WHERE user_id='c'").winner,
   null,
 );
-db.exec("INSERT INTO aw_verification VALUES('c',unixepoch(),'fixture')");
+db.exec("UPDATE user_profiles SET created_at=datetime('now','-120 days') WHERE user_id='c'");
+assert.equal(get("SELECT COUNT(*) n FROM aw_verification").n, 0);
+db.exec("UPDATE auth_users SET email_verified=0 WHERE id='c'");
+await levels.syncLevels(adapter, "c");
+assert.equal(get("SELECT winner FROM aw_members WHERE user_id='c'").winner, null);
+db.exec("UPDATE auth_users SET email_verified=1 WHERE id='c'");
 await levels.syncLevels(adapter, "c");
 assert.equal(
   get("SELECT winner FROM aw_members WHERE user_id='c'").winner,
@@ -352,3 +360,6 @@ assert.equal(
 );
 assert.equal((await levels.publicLevel(adapter, "c")).months, null);
 console.log("Masked and open My Tips responses, rules and private history OK");
+
+import {testSocial} from "./test-social.mjs";
+await testSocial({db,modules,adapter,load,get,levels});

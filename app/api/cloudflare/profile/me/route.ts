@@ -11,10 +11,11 @@ import {
 import { findCloudflareOwnProfile } from "@/lib/cloudflare/profile-repository";
 import { isAgeWithinAwRange } from "@/lib/cloudflare/registration";
 
+import {isAudience,isNetwork,profileUrl} from "@/lib/social/profiles";
 export const runtime = "edge";
 
 const personalColumns = new Set(["bio_contacts","bio_contacts_hidden","occupation","occupation_hidden","is_student","is_student_hidden","education_level","education_level_hidden","native_languages","native_languages_hidden","other_languages","other_languages_hidden","relationship_status","relationship_status_hidden","motivation_text","motivation_text_hidden","height_cm","height_cm_hidden","weight_kg","weight_kg_hidden","about_me","about_me_hidden","primary_interests","primary_interests_hidden","interests","interests_custom","interests_hidden","life_goals","life_goals_custom","life_goals_hidden","self_view","self_view_hidden","improvement_areas","improvement_areas_custom","improvement_areas_hidden","activities","activities_custom","activities_hidden","diet_preference","diet_preference_hidden","alcohol_use","alcohol_use_hidden","smoking","smoking_hidden","drug_light","drug_hard","drugs_hidden","mindset","mindset_hidden","life_pace","life_pace_hidden"]);
-const contactColumns = new Set(["website_url","website_url_hidden","public_email","public_email_hidden","instagram_url","instagram_url_hidden","facebook_url","facebook_url_hidden","tiktok_url","tiktok_url_hidden","youtube_url","youtube_url_hidden","linkedin_url","linkedin_url_hidden","x_url","x_url_hidden","contact_note","contact_note_hidden","social_links_visibility","profile_age_visibility","profile_occupation_visibility","profile_education_visibility","profile_languages_visibility","profile_relationship_visibility","profile_motivation_visibility","profile_body_visibility"]);
+const contactColumns = new Set(["website_url","website_url_hidden","public_email","public_email_hidden","contact_note","contact_note_hidden","social_links_visibility","profile_age_visibility","profile_occupation_visibility","profile_education_visibility","profile_languages_visibility","profile_relationship_visibility","profile_motivation_visibility","profile_body_visibility"]);
 const preferenceColumns = new Set(["notify_connection_requests","notify_connection_declined","notify_contact_removed","notify_follow_started","notify_follow_stopped","notify_photo_commented","wellbeing_daily_entry_visibility_default"]);
 const jsonPersonalColumns = new Set(["native_languages","other_languages","primary_interests","interests","interests_custom","life_goals","life_goals_custom","improvement_areas","improvement_areas_custom","activities","activities_custom"]);
 const coreColumns = new Set(["display_name","bio","avatar_url","gender","city","country","default_post_visibility","default_album_visibility","default_image_visibility","default_age_reveal_mode","default_age_reveal_delay_days","allow_age_visible","allow_connection_requests","allow_following","anonymous_guesses_default","personalization_ads_consent","personalization_ads_consent_at"]);
@@ -92,11 +93,22 @@ export async function PATCH(request: Request) {
     const existing = await findCloudflareOwnProfile(env.DB, session.user.id);
     if (!existing || existing.accountStatus !== "active") return Response.json({ error: "Účet není aktivní." }, { status: 403 });
     const body = await request.json() as Record<string, unknown>;
+    if(body.action==="social"){
+      if(request.headers.get("origin")!==new URL(request.url).origin)return Response.json({error:"Neplatný původ požadavku."},{status:403});
+      const {id,url,audience}=body;
+      if(!isNetwork(id)||!isAudience(audience)||typeof url!=="string")return Response.json({error:"Neplatné nastavení sítě."},{status:400});
+      const normalized=profileUrl(id,url);
+      if(url.trim()&&!normalized)return Response.json({error:"Zkontroluj odkaz na profil."},{status:400});
+      const field=id+"_url";
+      // Legacy readers must hide non-public links even if the global group is later widened.
+      await env.DB.prepare("INSERT INTO user_profile_contacts(user_id,"+field+","+field+"_hidden,social_audiences) VALUES(?1,?2,?3,json_object(?4,?5)) ON CONFLICT(user_id) DO UPDATE SET "+field+"=?2,"+field+"_hidden=?3,social_audiences=json_set(social_audiences,'$.'||?4,?5)").bind(session.user.id,normalized,Number(!normalized||audience!=="everyone"),id,normalized?audience:"private").run();
+      return Response.json({ok:true});
+    }
     if (body.action === "backfill") { const entity=String(body.entity??""); const visibility=String(body.visibility??""); if(!["posts","albums","images"].includes(entity)||!["everyone","contacts","private"].includes(visibility))return Response.json({error:"Zpětná změna není platná."},{status:400}); const config=entity==="posts"?["posts","visibility","author_user_id"]:entity==="albums"?["albums","visibility","owner_user_id"]:["images","visibility","uploader_user_id"]; const result=await env.DB.prepare(`UPDATE ${config[0]} SET ${config[1]}=? WHERE ${config[2]}=?`).bind(visibility,session.user.id).run(); return Response.json({ok:true,count:Number(result.meta.changes??0)}); }
     if (body.date_of_birth !== undefined && !(existing.superUser || !existing.dateOfBirth)) return Response.json({ error: "Datum narození po aktivaci může změnit jen správce." }, { status: 403 });
     if (body.date_of_birth !== undefined && !isAgeWithinAwRange(body.date_of_birth)) return Response.json({ error: "Datum narození musí odpovídat věku od 16 do 116 let." }, { status: 400 });
     const requestCoreColumns = body.date_of_birth !== undefined ? new Set([...coreColumns, "date_of_birth"]) : coreColumns;
-    const privacyHidden: Record<string, string[]> = { profile_occupation_visibility:["occupation_hidden"], profile_education_visibility:["is_student_hidden","education_level_hidden"], profile_languages_visibility:["native_languages_hidden","other_languages_hidden"], profile_relationship_visibility:["relationship_status_hidden"], profile_motivation_visibility:["motivation_text_hidden"], profile_body_visibility:["height_cm_hidden","weight_kg_hidden"], social_links_visibility:["instagram_url_hidden","facebook_url_hidden","tiktok_url_hidden","youtube_url_hidden","linkedin_url_hidden","x_url_hidden"] };
+    const privacyHidden: Record<string, string[]> = { profile_occupation_visibility:["occupation_hidden"], profile_education_visibility:["is_student_hidden","education_level_hidden"], profile_languages_visibility:["native_languages_hidden","other_languages_hidden"], profile_relationship_visibility:["relationship_status_hidden"], profile_motivation_visibility:["motivation_text_hidden"], profile_body_visibility:["height_cm_hidden","weight_kg_hidden"],  };
     for(const [privacyKey,hiddenKeys] of Object.entries(privacyHidden)){if(body[privacyKey]===undefined)continue;for(const hiddenKey of hiddenKeys)body[hiddenKey]=body[privacyKey]==="private";} if(body.profile_age_visibility!==undefined)body.allow_age_visible=body.profile_age_visibility!=="private";
     const groups = [["user_profiles", requestCoreColumns],["user_profile_personal", personalColumns],["user_profile_contacts", contactColumns],["user_profile_preferences", preferenceColumns]] as const;
     let changed=false;

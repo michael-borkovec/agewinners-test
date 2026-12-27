@@ -3,7 +3,7 @@
  * - "Můj profil -> Sociální sítě" (/profile/social).
  * Main responsibilities
  * - Edit optional public/contact social links.
- * - Save values to user_profiles through the shared profile API.
+ * - Use per-link audiences in Cloudflare and keep the original editor for legacy data.
  * - Let each contact field be hidden individually.
  * Related APIs, components, or modules
  * - lib/api/userProfiles
@@ -12,6 +12,8 @@
 
 "use client";
 
+import SocialEditor from "@/components/social/SocialEditor";
+import {isCloudflareBackend} from "@/lib/cloudflare/client-auth";
 import { useEffect, useState } from "react";
 import AwButton from "@/components/AwButton";
 import { awAlert } from "@/components/AwDialog";
@@ -76,7 +78,8 @@ function contactSchemaErrorMessage() {
   return "Kontaktní pole zatím nejsou v databázi aktivní. Je potřeba aplikovat databázovou migraci pro kontakty a obnovit Supabase schema cache.";
 }
 
-export default function ProfileSocialPage() {
+export default function ProfileSocialPage() {return isCloudflareBackend?<SocialEditor/>:<LegacySocialPage/>}
+function LegacySocialPage(){
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState<MyProfile | null>(null);

@@ -3,6 +3,7 @@
  * It is intentionally separate from the active Supabase authentication routes.
  */
 
+import {sourceOf} from "@/lib/social/sources";
 import {
   CloudflareAuthUnavailableError,
   DEMO_EMAIL,
@@ -27,7 +28,7 @@ async function handle(request: Request) {
       }
       if (!isResendEmailConfigured()) return unavailable("Ověření e-mailu je dočasně nedostupné.");
       const payload = await request.clone().json().catch(() => null) as {
-        email?: unknown; dateOfBirth?: unknown; referralSlug?: unknown;
+        email?: unknown; dateOfBirth?: unknown; referralSlug?: unknown;referralSource?: unknown;
       } | null;
       if (typeof payload?.email === "string" && payload.email.trim().toLowerCase() === DEMO_EMAIL) {
         return Response.json({ error: "Tato adresa je vyhrazená pro DEMO." }, { status: 403 });
@@ -39,6 +40,7 @@ async function handle(request: Request) {
       let accountCreated = false;
       const registrationAuth = getCloudflareAuth({
         dateOfBirth: payload.dateOfBirth,
+        referralSource:sourceOf(payload.referralSource),
         referralSlug: /^[a-z]{6,10}$/.test(referralSlug) ? referralSlug : null,
       }, () => {
         accountCreated = true;

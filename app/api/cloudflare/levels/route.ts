@@ -5,7 +5,6 @@ import {
   getCloudflareReadSession,
 } from "@/lib/cloudflare/runtime-auth";
 import { syncLevels, levelHistory } from "@/lib/cloudflare/levels";
-import { bankEnabled } from "@/lib/cloudflare/bank-id";
 export const runtime = "edge";
 export async function GET(request: Request) {
   const s = await getCloudflareReadSession(request);
@@ -20,11 +19,18 @@ export async function GET(request: Request) {
   )
     return new Response(null, { status: 403 });
   await syncLevels(env.DB, id);
-  const data = await env.DB.prepare("SELECT * FROM aw_chances WHERE user_id=?")
+  const data = await env.DB.prepare(
+    "SELECT c.*, p.aw_accuracy_sum*1.0/NULLIF(p.aw_guesses_count,0) accuracy FROM aw_chances c JOIN user_profiles p ON p.user_id=c.user_id WHERE c.user_id=?",
+  )
     .bind(id)
     .first();
+  const tiers = await env.DB.prepare(
+    "SELECT label,started,ended FROM aw_periods WHERE user_id=? AND category='tier' ORDER BY started DESC,id DESC",
+  )
+    .bind(id)
+    .all();
   return Response.json(
-    { data, history: await levelHistory(env.DB, id), bank: bankEnabled() },
+    { data, history: await levelHistory(env.DB, id), tiers: tiers.results },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }
