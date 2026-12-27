@@ -225,7 +225,7 @@ export default function AwAgeTrajectoryChart(props: {
     : null;
 
   if (loading) {
-    return <div className="rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Načítám graf…</div>;
+    return <div className="py-4 text-sm text-slate-600">Načítám graf…</div>;
   }
 
   if (error) {
@@ -235,7 +235,7 @@ export default function AwAgeTrajectoryChart(props: {
   const drawableRows = chartRows.filter(hasValidAwPoint);
 
   if (drawableRows.length === 0) {
-    return <div className="rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Zatím nejsou data pro graf.</div>;
+    return <div className="py-4 text-sm text-slate-600">Zatím nejsou data pro graf.</div>;
   }
 
   const W = 860;
@@ -535,7 +535,7 @@ function PointDialog({ title, description, onClose, children }: {
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-slate-50 p-3">
+    <div className="aw-measure">
       <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</div>
       <div className="mt-1 text-sm font-semibold text-slate-900">{value}</div>
     </div>

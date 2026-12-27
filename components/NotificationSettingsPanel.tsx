@@ -94,7 +94,7 @@ export default function NotificationSettingsPanel(props: { onSaved?: () => void 
 
       <div className="mt-5 space-y-3">
         {TOGGLES.map((toggle) => (
-          <label key={toggle.key} className="flex items-start gap-3 rounded-2xl bg-slate-50 px-4 py-3">
+          <label key={toggle.key} className="flex min-h-11 cursor-pointer items-start gap-3 border-b border-slate-200 py-3 last:border-0">
             <input
               type="checkbox"
               checked={values[toggle.key]}

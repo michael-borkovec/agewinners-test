@@ -1692,3 +1692,7 @@ V Mojich tipech lze dokončit tipování postu. Každá fotka má stav odhalení
 ## Inspirace a kontrola odhalení
 
 Zelená přerušovaná linka u režimu Nejdřív tipuj přechází do plné. Kompaktní výběr pohledů zůstává dostupný na malé šířce. Náhledy i tipované fotky mají zaoblené rohy na skutečném obrázku. Kontrola tří fotek ověřuje shodný termín odhalení po posledním tipu. Demo zůstává pouze pro čtení. Další návrhy popisuje AW_VISUAL_HIERARCHY.md.
+
+## Vizuální hierarchie v AW
+
+Veřejné i vlastní profily, alba, posty, tipy, síť, statistiky, zprávy, upozornění, nastavení a nápověda rozlišují popisky a akce podle AW_VISUAL_HIERARCHY.md. Nová upozornění mají tečku do dalšího načtení seznamu. Přístup k obsahu, výpočty a zápisy do databáze se nemění.

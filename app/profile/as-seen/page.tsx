@@ -382,7 +382,7 @@ export default function ProfileAsSeenPage() {
     if (!canSeeContactFields) return null;
     if (Boolean(hiddenFlag)) return null;
     const items = Array.isArray(values) ? values.filter((value) => safeText(value)) : [];
-    return items.length ? <BadgeList items={items} /> : null;
+    return items.length ? <ProfileValues items={items} /> : null;
   }
 
 
@@ -406,7 +406,7 @@ export default function ProfileAsSeenPage() {
     if (!canSeeGroup(visibility ?? (hiddenFlag ? "private" : "contacts"))) return null;
     if (Boolean(hiddenFlag)) return null;
     const items = Array.isArray(values) ? values.filter((value) => safeText(value)) : [];
-    return items.length ? <BadgeList items={items} /> : null;
+    return items.length ? <ProfileValues items={items} /> : null;
   }
 
   if (loading) {
@@ -511,7 +511,7 @@ export default function ProfileAsSeenPage() {
           </div>
 
           <div className="flex w-fit items-center gap-2">
-            <div className="inline-flex rounded-2xl bg-slate-100 p-1">
+            <div className="aw-view-tabs">
               <PreviewButton active={mode === "connected"} onClick={() => setMode("connected")}>
                 Ve spojení
               </PreviewButton>
@@ -582,24 +582,18 @@ function PreviewButton({ active, onClick, children }: { active: boolean; onClick
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-xl px-4 py-2 text-sm font-semibold ${active ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+      aria-pressed={active} className="text-sm font-semibold"
     >
       {children}
     </button>
   );
 }
 
-function BadgeList({ items }: { items: string[] }) {
+function ProfileValues({ items }: { items: string[] }) {
   const visible = items.map((item) => safeText(item)).filter(Boolean);
   if (visible.length === 0) return <span className="text-slate-500">—</span>;
   return (
-    <span className="inline-flex flex-wrap gap-1.5 align-middle">
-      {visible.map((item) => (
-        <span key={item} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
-          {item}
-        </span>
-      ))}
-    </span>
+    <span className="text-sm leading-6 text-slate-700">{visible.join(" · ")}</span>
   );
 }
 

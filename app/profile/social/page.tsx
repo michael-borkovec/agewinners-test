@@ -159,7 +159,7 @@ function LegacySocialPage(){
       <ProfileSectionCard title="Profily" description="Web a e-mail patří do profilové karty. Tady nastavuješ jen sociální sítě.">
         <div className="grid gap-3">
           {CONTACT_FIELDS.map((field) => (
-            <label key={field.key} className="grid gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-[140px_1fr] sm:items-center">
+            <label key={field.key} className="grid gap-2 border-b border-slate-200 py-3 sm:grid-cols-[140px_1fr] sm:items-center">
               <span className="text-sm font-bold text-slate-900">{field.label}</span>
               <input
                 type="text"

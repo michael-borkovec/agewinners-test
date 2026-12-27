@@ -293,16 +293,10 @@ function shouldRecordProfileVisit(viewedUserId: string) {
   }
 }
 
-function BadgeList({ items }: { items: string[] }) {
+function ProfileValues({ items }: { items: string[] }) {
   if (!items.length) return <div className="text-sm text-slate-500">—</div>;
   return (
-    <span className="inline-flex flex-wrap gap-1.5 align-middle">
-      {items.map((item) => (
-        <span key={item} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
-          {item}
-        </span>
-      ))}
-    </span>
+    <span className="text-sm leading-6 text-slate-700">{items.join(" · ")}</span>
   );
 }
 
@@ -775,7 +769,7 @@ export default function OtherUserProfilePage() {
     if (!(isConnected || canViewAsProfileOwner)) return null;
     if (!isTestProfilePreview && Boolean(hiddenFlag)) return null;
     const items = Array.isArray(values) ? values.filter((value) => safeText(value)) : [];
-    return items.length ? <BadgeList items={items} /> : null;
+    return items.length ? <ProfileValues items={items} /> : null;
   }
 
 
@@ -800,7 +794,7 @@ export default function OtherUserProfilePage() {
     if (!canSeeGroup(visibility ?? (hiddenFlag ? "private" : "contacts"))) return null;
     if (!isTestProfilePreview && Boolean(hiddenFlag)) return null;
     const items = Array.isArray(values) ? values.filter((value) => safeText(value)) : [];
-    return items.length ? <BadgeList items={items} /> : null;
+    return items.length ? <ProfileValues items={items} /> : null;
   }
 
   if (loading) {
@@ -869,9 +863,7 @@ export default function OtherUserProfilePage() {
           >
             Zpráva
           </Link>
-          <button type="button" className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-bold text-slate-800">
-            Ve spojení
-          </button>
+          <span className="self-center text-sm font-medium text-slate-600">Ve spojení</span>
         </div>
       );
     }

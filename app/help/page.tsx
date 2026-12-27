@@ -185,7 +185,7 @@ export default function HelpPage() {
     const isGroupLevel = Boolean(activeStatsGroup && !activeTopic);
 
     return (
-      <nav className="flex flex-wrap items-center gap-2 rounded-xl bg-gradient-to-r from-[#e8fbe8] via-white to-white px-3 py-2 text-sm text-slate-600 shadow-[0_10px_30px_rgba(50,205,50,0.10)]">
+      <nav className="flex flex-wrap items-center gap-2 border-b border-slate-200 py-3 text-sm text-slate-600">
         <button
           type="button"
           onClick={goHome}
@@ -329,7 +329,7 @@ export default function HelpPage() {
                   key={item.title}
                   type="button"
                   onClick={() => openStatsGroup(item.title)}
-                  className="rounded-2xl bg-slate-50 p-4 text-left transition hover:bg-slate-100"
+                  className="min-h-11 border-b border-slate-200 py-4 text-left transition hover:bg-slate-50"
                 >
                   <div className="text-sm font-bold text-slate-950">{item.title}</div>
                 </button>
@@ -347,7 +347,7 @@ export default function HelpPage() {
                   key={entry.key}
                   type="button"
                   onClick={() => openHelpEntry(entry.key)}
-                  className="rounded-2xl bg-slate-50 p-4 text-left transition hover:bg-slate-100"
+                  className="min-h-11 border-b border-slate-200 py-4 text-left transition hover:bg-slate-50"
                 >
                   <div className="text-sm font-bold text-slate-950">{entry.title}</div>
                 </button>
@@ -384,7 +384,7 @@ export default function HelpPage() {
                   key={title}
                   type="button"
                   onClick={() => openStatsTopic(title)}
-                  className="rounded-2xl bg-slate-50 p-4 text-left transition hover:bg-slate-100"
+                  className="min-h-11 border-b border-slate-200 py-4 text-left transition hover:bg-slate-50"
                 >
                   <div className="text-sm font-bold text-slate-950">{title}</div>
                 </button>

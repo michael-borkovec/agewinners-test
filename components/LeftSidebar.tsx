@@ -84,7 +84,6 @@ function canSeeAdminMenu(role: string | null | undefined) {
   return role === "admin" || role === "moderator";
 }
 
-const UNREAD_GREEN = "rgb(36,149,59)";
 const MESSAGE_FOLDERS: Array<{ id: MessageThreadFolder; label: string }> = [
   { id: "inbox", label: "Příchozí" },
   { id: "blocked", label: "Blokované" },
@@ -209,7 +208,7 @@ export default function LeftSidebar({ loadingProfile, profile }: LeftSidebarProp
         <div className="mt-6 rounded-2xl bg-white p-4">
           <div className="text-sm font-semibold text-gray-900">Konverzace</div>
 
-          <div className="mt-3 flex gap-2 rounded-2xl bg-slate-100 p-1">
+          <div className="mt-3 aw-view-tabs">
             {MESSAGE_FOLDERS.map((folder) => {
               const count = messageThreads.filter((thread) => thread.threadFolder === folder.id).length;
               const isActive = activeFolder === folder.id;
@@ -218,7 +217,7 @@ export default function LeftSidebar({ loadingProfile, profile }: LeftSidebarProp
                   key={folder.id}
                   type="button"
                   onClick={() => setActiveFolder(folder.id)}
-                  className={`flex-1 rounded-xl px-3 py-2 text-sm font-semibold transition ${isActive ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+                  aria-pressed={isActive} className="flex-1 text-sm font-semibold"
                 >
                   {folder.label} {count > 0 ? `(${count})` : ""}
                 </button>
@@ -229,7 +228,7 @@ export default function LeftSidebar({ loadingProfile, profile }: LeftSidebarProp
           {loadingThreads ? (
             <div className="mt-3 text-sm text-gray-500">Načítám konverzace...</div>
           ) : visibleThreads.length === 0 ? (
-            <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-gray-600">
+            <div className="mt-3 py-3 text-sm text-gray-600">
               <div>{activeFolder === "blocked" ? "Zatím tu nejsou žádné blokované konverzace." : "Zatím tu nejsou žádné konverzace."}</div>
               {activeFolder === "inbox" ? <Link href="/network?panel=search" className="mt-2 inline-flex min-h-10 items-center font-semibold text-emerald-700 hover:underline">Najít lidi</Link> : null}
             </div>
@@ -243,40 +242,27 @@ export default function LeftSidebar({ loadingProfile, profile }: LeftSidebarProp
                   <Link
                     key={thread.threadId}
                     href={`/messages?thread=${thread.threadId}`}
-                    className={`block rounded-2xl border px-3 py-3 transition ${
-                      isActive ? "border-slate-300 bg-slate-50" : hasUnread ? "bg-white" : "border-gray-200 bg-white hover:bg-gray-50"
-                    }`}
-                    style={
-                      hasUnread
-                        ? { borderColor: UNREAD_GREEN, boxShadow: `0 0 0 1px ${UNREAD_GREEN}` }
-                        : undefined
-                    }
+                    aria-current={isActive ? "page" : undefined}
+                      className={`block border-l-2 px-3 py-3 transition hover:bg-slate-50 ${isActive ? "border-emerald-600 bg-slate-50" : "border-transparent"}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <div className={`truncate text-sm font-semibold ${getThreadDisplayNameClass(thread)}`}>
+                          <div className={`truncate text-sm ${hasUnread ? "font-bold" : "font-medium"} ${getThreadDisplayNameClass(thread)}`}>
                             {thread.otherDisplayName ?? thread.otherUserId}
                           </div>
-                          {thread.isStarred ? <span className="text-amber-500">★</span> : null}
+                          {thread.isStarred ? <span className="text-emerald-700">★</span> : null}
                         </div>
                         <div className="mt-1 truncate text-xs text-gray-500">
                           {thread.lastMessageBody?.trim() ? thread.lastMessageBody : "Zatím bez textu."}
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-gray-400">
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-gray-500">
                           {thread.isMuted ? <span>Ztlumeno</span> : null}
                           {thread.otherIsOnline ? <span className="font-semibold text-emerald-700">Online</span> : null}
                         </div>
                       </div>
 
-                      {hasUnread ? (
-                        <span
-                          className="inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold text-white"
-                          style={{ backgroundColor: UNREAD_GREEN }}
-                        >
-                          {thread.unreadCount > 99 ? "99+" : thread.unreadCount}
-                        </span>
-                      ) : null}
+                      {hasUnread && <span className="aw-unread mt-1.5"><span className="sr-only">Nepřečtené zprávy ({thread.unreadCount})</span></span>}
                     </div>
                   </Link>
                 );

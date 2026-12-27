@@ -397,24 +397,24 @@ function TipInfoBox({
 
   return (
     <div data-tip-result={realAge != null ? postId : undefined} className="w-full max-w-full space-y-2 text-center text-xs">
-      <div className="grid w-full grid-cols-3 gap-1.5">
-        <div className="rounded-xl bg-white px-2 py-1.5">
+      <div className="grid w-full grid-cols-3 divide-x divide-slate-200 tabular-nums">
+        <div className="px-1 py-1.5">
           <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">Věk</div>
           <div className="mt-1 text-[0.99rem] font-bold leading-none text-slate-900">{fmtInt(realAge)}</div>
         </div>
 
-        <div className="rounded-xl bg-white px-2 py-1.5">
+        <div className="px-1 py-1.5">
           <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">AW věk</div>
           <div className="mt-1 text-[0.99rem] font-bold leading-none text-slate-900">{fmt1(awAge)}</div>
         </div>
 
-        <div className="rounded-xl bg-white px-2 py-1.5">
+        <div className="px-1 py-1.5">
           <div className="whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-600">Tvůj tip</div>
           <div className="mt-1 text-[0.99rem] font-bold leading-none text-slate-900">{fmtInt(myTip)}</div>
         </div>
       </div>
 
-      {showPhotoCategory && photoCategoryText ? <div className="rounded-xl bg-white p-2 text-slate-700">Kategorie fotky: {photoCategoryText}</div> : null}
+      {showPhotoCategory && photoCategoryText ? <div className="py-1 text-slate-600">Kategorie fotky: {photoCategoryText}</div> : null}
     </div>
   );
 }
@@ -431,10 +431,7 @@ function TipStoryBlock({ story, revealed }: { story: any; revealed: boolean }) {
 
   if (!revealed) {
     return (
-      <section className="mt-3 rounded-xl bg-slate-50 p-3">
-        <div className="text-sm font-semibold text-slate-800">Příběh autora</div>
-        <p className="mt-1 text-sm text-slate-500">Příběh bude dostupný po odhalení postu.</p>
-      </section>
+      <p className="mt-2 text-sm text-slate-500">Příběh bude dostupný po odhalení postu.</p>
     );
   }
 
@@ -488,7 +485,7 @@ function TipStoryBlock({ story, revealed }: { story: any; revealed: boolean }) {
   }
 
   return (
-    <section className="mt-3 rounded-xl bg-emerald-50/60 p-3">
+    <section className="mt-3 border-t border-slate-200 pt-3">
       <div className="text-sm font-semibold text-slate-900">Příběh autora</div>
       {body ? <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{body}</p> : null}
       {images.length > 0 ? (
@@ -707,7 +704,7 @@ function TipPhotoCard({
     ? "(max-width: 640px) calc(100vw - 32px), 900px"
     : "(max-width: 640px) calc(100vw - 32px), 440px";
   const widthClass = fullWidth ? "mx-auto w-full sm:max-w-[65%]" : "w-full";
-  const frameClass = frameless ? `${widthClass} bg-transparent p-0` : `${widthClass} rounded-2xl bg-slate-50 p-3`;
+  const frameClass = frameless ? `${widthClass} bg-transparent p-0` : `${widthClass} py-3`;
   const [reactionPickerOpen, setReactionPickerOpen] = useState(false);
   const activeReaction = reactionOptionByKey(myReaction);
   const imageCaptionText = getImageCaptionText(photo.imageComment);
@@ -1720,7 +1717,7 @@ export default function MyTipsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
                                         {authorProfileHref ? (
-                      <Link href={authorProfileHref} className="shrink-0" title={`Otevrít profil: ${authorName}`}>
+                      <Link href={authorProfileHref} className="shrink-0" title={`Otevřít profil: ${authorName}`}>
                         <AuthorAvatar name={authorName} avatarUrl={avatarUrl} />
                       </Link>
                     ) : (
@@ -1730,10 +1727,10 @@ export default function MyTipsPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         {!isDemoSession && groupRevealed && g.unreadVersion ? (
-                          <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-900">NOVÉ</span>
+                          <span className="text-xs font-bold text-emerald-800"><span className="aw-unread mr-2" />Nové</span>
                         ) : null}
                         {albumBadgeText ? (
-                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">{albumBadgeText}</span>
+                          <span className="text-sm text-slate-600">{albumBadgeText}</span>
                         ) : null}
                       </div>
 
@@ -1913,10 +1910,9 @@ export default function MyTipsPage() {
                   </div>
                 </>
               ) : (
-                <div className="rounded-xl bg-amber-50 px-3 py-2 text-center text-sm text-amber-900">
+                <div className="py-2 text-center text-sm text-slate-700">
                   <span className="font-semibold">Tvůj tip {fmtInt(item.photo.guessedAge)}</span>
-                  <br />
-                  Tipoval/a jsi {formatRelativeUiTimestamp(item.photo.createdAt)}.{" "}
+                  {" · "}
                   <span className="font-semibold">{formatRevealRemaining(item.photo.opens!=null?item.photo.opens-nowMs:zoom.remainingMs)}</span>
                 </div>
               )}

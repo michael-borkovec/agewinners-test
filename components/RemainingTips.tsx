@@ -56,7 +56,7 @@ export function RemainingTips({
       </p>
     );
   return (
-    <div className="my-3 rounded-xl bg-emerald-50 p-3">
+    <div className="my-3">
       <button
         type="button"
         className="min-h-11 rounded-xl bg-[#a5f4aa] px-4 font-bold text-slate-950"
@@ -70,7 +70,7 @@ export function RemainingTips({
         ids.map((id, i) => (
           <form
             key={id}
-            className="mt-4 rounded-xl bg-white p-3"
+            className="mt-4 border-t border-slate-200 pt-4"
             onSubmit={(e) => {
               e.preventDefault();
               void submit(id);

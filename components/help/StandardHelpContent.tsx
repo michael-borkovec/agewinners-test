@@ -33,7 +33,7 @@ function CardMark({ kind }: { kind?: HelpEntry["cards"][number]["kind"] }) {
 
 export default function StandardHelpContent({ entry, hideTitle = false }: { entry: HelpEntry; hideTitle?: boolean }) {
   return (
-    <div className="w-full max-w-2xl rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-4 text-slate-700 sm:p-5">
+    <div className="w-full max-w-2xl rounded-2xl bg-white p-4 text-slate-700 sm:p-5">
       {entry.overviewTitle && entry.overviewText ? (
         <div className="mb-5">
           <h3 className="text-base font-semibold text-slate-950">{entry.overviewTitle}</h3>
@@ -48,7 +48,7 @@ export default function StandardHelpContent({ entry, hideTitle = false }: { entr
 
       <div className="mt-5 grid gap-3 text-sm">
         {entry.cards.map((card) => (
-          <div key={card.title} className="flex items-start gap-3 rounded-xl bg-white/90 p-3">
+          <div key={card.title} className="flex items-start gap-3 border-t border-slate-200 pt-3">
             <CardMark kind={card.kind} />
             <div>
               <div className="font-semibold text-slate-950">{card.title}</div>
@@ -59,7 +59,7 @@ export default function StandardHelpContent({ entry, hideTitle = false }: { entr
       </div>
 
       {entry.tip ? (
-        <div className="mt-4 flex items-start gap-3 rounded-xl bg-white/90 p-3 text-sm leading-6">
+        <div className="mt-4 flex items-start gap-3 border-t border-slate-200 pt-3 text-sm leading-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/action/bulb.png" alt="" className="mt-0.5 h-10 w-10 shrink-0 object-contain" />
           <div>

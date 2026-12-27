@@ -144,6 +144,7 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [newOnLoad, setNewOnLoad] = useState(new Set<AppNotification["id"]>());
   const [adminAlerts, setAdminAlerts] = useState<AdminAlertSummary[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -159,6 +160,7 @@ export default function NotificationsPage() {
       setAdminAlerts(adminAlertsResult?.summaries ?? []);
 
       const unreadIds = items.filter((item) => !item.is_read).map((item) => item.id);
+      setNewOnLoad(new Set(unreadIds));
       if (unreadIds.length > 0) {
         await markMyNotificationsRead(unreadIds);
         setNotifications((prev) =>
@@ -254,18 +256,18 @@ export default function NotificationsPage() {
         ) : notifications.length === 0 && adminAlerts.length === 0 ? (
           <SoftEmptyState title="Zatím tu nic není" text="Jakmile se objeví nová žádost, změna v síti nebo komentář k tvým fotkám, uvidíš ji právě tady." />
         ) : (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 divide-y divide-slate-200 rounded-2xl bg-white">
             {adminAlerts.map((summary) => (
               <Link
                 key={summary.kind}
                 href={summary.href}
                 target="_blank"
                 rel="noreferrer"
-                className="block rounded-2xl border border-amber-200 bg-amber-50/60 p-4 transition hover:bg-amber-50"
+                className="block p-4 transition hover:bg-slate-50"
               >
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-amber-100">
+                    <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-slate-100">
                       {summary.latest_actor?.avatar_url ? (
                         <img
                           src={summary.latest_actor.avatar_url}
@@ -274,7 +276,7 @@ export default function NotificationsPage() {
                           referrerPolicy="no-referrer"
                         />
                       ) : (
-                        <span className="text-sm font-bold text-amber-700">{adminAlertActorName(summary).charAt(0).toUpperCase()}</span>
+                        <span className="text-sm font-bold text-slate-700">{adminAlertActorName(summary).charAt(0).toUpperCase()}</span>
                       )}
                     </div>
 
@@ -284,7 +286,7 @@ export default function NotificationsPage() {
                     </div>
                   </div>
 
-                  <div className="shrink-0 text-xs font-semibold text-amber-700">Otevřít v administraci</div>
+                  <div className="shrink-0 text-xs font-semibold text-slate-700">Otevřít v administraci</div>
                 </div>
               </Link>
             ))}
@@ -292,9 +294,7 @@ export default function NotificationsPage() {
             {notifications.map((notification) => (
               <div
                 key={notification.id}
-                className={`rounded-2xl p-4 ${
-                  notification.is_read ? "bg-white" : "bg-emerald-50/40"
-                }`}
+                className="p-4"
               >
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 gap-3">
@@ -312,11 +312,14 @@ export default function NotificationsPage() {
                     </div>
 
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-slate-900">{notificationText(notification)}</div>
+                      <div className={newOnLoad.has(notification.id) ? "text-sm font-bold text-slate-900" : "text-sm text-slate-800"}>
+                        {newOnLoad.has(notification.id) && <span className="aw-unread mr-2"><span className="sr-only">Nové upozornění. </span></span>}
+                        {notificationText(notification)}
+                      </div>
                       <div className="mt-1 text-xs text-slate-500">{formatDateTime(notification.created_at)}</div>
 
                       {notification.type === "connection_request_received" && notification.request_message?.trim() ? (
-                        <div className="mt-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-slate-700">
+                        <div className="mt-2 border-l-2 border-emerald-500 pl-3 text-sm text-slate-700">
                           {notification.request_message.trim()}
                         </div>
                       ) : null}

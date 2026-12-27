@@ -1266,12 +1266,12 @@ function PostsStatsSection({
           />
         </div>
 
-        {loading ? <div className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Načítám příspěvky…</div> : null}
+        {loading ? <div className="mt-4 py-4 text-sm text-slate-600">Načítám příspěvky…</div> : null}
         {error ? <div className="mt-4 rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">{error}</div> : null}
 
         {!loading && !error ? (
           rows.length === 0 ? (
-            <div className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Zatím nejsou dostupné příspěvky.</div>
+            <div className="mt-4 py-4 text-sm text-slate-600">Zatím nejsou dostupné příspěvky.</div>
           ) : (
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-full overflow-hidden rounded-xl border-separate border-spacing-0">
@@ -1369,7 +1369,7 @@ function TrafficStatsSection({ section }: { section: StatsSection }) {
         rightSlot={<StatsRefreshButton onClick={() => setRefreshTick((value) => value + 1)} disabled={loading} label="Aktualizovat návštěvnost" />}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="aw-measures">
         <TrafficSummaryCard label="Návštěvy profilu za 30 dní" value={traffic?.totalVisits ?? 0} loading={loading} />
         <TrafficSummaryCard label="Unikátní návštěvníci za 30 dní" value={traffic?.uniqueVisitors ?? 0} loading={loading} />
       </div>
@@ -1395,7 +1395,7 @@ function TrafficStatsSection({ section }: { section: StatsSection }) {
 
 function TrafficSummaryCard({ label, value, loading }: { label: string; value: number; loading: boolean }) {
   return (
-    <div className="rounded-2xl bg-white p-5">
+    <div className="aw-measure">
       <div className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{label}</div>
       <div className="mt-2 text-3xl font-black tabular-nums text-slate-950">{loading ? "…" : value}</div>
     </div>
@@ -1440,12 +1440,12 @@ function RecentProfileVisitsTable({
         />
       </div>
 
-      {loading ? <div className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Načítám návštěvy…</div> : null}
+      {loading ? <div className="mt-4 py-4 text-sm text-slate-600">Načítám návštěvy…</div> : null}
       {error ? <div className="mt-4 rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">{error}</div> : null}
 
       {!loading && !error ? (
         rows.length === 0 ? (
-          <div className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Zatím tu nejsou žádné návštěvy profilu.</div>
+          <div className="mt-4 py-4 text-sm text-slate-600">Zatím tu nejsou žádné návštěvy profilu.</div>
         ) : (
           <div className="mt-4 overflow-x-auto">
             <table className="min-w-full overflow-hidden rounded-xl border-separate border-spacing-0">
@@ -1701,7 +1701,7 @@ function WellbeingStatsSection({ section }: { section: StatsSection }) {
         </div>
 
         <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <label className="grid gap-1 rounded-2xl bg-slate-50 p-3">
+          <label className="grid gap-1 py-1">
             <WellbeingFieldLabel label="Nálada" />
             <select
               value={mood}
@@ -1717,7 +1717,7 @@ function WellbeingStatsSection({ section }: { section: StatsSection }) {
             </select>
           </label>
 
-          <label className="grid gap-1 rounded-2xl bg-slate-50 p-3">
+          <label className="grid gap-1 py-1">
             <WellbeingFieldLabel label="Energie" />
             <select
               value={energy}
@@ -1733,7 +1733,7 @@ function WellbeingStatsSection({ section }: { section: StatsSection }) {
             </select>
           </label>
 
-          <label className="grid gap-1 rounded-2xl bg-slate-50 p-3">
+          <label className="grid gap-1 py-1">
             <WellbeingFieldLabel label="Spánek" />
             <select
               value={sleep}
@@ -1749,7 +1749,7 @@ function WellbeingStatsSection({ section }: { section: StatsSection }) {
             </select>
           </label>
 
-          <label className="grid gap-1 rounded-2xl bg-slate-50 p-3">
+          <label className="grid gap-1 py-1">
             <WellbeingFieldLabel label="Pohyb" />
             <select
               value={movement}
@@ -1765,7 +1765,7 @@ function WellbeingStatsSection({ section }: { section: StatsSection }) {
             </select>
           </label>
 
-          <label className="grid gap-1 rounded-2xl bg-slate-50 p-3">
+          <label className="grid gap-1 py-1">
             <WellbeingFieldLabel label="Tekutiny" />
             <select
               value={water}
@@ -1781,7 +1781,7 @@ function WellbeingStatsSection({ section }: { section: StatsSection }) {
             </select>
           </label>
 
-          <label className="grid gap-1 rounded-2xl bg-slate-50 p-3">
+          <label className="grid gap-1 py-1">
             <WellbeingFieldLabel label="Strava" />
             <select
               value={foodAmount}
@@ -1813,9 +1813,9 @@ function WellbeingStatsSection({ section }: { section: StatsSection }) {
             </select>
           </label>
 
-          <div className="rounded-2xl border border-cyan-200 bg-cyan-50 p-3 md:col-span-2 xl:col-span-3">
+          <div className="border-t border-slate-200 py-3 md:col-span-2 xl:col-span-3">
             <div className="flex items-start justify-between gap-3">
-              <div className="text-xs font-semibold uppercase tracking-wide text-cyan-800">Dnešní rytmus</div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Dnešní rytmus</div>
               <HelpIconButton
                 helpText="Tady je souhrn dnešního zápisu a jeho ovládání.\n\nNahoře vidíš rychlý přehled energie, spánku, pohybu a tekutin. Níže nastavuješ viditelnost celého dnešního zápisu: Všichni, Kontakty nebo Soukromé.\n\nVýchozí viditelnost se načítá z nastavení profilu. Tlačítko Uložit dnešní zápis uloží všechny vyplněné položky najednou. Hodnota --- znamená, že danou položku pro dnešek nechceš vyplnit."
                 helpKey="today-rhythm"
@@ -1859,16 +1859,16 @@ function WellbeingStatsSection({ section }: { section: StatsSection }) {
           <div className="mt-1 text-sm text-slate-600">Přehled uložených denních zápisů a jejich zpětná editace.</div>
         </div>
 
-        <div className="inline-flex rounded-xl bg-white p-1">
+        <div className="aw-view-tabs">
           <AwButton
-            variant={historyTab === "overview" ? "primary" : "tertiary"}
+            variant="tertiary" aria-pressed={historyTab === "overview"}
             onClick={() => setHistoryTab("overview")}
             className="shadow-none no-underline"
           >
             Přehled
           </AwButton>
           <AwButton
-            variant={historyTab === "edit" ? "primary" : "tertiary"}
+            variant="tertiary" aria-pressed={historyTab === "edit"}
             onClick={() => setHistoryTab("edit")}
             className="shadow-none no-underline"
           >
@@ -2179,7 +2179,7 @@ function WellbeingHistoryTable({
       </div>
 
       {selectedDates.length > 1 ? (
-        <div className="mt-4 rounded-xl bg-emerald-50 p-3">
+        <div className="mt-4 border-t border-slate-200 py-3">
           <div className="mb-2 text-xs font-semibold text-emerald-900">Hromadná editace vybraných dnů</div>
           <div className="grid grid-cols-[40px_42px_88px_82px_82px_88px_82px_112px_minmax(120px,1fr)_140px] gap-2">
             {["", "Den", "Nálada", "Energie", "Spánek", "Pohyb", "Tekutiny", "Množství stravy", "Druh stravy", "Viditelnost"].map((label, index) => (
@@ -2454,7 +2454,7 @@ function WellbeingPlansSection({
         </div>
 
         {selectedPlanDates.length > 1 ? (
-          <div className="mt-4 rounded-xl bg-emerald-50 p-3">
+          <div className="mt-4 border-t border-slate-200 py-3">
             <div className="mb-2 text-xs font-semibold text-emerald-900">Hromadná editace plánů</div>
             <div className="grid grid-cols-[76px_96px_repeat(5,minmax(92px,1fr))] gap-2">
               {["Vybráno", "Den", "Spánek", "Pohyb", "Tekutiny", "Množství stravy", "Druh stravy"].map((label) => (
@@ -2693,7 +2693,7 @@ function ChallengesStatsSection({
     <div className="space-y-6">
       <StatsPageHeader title={section.title} description={section.description} items={[...section.items]} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat výzvy" />} />
 
-      <div className="grid gap-3 md:grid-cols-5">
+      <div className="aw-measures">
         <StatsSummaryCell label="Aktivní výzvy" value={String(activeCount)} />
         <StatsSummaryCell label="Veřejné výzvy" value={String(publicCount)} />
         <StatsSummaryCell label="Výzvy s tagem" value={String(taggedCount)} />
@@ -2725,12 +2725,12 @@ function ChallengesStatsSection({
                     </Link>
                     <div className="mt-1 text-xs text-slate-500">{challengeScopeLabel(challenge)}</div>
                   </div>
-                  <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800">
+                  <span className="text-xs font-semibold text-emerald-800">
                     {challengeVisibilityLabel(challenge.visibility)}
                   </span>
                 </div>
 
-                <div className="mt-4 grid gap-3 sm:grid-cols-4">
+                <div className="mt-4 aw-measures">
                   <StatsSummaryCell label="Start" value={formatAwScoreForUi(challenge.baseline_aw_score_norm_pct)} />
                   <StatsSummaryCell label="Cíl" value={formatAwScoreForUi(challenge.target_aw_score_norm_pct)} />
                   <StatsSummaryCell label="Posun" value={targetShift === null ? "—" : `${targetShift > 0 ? "+" : ""}${targetShift.toFixed(1)} p. b.`} />
@@ -2766,12 +2766,12 @@ function ChallengesStatsSection({
           />
         </div>
 
-        {loading ? <div className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Načítám výzvy...</div> : null}
+        {loading ? <div className="mt-4 py-4 text-sm text-slate-600">Načítám výzvy...</div> : null}
         {error ? <div className="mt-4 rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">{error}</div> : null}
 
         {!loading && !error ? (
           rows.length === 0 ? (
-            <div className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Zatím nemáš žádnou výzvu.</div>
+            <div className="mt-4 py-4 text-sm text-slate-600">Zatím nemáš žádnou výzvu.</div>
           ) : (
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-full overflow-hidden rounded-xl border-separate border-spacing-0">
@@ -2834,7 +2834,7 @@ function ChallengesStatsSection({
 
 function StatsSummaryCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-white p-5">
+    <div className="aw-measure">
       <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</div>
       <div className="mt-1 text-lg font-bold text-slate-950">{value}</div>
     </div>
@@ -2923,7 +2923,7 @@ function PowerScoreStatsSection({
     <div className="space-y-6">
       <StatsPageHeader title={section.title} description={section.description} items={[...section.items]} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat Power skóre" />} />
 
-      {loading ? <div className="rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Načítám Power skóre...</div> : null}
+      {loading ? <div className="py-4 text-sm text-slate-600">Načítám Power skóre...</div> : null}
       {error ? <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">{error}</div> : null}
 
       {!loading && !error && breakdown && <AgeProgress/>}
@@ -2937,7 +2937,7 @@ function PowerScoreStatsSection({
                   <div className="text-5xl font-black tracking-tight text-slate-950">{formatPowerValue(breakdown.powerScore)}</div>
                   <div className="mt-2 text-sm text-slate-600">Power skóre roste s tvou aktivitou a přesností.</div>
                 </div>
-                <div className="rounded-xl bg-emerald-50 px-4 py-3">
+                <div className="py-1">
                   <div className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Úroveň komunity</div>
                   <div className="mt-1 text-xl font-black text-emerald-950">{breakdown.level}</div>
                 </div>
@@ -3005,7 +3005,7 @@ function PowerScoreStatsSection({
       ) : null}
 
       {!loading && !error && !breakdown ? (
-        <div className="rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Power skóre zatím není dostupné.</div>
+        <div className="py-4 text-sm text-slate-600">Power skóre zatím není dostupné.</div>
       ) : null}
     </div>
   );
@@ -3025,9 +3025,9 @@ function referralStatusLabel(status: ReferralSummaryRow["status"]) {
 }
 
 function referralStatusClass(status: ReferralSummaryRow["status"]) {
-  if (status === "active") return "bg-emerald-50 text-emerald-800";
-  if (status === "expired") return "bg-slate-100 text-slate-600";
-  return "bg-amber-50 text-amber-800";
+  if (status === "active") return "text-emerald-800";
+  if (status === "expired") return "text-slate-600";
+  return "text-slate-700";
 }
 
 function AwInvitesStatsSection({
@@ -3074,12 +3074,12 @@ function AwInvitesStatsSection({
     <div className="space-y-6">
       <StatsPageHeader title={section.title} description={section.description} items={[...section.items]} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat AW pozvánky" />} />
 
-      {loading ? <div className="rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Načítám AW pozvánky...</div> : null}
+      {loading ? <div className="py-4 text-sm text-slate-600">Načítám AW pozvánky...</div> : null}
       {error ? <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">{error}</div> : null}
 
       {!loading && !error && overview ? (
         <>
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="aw-measures">
             <StatsSummaryCell label="Bonus do Power skóre" value={`+${formatPowerValue(overview.activeBonusScore)}`} />
             <StatsSummaryCell label="Aktivní pozvánky" value={`${overview.activeCount}/10`} />
             <StatsSummaryCell label="Čeká na aktivaci" value={String(overview.pendingCount)} />
@@ -3115,7 +3115,7 @@ function AwInvitesStatsSection({
             <div className="text-sm font-bold text-slate-950">Přehled pozvánek</div>
 
             {overview.rows.length === 0 ? (
-              <div className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">
+              <div className="mt-4 py-4 text-sm text-slate-600">
                 Zatím nikdo nepoužil tvůj AW odkaz.
               </div>
             ) : (
@@ -3146,7 +3146,7 @@ function AwInvitesStatsSection({
                               <div className="mt-1 text-xs font-normal text-slate-500">Registrace: {formatReferralDate(row.registeredAt)}</div>
                             </td>
                             <td className="border-b border-slate-100 px-4 py-3 text-sm">
-                              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${referralStatusClass(row.status)}`}>
+                              <span className={`text-xs font-semibold ${referralStatusClass(row.status)}`}>
                                 {referralStatusLabel(row.status)}
                               </span>
                               {row.status === "pending" ? (
@@ -3346,7 +3346,7 @@ function GenerationAwPerceptionTable({
         />
       </div>
 
-      {loading ? <div className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Načítám generační rozložení…</div> : null}
+      {loading ? <div className="mt-4 py-4 text-sm text-slate-600">Načítám generační rozložení…</div> : null}
       {error ? <div className="mt-4 rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">{error}</div> : null}
 
       {!loading && !error ? (
@@ -3432,12 +3432,12 @@ function TopAwInfluencePostsTable({
         />
       </div>
 
-      {loading ? <div className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Načítám příspěvky…</div> : null}
+      {loading ? <div className="mt-4 py-4 text-sm text-slate-600">Načítám příspěvky…</div> : null}
       {error ? <div className="mt-4 rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">{error}</div> : null}
 
       {!loading && !error ? (
         rows.length === 0 ? (
-          <div className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">Zatím nejsou dostupné příspěvky s AW daty.</div>
+          <div className="mt-4 py-4 text-sm text-slate-600">Zatím nejsou dostupné příspěvky s AW daty.</div>
         ) : (
           <div className="mt-4 overflow-x-auto">
             <table className="min-w-full overflow-hidden rounded-xl border-separate border-spacing-0">

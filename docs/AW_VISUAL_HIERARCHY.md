@@ -1,6 +1,6 @@
 # Kdy má prvek v AgeWinners vypadat jako tlačítko
 
-Návrh pro další úpravy rozhraní. V tomto kroku se změnila Inspirace.
+Pravidla pro uživatelské části AW. V Inspiraci rozlišuje typ článku zelená linka a text. Upozornění s tečkou byla nová při načtení seznamu. Automatické označení za přečtené se nemění. U vlastních postů má při zobrazení viditelnosti přednost výsledné nastavení alba.
 
 ## Co má uživatel poznat na první pohled
 
@@ -10,7 +10,7 @@ Návrh pro další úpravy rozhraní. V tomto kroku se změnila Inspirace.
 - Datum, stav, kategorie a počty jsou krátký text oddělený tečkami. Význam musí být čitelný i bez barvy. Barevné počitadlo ponecháme jen pro nové události vyžadující pozornost.
 - Celou kartu použijeme pro jeden příspěvek nebo samostatnou sekci. Uvnitř oddělujeme části mezerou či jemnou dělicí linkou. Zlato zůstává vyhrazené titulu AgeWinner.
 
-## Pořadí dalších úprav
+## Použití v jednotlivých částech
 
 | Část | Konkrétní změna | Zůstane zvýrazněno |
 | --- | --- | --- |

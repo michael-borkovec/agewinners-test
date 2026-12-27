@@ -1142,6 +1142,8 @@ export function PostCard({
     }
   }
 
+  const audience = post?.effectiveVisibility ?? post?.albumVisibility ?? post?.visibility;
+  const audienceText = audience === "everyone" ? "Všichni" : audience === "contacts" ? "Kontakty" : audience === "private" ? "Jen já" : null;
   const albumTitle = post?.albumTitle ? String(post.albumTitle) : null;
 
   function onThumbLoad(imageId: number, el: HTMLImageElement | null) {
@@ -1926,10 +1928,11 @@ export function PostCard({
                 <div className="text-base font-semibold text-slate-900">{post?.author ?? "Uživatel"}</div>
               ) : null}
 
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+              <div className="aw-meta mt-1 text-sm text-slate-500">
                 {!hideTimestamps && (post?.createdAt || post?.time) ? <span>{formatRelativeUiTimestamp(String(post?.createdAt ?? post?.time))}</span> : null}
+                {!hideTimestamps && isMine && audienceText && <span>{audienceText}</span>}
                 {!hideAlbumBadge && albumTitle ? (
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">Album: {albumTitle}</span>
+                  <span>Album {albumTitle}</span>
                 ) : null}
               </div>
 

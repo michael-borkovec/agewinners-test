@@ -330,7 +330,6 @@ export default function MyPostsPage() {
                 <PostCard
                   post={post}
                   currentUserId={userId}
-                  hideAlbumBadge
                   hideAuthorName
                   borderlessCard
                   renderCaptionAboveImage

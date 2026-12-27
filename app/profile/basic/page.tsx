@@ -264,7 +264,7 @@ export default function BasicProfilePage() {
         description="Tady ladíš první dojem: fotku, jméno a krátký text, který uvidí ostatní v profilu i v navigaci. Profilová fotka má být přirozený portrét zaměřený na dobře rozpoznatelný, nezakrytý obličej. Použij záběr podobný občanské nebo profesionální profilové fotografii, ideálně od pasu či hrudi výše. Celá hlava včetně vlasů musí zůstat v záběru a kolem ní má být dost místa pro kruhový ořez."
         actions={
           isSuperUser ? (
-            <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">SuperUser</span>
+            <span className="text-sm font-medium text-slate-600">SuperUser</span>
           ) : null
         }
       />

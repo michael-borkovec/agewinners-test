@@ -320,12 +320,12 @@ export default function ProfilePrivacyPage() {
       <ProfileSectionCard title="Moje síť" description="Urči, jestli tě ostatní mohou sledovat nebo požádat o spojení.">
         <div className="space-y-3">
 
-        <div className="aw-choice-check-row flex cursor-pointer items-center gap-3 rounded-xl bg-gray-50 px-3 py-3 text-sm text-gray-900" onClick={() => setAllowConnectionRequests(!allowConnectionRequests)}>
+        <div className="aw-choice-check-row flex cursor-pointer items-center gap-3 min-h-11 border-b border-slate-200 py-3 last:border-0 text-sm text-gray-900" onClick={() => setAllowConnectionRequests(!allowConnectionRequests)}>
           <PrivacyCheckbox checked={allowConnectionRequests} onChange={setAllowConnectionRequests} />
           <span className="font-semibold">Povolit žádosti o spojení</span>
         </div>
 
-        <div className="aw-choice-check-row flex cursor-pointer items-center gap-3 rounded-xl bg-gray-50 px-3 py-3 text-sm text-gray-900" onClick={() => setAllowFollowing(!allowFollowing)}>
+        <div className="aw-choice-check-row flex cursor-pointer items-center gap-3 min-h-11 border-b border-slate-200 py-3 last:border-0 text-sm text-gray-900" onClick={() => setAllowFollowing(!allowFollowing)}>
           <PrivacyCheckbox checked={allowFollowing} onChange={setAllowFollowing} />
           <span className="font-semibold">Povolit sledování</span>
         </div>
@@ -335,7 +335,7 @@ export default function ProfilePrivacyPage() {
       <ProfileSectionCard title="Wellbeing vývoj" description="Výchozí viditelnost pro celý denní zápis ve statistikách.">
         <div className="space-y-3">
 
-        <label className="grid gap-1 rounded-xl bg-gray-50 px-3 py-3 text-sm text-gray-900 sm:grid-cols-[160px_1fr] sm:items-center">
+        <label className="grid gap-1 min-h-11 border-b border-slate-200 py-3 last:border-0 text-sm text-gray-900 sm:grid-cols-[160px_1fr] sm:items-center">
           <span className="font-semibold">Denní zápis</span>
           <select
             value={wellbeingDailyEntryVisibilityDefault}
@@ -353,7 +353,7 @@ export default function ProfilePrivacyPage() {
       <ProfileSectionCard title="Tipování" description="Nastavení výchozí anonymity a odtajnění starších tipů.">
         <div className="space-y-3">
 
-        <div className="aw-choice-check-row flex cursor-pointer items-start gap-3 rounded-xl bg-gray-50 px-3 py-3 text-sm text-gray-900" onClick={() => setAnonymousGuessesDefault(!anonymousGuessesDefault)}>
+        <div className="aw-choice-check-row flex cursor-pointer items-start gap-3 min-h-11 border-b border-slate-200 py-3 last:border-0 text-sm text-gray-900" onClick={() => setAnonymousGuessesDefault(!anonymousGuessesDefault)}>
           <PrivacyCheckbox checked={anonymousGuessesDefault} onChange={setAnonymousGuessesDefault} className="mt-0.5" />
           <div>
             <div className="font-semibold">Tipovat anonymně (výchozí pro nové tipy)</div>
@@ -387,7 +387,7 @@ function ProfileVisibilitySelect({
   onChange: (value: ProfileGroupVisibility) => void;
 }) {
   return (
-    <label className="grid gap-2 rounded-xl bg-gray-50 px-3 py-3 text-sm text-gray-900 sm:grid-cols-[180px_1fr] sm:items-center">
+    <label className="grid gap-2 min-h-11 border-b border-slate-200 py-3 last:border-0 text-sm text-gray-900 sm:grid-cols-[180px_1fr] sm:items-center">
       <span className="font-semibold">{label}</span>
       <select
         value={value}

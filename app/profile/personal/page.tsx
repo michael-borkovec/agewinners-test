@@ -464,7 +464,7 @@ function SearchableChipSelect({
   const hasMore = !search.trim() && filteredOptions.length > visibleOptions.length;
 
   return (
-    <div className="rounded-xl bg-slate-50 p-3">
+    <div className="border-t border-slate-200 pt-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="text-sm font-semibold text-slate-800">{title}</div>
@@ -477,7 +477,7 @@ function SearchableChipSelect({
       </div>
 
       {count > 0 ? (
-        <div className="mt-3 rounded-xl bg-white p-3">
+        <div className="mt-3 py-1">
           <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Vybrané hodnoty</div>
           <div className="mt-2 flex flex-wrap gap-2">
             {selected.map((item) => (
@@ -1059,7 +1059,7 @@ export default function ProfilePersonalPage() {
               />
 
               {/* Student: value checkbox + privacy icon */}
-              <div className="mt-3 rounded-xl bg-white p-3">
+              <div className="mt-3 py-1">
                 <label className="flex items-center gap-2 text-sm text-slate-800">
                   <input type="checkbox" checked={isStudent} onChange={(e) => setIsStudent(e.target.checked)} />
                   Student

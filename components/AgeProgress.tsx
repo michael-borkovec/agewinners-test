@@ -123,7 +123,7 @@ export function AgeProgress({ compact = false }: { compact?: boolean }) {
     }
   }
   return (
-    <section className="space-y-4 rounded-2xl border border-emerald-100 bg-white p-5 text-sm text-slate-800">
+    <section className="space-y-4 rounded-2xl bg-white p-5 text-sm text-slate-800">
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold">
@@ -145,7 +145,7 @@ export function AgeProgress({ compact = false }: { compact?: boolean }) {
         <b>{number(d.relative)} %</b>
       </p>
       <div className="grid gap-3 md:grid-cols-2">
-        <div className="space-y-2 rounded-xl bg-emerald-50 p-4">
+        <div className="space-y-2 border-t border-slate-200 pt-4">
           <h3 className="font-bold">Výjimečný výsledek</h3>
           <p>
             Tvůj cíl je AW věk nejvýše <b>{ageGoal(d.exceptional)}</b>.
@@ -153,7 +153,7 @@ export function AgeProgress({ compact = false }: { compact?: boolean }) {
           <p>Působíš alespoň o {number(d.exceptional)} % mladším dojmem?</p>
           <b>{met(d.excellent)}</b>
         </div>
-        <div className="space-y-2 rounded-xl bg-slate-50 p-4">
+        <div className="space-y-2 border-t border-slate-200 pt-4">
           <h3 className="font-bold">Výjimečný pokrok</h3>
           <p>
             Za {d.min_tracking_days} dní až rok sniž AW skóre o{" "}

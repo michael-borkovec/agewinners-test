@@ -152,7 +152,7 @@ function getRelationshipSummary(user: NonNullable<ModalUser>, insights: NetworkP
   return items;
 }
 
-function getSuggestionReasonChips(user: NetworkSearchResult) {
+function getSuggestionReasons(user: NetworkSearchResult) {
   const chips: string[] = [];
 
   if ((user.mutual_connections_count ?? 0) > 0) {
@@ -1106,17 +1106,11 @@ function NetworkNumbers({ user }: { user: NetworkUserLite }) {
   );
 }
 
-function SuggestionReasonChips({ user }: { user: NetworkSearchResult }) {
-  const chips = getSuggestionReasonChips(user);
+function SuggestionReasons({ user }: { user: NetworkSearchResult }) {
+  const chips = getSuggestionReasons(user);
 
   return (
-    <div className="flex flex-wrap gap-2">
-      {chips.map((chip) => (
-        <span key={chip} className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
-          {chip}
-        </span>
-      ))}
-    </div>
+    <p className="text-sm leading-5 text-slate-600">{chips.join(" · ")}</p>
   );
 }
 
@@ -1244,7 +1238,7 @@ function SearchResultRow(props: {
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <SuggestionReasonChips user={user} />
+            <SuggestionReasons user={user} />
             <StatusBadge tone={getConnectionStateTone(user.connection_state)}>{getConnectionStateLabel(user.connection_state)}</StatusBadge>
             <StatusBadge tone={user.is_following ? "slate" : "amber"}>{user.is_following ? "Sleduješ" : "Nesleduješ"}</StatusBadge>
           </div>
@@ -1293,7 +1287,7 @@ function RequestRow(props: {
           </div>
 
           {props.requestMessage?.trim() ? (
-            <div className="mt-2 line-clamp-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-slate-700">
+            <div className="mt-2 line-clamp-2 border-l-2 border-emerald-500 pl-3 text-sm text-slate-700">
               {props.requestMessage.trim()}
             </div>
           ) : null}
@@ -1313,7 +1307,7 @@ function RequestsPanel<T extends ConnectionRequestRow>(props: {
   onOpenDetail: (user: NetworkUserLite) => void;
 }) {
   return (
-    <div className="rounded-xl bg-slate-50 p-3">
+    <div className="border-t border-slate-200 pt-3">
       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{props.title}</div>
 
       {props.rows.length === 0 ? (
@@ -1489,20 +1483,14 @@ function RelationshipDetailModal({
 
         <div className="flex-1 overflow-y-auto p-5">
           <div className="space-y-4">
-          {user.bio ? <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">{user.bio}</div> : null}
+          {user.bio ? <div className="text-sm leading-6 text-slate-700">{user.bio}</div> : null}
 
-          <div className="rounded-xl bg-[#effdef] p-3">
+          <div className="border-t border-slate-200 pt-3">
             <div className="text-xs font-semibold uppercase tracking-wide text-emerald-900">Vazba ke mně</div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {relationshipSummary.map((item) => (
-                <span key={item} className="rounded-full bg-white/70 px-2.5 py-1 text-xs font-semibold text-emerald-950">
-                  {item}
-                </span>
-              ))}
-            </div>
+            <p className="mt-1 text-sm text-slate-600">{relationshipSummary.join(" · ")}</p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="aw-measures">
             <MiniStat label="Spojení" value={loading ? "…" : String(insights?.connections_count ?? user.connections_count ?? 0)} />
             <MiniStat label="Sleduje" value={loading ? "…" : String(insights?.following_count ?? user.following_count ?? 0)} />
             <MiniStat label="Sledující" value={loading ? "…" : String(insights?.followers_count ?? user.followers_count ?? 0)} />
@@ -1574,7 +1562,7 @@ function RelationshipDetailModal({
 
 function MiniStat(props: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-slate-50 p-3">
+    <div className="aw-measure">
       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{props.label}</div>
       <div className="mt-1 text-sm font-semibold text-slate-900">{props.value}</div>
     </div>

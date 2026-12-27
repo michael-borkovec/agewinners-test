@@ -1257,12 +1257,12 @@ export default function MyAlbumsPage() {
                       </div>
 
                       <div className="space-y-3 p-4">
-                        <div className="flex flex-wrap gap-2">
-                          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                        <div className="aw-meta text-sm text-slate-600">
+                          <span>
                             {formatPhotoCategory(photo.photoCategory)}
                           </span>
                           {photo.includeInGlobalAw ? null : (
-                            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                            <span>
                               Experimentální
                             </span>
                           )}

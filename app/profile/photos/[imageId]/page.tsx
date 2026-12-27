@@ -541,7 +541,7 @@ export default function PhotoStatsPage() {
                       </div>
 
                       <div className="shrink-0 text-xs">
-                        <span className="rounded-full bg-gray-100 px-2 py-1 text-gray-800">
+                        <span className="text-gray-600">
                           váha: <span className="font-semibold tabular-nums">{g.weight_at_guess.toFixed(2)}</span>
                         </span>
                       </div>

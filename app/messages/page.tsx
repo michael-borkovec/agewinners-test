@@ -117,7 +117,7 @@ function getMessageReceiptState(thread: MessageThreadListItem | null, message: T
   if (!thread || !isMine) return null;
   const wasRead = Boolean(thread.otherLastReadMessageId && thread.otherLastReadMessageId >= message.id);
   return {
-    label: wasRead ? `Precteno ${formatReadReceipt(thread.otherLastReadAt)}` : "Odesláno",
+    label: wasRead ? `Přečteno ${formatReadReceipt(thread.otherLastReadAt)}` : "Odesláno",
     icon: wasRead ? "??" : "?",
     className: wasRead ? "text-sky-200" : "text-emerald-50/80",
   };
@@ -643,13 +643,13 @@ export default function MessagesPage() {
 
                   <div className="relative flex items-center gap-2">
                     {selectedThread.isStarred ? (
-                      <span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-700">Hvezdicka</span>
+                      <span className="text-xs font-medium text-emerald-700">Oblíbené</span>
                     ) : null}
                     {selectedThread.threadFolder === "blocked" ? (
-                      <span className="rounded-full bg-rose-100 px-2 py-1 text-xs font-semibold text-rose-700">Blokované</span>
+                      <span className="text-xs font-semibold text-rose-700">Blokované</span>
                     ) : null}
                     {selectedThread.isMuted ? (
-                      <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">Mute</span>
+                      <span className="text-xs text-slate-600">Ztlumeno</span>
                     ) : null}
                     <button
                       type="button"

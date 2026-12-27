@@ -61,7 +61,7 @@ export default function LinkEditor({
   return (
     <div className="border-b border-slate-100 py-4 last:border-none">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="rounded-xl bg-emerald-50 p-2 text-emerald-900">
+        <span className="py-2 text-emerald-900">
           <NetworkIcon id={id} />
         </span>
         <div className="min-w-0 flex-1">
