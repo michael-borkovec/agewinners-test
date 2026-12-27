@@ -337,7 +337,7 @@ const readTip = async () =>
   (
     await (
       await tips.GET(
-        new Request("https://example.test/api/cloudflare/my-tips?imageId=500"),
+        new Request("https://example.test/api/cloudflare/my-tips?imageId=500&postId=500"),
       )
     ).json()
   ).groups[0];
@@ -350,6 +350,8 @@ db.exec("DELETE FROM post_images WHERE post_id=500 AND image_id=512; INSERT INTO
 const completed=await readTip();
 assert.equal(completed.pendingIds,undefined);
 assert.equal(completed.photos.length,3);
+assert.equal(new Set(completed.photos.map(p => p.opens)).size, 1);
+assert.ok(completed.photos.every(p => p.contentRevealed === false));
 assert.ok(completed.photos.every(p=>p.opens>Date.now()&&p.realAgeYears===null));
 db.exec("DELETE FROM post_images WHERE post_id=500 AND image_id=511");
 let maskedPost = await readTip();

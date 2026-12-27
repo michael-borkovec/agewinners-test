@@ -168,7 +168,7 @@ export default function InspirationReader({
       )}
       {a.cover && (
         <img
-          className="max-h-96 w-full rounded-xl object-contain"
+          className="storyPhoto max-h-96"
           src={photo(0)}
           alt="Úvodní fotografie"
         />
@@ -265,7 +265,7 @@ export default function InspirationReader({
                     <div key={i} className="space-y-3">
                       <img
                         alt={"Fotografie " + (i + 1)}
-                        className="mx-auto max-h-[60vh] rounded-xl object-contain"
+                        className="storyPhoto max-h-[60vh]"
                         src={photo(i + 1)}
                       />
                       {a.own || a.guesses.length ? (

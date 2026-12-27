@@ -18,12 +18,45 @@ const tabs = {
   waiting: "Čekající",
   revealed: "Odhalené",
 };
+const primaryViews = ["all", "network", "saved", "mine"];
+const publicViews = ["all", "quiz", "locks"];
+function ArticleViews({member,tab,select}: {
+  member: boolean;
+  tab: string;
+  select: (value: string) => void;
+}) {
+  const primary = member ? primaryViews : publicViews;
+  return (
+    <nav className="storyViews" aria-label="Pohledy Inspirace">
+      {Object.entries(tabs).filter(([v]) => primary.includes(v)).map(([v, t]) => (
+        <button key={v} type="button" aria-pressed={tab === v} onClick={() => select(v)}>{t}</button>
+      ))}
+      {member && (
+        <select aria-label="Další pohledy" className="storyMore"
+          value={primary.includes(tab) ? "" : tab}
+          onChange={e => select(e.target.value)}>
+          <option value="" disabled>Další</option>
+          {Object.entries(tabs).filter(([v]) => !primary.includes(v)).map(([v,t]) => (
+            <option value={v} key={v}>{t}</option>
+          ))}
+        </select>
+      )}
+      <select aria-label="Pohled Inspirace" className="storyCompact" value={tab} onChange={e=>select(e.target.value)}>
+        {Object.entries(tabs).filter(([v]) => member || publicViews.includes(v)).map(([v,t]) => (
+          <option value={v} key={v}>{t}</option>
+        ))}
+      </select>
+    </nav>
+  );
+}
+
 export default function Inspiration() {
   const [query, setQuery] = useState<string | null>(null),
     [result, setResult] = useState<Result>(),
     [writing, setWriting] = useState(false),
     [error, setError] = useState(""),
     [rev, setRev] = useState(0);
+  const [member, setMember] = useState(false);
   useEffect(() => {
     const safe = new URLSearchParams(location.search);
     for (const key of ["photo", "counts", "posts", "related"]) safe.delete(key);
@@ -46,6 +79,7 @@ export default function Inspiration() {
           rev === 0
         )
           setWriting(true);
+        setMember(r.member);
         setResult(r);
       })
       .catch((e) => {
@@ -95,9 +129,9 @@ export default function Inspiration() {
           </h1>
           {!writing && <ContextHelp topic={id ? "reading" : "articles"} />}
         </div>
-        {result?.member && !id && !writing && (
+        {member && !id && !writing && (
           <button className="storyPrimary" onClick={() => setWriting(true)}>
-            ＋ Napsat
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 16 17 3a1.4 1.4 0 0 1 2 0l2 2a1.4 1.4 0 0 1 0 2L8 20l-5 1Z M14 6l4 4" /></svg> Napsat
           </button>
         )}
         {result && !result.member && (
@@ -113,29 +147,14 @@ export default function Inspiration() {
       ) : (
         <>
           {!id && (
-            <section className="storyCard space-y-4">
+            <section className="storyTools" aria-label="Výběr článků">
               {params.has("author") && (
                 <a href="/inspirace">
                   Články vybraného autora · Zrušit filtr ×
                 </a>
               )}
-              <div className="flex flex-wrap gap-3">
-                {Object.entries(tabs)
-                  .filter(
-                    ([v]) =>
-                      result?.member || ["all", "quiz", "locks"].includes(v),
-                  )
-                  .map(([v, t]) => (
-                    <button
-                      key={v}
-                      aria-pressed={tab === v}
-                      onClick={() => change("tab", v)}
-                    >
-                      {t}
-                    </button>
-                  ))}
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <ArticleViews member={member} tab={tab} select={value => change("tab",value)} />
+              <div className="storySearch">
                 <select
                   aria-label="Téma"
                   value={params.get("topic") || ""}
@@ -153,7 +172,7 @@ export default function Inspiration() {
                   }}
                 >
                   <input
-                    type="search"
+                    type="text" inputMode="search"
                     key={query}
                     name="q"
                     list="storyTopics"
@@ -166,16 +185,16 @@ export default function Inspiration() {
                       <option key={t} value={t} />
                     ))}
                   </datalist>
-                  <button className="mt-2" type="submit">
-                    Hledat
+                  <button className="storyFind" aria-label="Hledat" title="Hledat" type="submit">
+                    <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
                   </button>
                   {params.get("q") && (
                     <button
                       type="button"
-                      className="ml-4"
+                      className="storyReset" aria-label="Zrušit hledání" title="Zrušit hledání"
                       onClick={() => change("q", "")}
                     >
-                      Zrušit ×
+                      ×
                     </button>
                   )}
                 </form>

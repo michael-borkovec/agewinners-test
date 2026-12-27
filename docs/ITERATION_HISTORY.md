@@ -1688,3 +1688,7 @@ Etapy 1 až 5 zahrnují 120 dní členství, jednotlivá publika šesti odkazů,
 ## Dokončení tipování v sekci Moje tipy
 
 V Mojich tipech lze dokončit tipování postu. Každá fotka má stav odhalení. Přibyla šipka pro další tipy, kompaktní ovládání účtu s přepínačem motivu, oprava pole Věk a přechod z bílé do zelené u Skrývače.
+
+## Inspirace a kontrola odhalení
+
+Zelená přerušovaná linka u režimu Nejdřív tipuj přechází do plné. Kompaktní výběr pohledů zůstává dostupný na malé šířce. Náhledy i tipované fotky mají zaoblené rohy na skutečném obrázku. Kontrola tří fotek ověřuje shodný termín odhalení po posledním tipu. Demo zůstává pouze pro čtení. Další návrhy popisuje AW_VISUAL_HIERARCHY.md.
