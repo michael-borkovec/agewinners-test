@@ -1033,7 +1033,7 @@ export default function AuthShell({ children }: AuthShellProps) {
             </div>
           )}
           {/* Offset the theme switcher's 56px gutter to match the feed's 260px / 300px rails. */}
-          <div className="aw-nav-row mx-auto flex max-w-[1440px] items-center justify-between min-[1150px]:grid min-[1150px]:grid-cols-[1fr_auto_1fr] min-[1150px]:gap-4 min-[1150px]:px-4 min-[1150px]:py-3 xl:pl-8">
+          <div className="aw-nav-row mx-auto flex max-w-[1440px] items-center justify-between min-[1150px]:grid min-[1150px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] min-[1150px]:gap-4 min-[1150px]:px-4 min-[1150px]:py-3">
             <div className="hidden min-[1150px]:block"><BrandLogo pathname={pathname || "/"} /></div>
             <button
               type="button"
@@ -1215,7 +1215,7 @@ export default function AuthShell({ children }: AuthShellProps) {
           </div>
         </header>
 
-        <div className={`mx-auto grid grid-cols-1 gap-6 px-4 py-3 sm:py-6 ${isAdminRoute ? "max-w-[1600px]" : (pathname==="/"||pathname==="/inspirace")?"max-w-[1440px] md:grid-cols-[260px_minmax(0,1fr)]":"max-w-6xl md:grid-cols-[260px_minmax(0,1fr)]"}`}>
+        <div className={`mx-auto grid grid-cols-1 gap-6 px-4 py-3 sm:py-6 ${isAdminRoute ? "max-w-[1600px]" : "max-w-[1440px] md:grid-cols-[260px_minmax(0,1fr)] min-[71.875rem]:grid-cols-[260px_minmax(0,1fr)_260px]"}`}>
           {!isAdminRoute ? (
             <aside className={`${showSidebarOnMobile ? "block" : "hidden"} aw-sidebar-scroll space-y-4 overflow-x-hidden md:sticky md:block md:top-24 md:h-[calc(100vh-160px)] md:overflow-auto`}>
               <LeftSidebar
@@ -1226,6 +1226,8 @@ export default function AuthShell({ children }: AuthShellProps) {
           ) : null}
 
           <main className="min-w-0">{children}</main>
+
+          {!isAdminRoute && <div data-ad-slot="sidebar" className="hidden min-[1150px]:block" />}
         </div>
         </div>
       </AuthProvider>
