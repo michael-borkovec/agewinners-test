@@ -1215,7 +1215,7 @@ export default function AuthShell({ children }: AuthShellProps) {
           </div>
         </header>
 
-        <div className={`mx-auto grid grid-cols-1 gap-6 px-4 py-3 sm:py-6 ${isAdminRoute ? "max-w-[1600px]" : (pathname==="/"||pathname==="/inspirace")?"max-w-[1440px] md:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_300px]":"max-w-6xl md:grid-cols-[260px_minmax(0,1fr)]"}`}>
+        <div className={`mx-auto grid grid-cols-1 gap-6 px-4 py-3 sm:py-6 ${isAdminRoute ? "max-w-[1600px]" : (pathname==="/"||pathname==="/inspirace")?"max-w-[1440px] md:grid-cols-[260px_minmax(0,1fr)]":"max-w-6xl md:grid-cols-[260px_minmax(0,1fr)]"}`}>
           {!isAdminRoute ? (
             <aside className={`${showSidebarOnMobile ? "block" : "hidden"} aw-sidebar-scroll space-y-4 overflow-x-hidden md:sticky md:block md:top-24 md:h-[calc(100vh-160px)] md:overflow-auto`}>
               <LeftSidebar
@@ -1226,22 +1226,6 @@ export default function AuthShell({ children }: AuthShellProps) {
           ) : null}
 
           <main className="min-w-0">{children}</main>
-          {(pathname === "/" || pathname === "/inspirace") && (
-            <aside className="hidden xl:block">
-              <div className="sticky top-28 rounded-2xl bg-white p-5 text-slate-800">
-                <h2 className="font-bold">Objevuj AgeWinners</h2>
-                <nav aria-label="Objevuj AgeWinners" className="mt-4 grid gap-2 text-emerald-700">
-                  <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className="hover:underline">
-                    Vyzkoušej si tipování →
-                  </Link>
-                  <Link href="/inspirace" aria-current={pathname === "/inspirace" ? "page" : undefined} className="hover:underline">
-                    Přečti si příběhy členů →
-                  </Link>
-                </nav>
-                <div data-ad-slot="sidebar" className="empty:hidden" />
-              </div>
-            </aside>
-          )}
         </div>
         </div>
       </AuthProvider>

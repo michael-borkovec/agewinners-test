@@ -15,8 +15,8 @@ import { PHOTO_GAPS_HREF, photoAgeLabel } from "@/lib/aw/photo-gaps";
 type Recommendation = { id: string; title: string; body: string; ctaLabel: string; href: string; detail?: string; progress?: number };
 
 const GENERAL_RECOMMENDATIONS: Recommendation[] = [
-  { id: "accuracy", title: "Každý dobrý tip se počítá.", body: "Přesné tipování posiluje tvoje Power skóre i kvalitu výsledků ve feedu.", ctaLabel: "Ohodnoť věk ostatních", href: "/" },
-  { id: "stability", title: "Alespoň 10 tipů u fotky dává už velmi přesný výsledek.", body: "Čím více hodnotíš, tím více tipů dostaneš.", ctaLabel: "Tipuj ostatní fotky", href: "/" },
+  { id: "accuracy", title: "Každý dobrý tip se počítá.", body: "Přesné tipování posiluje tvoje Power skóre i kvalitu výsledků ve feedu.", ctaLabel: "Tipni věk ve Feedu", href: "/#tipovani" },
+  { id: "stability", title: "Alespoň 10 tipů u fotky dává už velmi přesný výsledek.", body: "Čím více hodnotíš, tím více tipů dostaneš.", ctaLabel: "Tipni věk ve Feedu", href: "/#tipovani" },
   { id: "trend", title: "Nedělej závěry z jedné fotky, nahraj jich více, různě starých.", body: "A sleduj svůj vývoj.", ctaLabel: "Podívej se na svůj vývoj", href: "/stats" },
 ];
 
@@ -36,14 +36,14 @@ function dailyRecommendation(stats: HotMessageStats): Recommendation {
   const tips = stats.tipsGivenToday;
   const remaining = Math.max(0, DAILY_TIP_TARGET - tips);
   if (tips >= DAILY_TIP_TARGET) return { id: "daily-goal-done", title: "Dnešní dávka je hotová.", body: "Díky — tvoje tipy dnes posunuly výsledky ostatních.", ctaLabel: "Podívej se na své tipy", href: "/my-tips", detail: `Cíl splněn · ${tips} tipů dnes`, progress: 100 };
-  return { id: "daily-goal", title: stats.streakDoneToday ? "Jsi blízko dnešní dávce." : "Dnešní série ještě čeká.", body: stats.streakDoneToday ? `Ještě ${remaining} tipů a máš dnes splněno.` : "Jeden tip udrží tvůj AW rytmus. Potom můžeš pokračovat k dennímu cíli.", ctaLabel: "Ohodnoť věk ostatních", href: "/", detail: stats.streakDoneToday ? `${tips}/${DAILY_TIP_TARGET} tipů dnes` : `1 tip udrží sérii · ${tips}/${DAILY_TIP_TARGET} dnes`, progress: (tips / DAILY_TIP_TARGET) * 100 };
+  return { id: "daily-goal", title: stats.streakDoneToday ? "Jsi blízko dnešní dávce." : "Dnešní série ještě čeká.", body: stats.streakDoneToday ? `Do dnešního cíle zbývá ${remaining}.` : "Tipni věk na jedné fotce a udrž dnešní sérii.", ctaLabel: "Tipni věk ve Feedu", href: "/#tipovani", detail: stats.streakDoneToday ? `${tips}/${DAILY_TIP_TARGET} tipů dnes` : `1 tip udrží sérii · ${tips}/${DAILY_TIP_TARGET} dnes`, progress: (tips / DAILY_TIP_TARGET) * 100 };
 }
 
 function buildRecommendations(stats: HotMessageStats, seed: string, isDemoSession: boolean): Recommendation[] {
   if (!stats.hasGivenTip && !isDemoSession) {
     return [{
       id: "first-tip", title: "Zkus svůj první tip.", body: "Podívej se na fotku a odhadni, kolik let bylo člověku při jejím pořízení.",
-      ctaLabel: "Přejít k prvnímu tipu", href: "/",
+      ctaLabel: "Přejít k prvnímu tipu", href: "/#tipovani",
     }];
   }
   const recommendations: Recommendation[] = [];
@@ -63,7 +63,7 @@ function buildRecommendations(stats: HotMessageStats, seed: string, isDemoSessio
   if (stats.ownPhotosBelow30Tips > 0) {
     const closest = Math.max(0, stats.closestPhotoTipsToStable ?? 0);
     const count = czechCount(stats.ownPhotosBelow30Tips, "tvoje fotka", "tvoje fotky", "tvých fotek");
-    recommendations.push({ id: "own-photos", title: `${count.text} ${count.isFew ? "potřebují" : "potřebuje"} více hlasů.`, body: closest >= 24 ? "Nejblíž stabilnímu výsledku jí chybí už jen pár hlasů." : "Tipováním ostatních pomáháš udržet živý a férový koloběh hodnocení.", ctaLabel: "Ohodnoť věk ostatních", href: "/", detail: closest >= 24 ? `${closest}/30 hlasů na nejbližší fotce` : `${count.text} ${count.isFew ? "čekají" : "čeká"} na další hlasy`, progress: (closest / 30) * 100 });
+    recommendations.push({ id: "own-photos", title: `${count.text} ${count.isFew ? "potřebují" : "potřebuje"} více hlasů.`, body: closest >= 24 ? "Nejblíž stabilnímu výsledku jí chybí už jen pár hlasů." : "Tipováním ostatních pomáháš udržet živý a férový koloběh hodnocení.", ctaLabel: "Tipni věk ve Feedu", href: "/#tipovani", detail: closest >= 24 ? `${closest}/30 hlasů na nejbližší fotce` : `${count.text} ${count.isFew ? "čekají" : "čeká"} na další hlasy`, progress: (closest / 30) * 100 });
   }
   if (stats.tipsGiven30d >= 30 && stats.uploads30d <= 1) recommendations.push({ id: "upload", title: "Máš dobrý rytmus tipování.", body: "Přidej novou fotku a zjisti, jak dnes působíš na ostatní.", ctaLabel: "Nahraj novou fotku", href: "/my-posts", detail: stats.uploads30d ? "1 nová fotka za 30 dní" : "Žádná nová fotka za 30 dní" });
   if (stats.referralBonusActive) recommendations.push({ id: "referral", title: "Bonus za aktivní známé běží.", body: "Pozvi dalšího člověka, kterého by mohlo bavit společné tipování.", ctaLabel: "Pozvi své známé", href: "/profile/basic", detail: "Bonus se počítá 30 dní" });
@@ -72,7 +72,7 @@ function buildRecommendations(stats: HotMessageStats, seed: string, isDemoSessio
   return recommendations.filter((recommendation, index, all) => all.findIndex((item) => item.id === recommendation.id) === index);
 }
 
-const fallback: Recommendation = { id: "fallback", title: "Máš hezky našlápnuto.", body: "Tipni dnes pár fotek ostatních a podpoř další AW výsledky.", ctaLabel: "Ohodnoť věk ostatních", href: "/", detail: "Jeden tip udrží sérii" };
+const fallback: Recommendation = { id: "fallback", title: "Máš hezky našlápnuto.", body: "Tipni dnes pár fotek ostatních a podpoř další AW výsledky.", ctaLabel: "Tipni věk ve Feedu", href: "/#tipovani", detail: "Jeden tip udrží sérii" };
 
 function RecommendationCard({ recommendation }: { recommendation: Recommendation }) {
   return <div>
@@ -124,7 +124,10 @@ export default function HotMessagePanel({daily=false}:{daily?:boolean}) {
       <h2 className="flex items-center justify-between text-lg font-bold">Dnešní série <span className="text-green-700">{tips} / {DAILY_TIP_TARGET}</span></h2>
       <progress className="my-4 block h-4 w-full overflow-hidden rounded-full" aria-label="Dnešní tipy" max={DAILY_TIP_TARGET} value={tips}/>
       <p className="mb-6 text-sm">{stats.dailyTipTargetDone?"Dnešní cíl máš splněný.":stats.streakDoneToday?"Sérii máš dnes udrženou.":"Jeden tip udrží tvou sérii."}</p>
-      <a href="#tipovani" className="flex min-h-11 items-center justify-between rounded-xl bg-green-700 px-3 font-semibold text-white">Odhadni věk ostatních <span aria-hidden="true">→</span></a>
+      <a href="#tipovani" className="flex min-h-11 items-center justify-between rounded-xl bg-green-700 px-3 font-semibold text-white">Tipni věk na fotkách <span aria-hidden="true">→</span></a>
+      <Link href="/inspirace" className="mt-4 block text-sm font-medium text-emerald-700 hover:underline">
+        Přečti si příběhy členů →
+      </Link>
     </section>
   }
   const activeIndex = recommendations.length ? activeRecommendationIndex % recommendations.length : 0;
