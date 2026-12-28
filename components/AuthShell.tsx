@@ -493,10 +493,10 @@ export default function AuthShell({ children }: AuthShellProps) {
           return;
         }
         setProfile({
-          display_name: (p.displayName ?? null) as string | null,
-          avatar_url: (p.avatarUrl ?? null) as string | null,
+          display_name: (p.display_name ?? p.displayName ?? null) as string | null,
+          avatar_url: (p.avatar_url ?? p.avatarUrl ?? null) as string | null,
           bio: (p.bio ?? null) as string | null,
-          super_user: Boolean(p.superUser),
+          super_user: Boolean(p.super_user ?? p.superUser),
           role: (p.role ?? "user") as string,
         });
         setAvatarBust(Date.now());

@@ -288,7 +288,6 @@ export function SectionHeaderFilter(props: {
       <div className="sm:sticky sm:z-40" style={{ top: "var(--aw-topbar-h, 0px)" }}>
         <div
           className="aw-section-heading sm:mx-4 mb-4 flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-4 shadow-[0_12px_30px_rgba(50,205,50,0.10)]"
-          title={headerTooltip}
         >
           <div className="min-w-0">
             <div className="flex items-center gap-3">
@@ -297,7 +296,7 @@ export function SectionHeaderFilter(props: {
                 <img src={iconPath} alt="" className="h-[2.1em] w-[2.1em] shrink-0" />
               ) : null}
               <div>
-                <div className="aw-section-name text-[1.46rem] font-semibold leading-tight">{title}</div>
+                <div title={headerTooltip} className="aw-section-name text-[1.46rem] font-semibold leading-tight">{title}</div>
                 {subtitle ? <div className="mt-0.5 text-sm font-normal text-slate-600">{subtitle}</div> : null}
               </div>
             </div>
@@ -369,6 +368,7 @@ export function SectionHeaderFilter(props: {
       {open ? (
         <FilterModal
           title={`Filtrace – ${title}`}
+          hint={headerTooltip}
           options={options}
           mainTitle={mainTitle}
           value={value}
@@ -398,6 +398,7 @@ export function SectionHeaderFilter(props: {
 
 function FilterModal(props: {
   title: string;
+  hint?: string;
   options: FilterOption[];
   mainTitle?: string;
   value: string[];
@@ -426,6 +427,7 @@ function FilterModal(props: {
 }) {
   const {
     title,
+    hint,
     options,
     mainTitle,
     value,
@@ -552,6 +554,7 @@ function FilterModal(props: {
           </div>
         </div>
 
+        {hint && <p className="mt-3 text-sm text-slate-700">{hint}</p>}
         <div className="mt-4 grid grid-cols-1 items-start gap-4 md:grid-cols-[2fr_1fr]">
           <div className="rounded-2xl bg-white p-4 shadow-sm">
             <div className="mb-3 text-sm font-semibold text-slate-900">{mainTitle ?? "Kategorie"}</div>
