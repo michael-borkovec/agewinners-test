@@ -70,7 +70,7 @@ async function main() {
   );
   for (const mode of ["before", "after"]) {
     if (mode === "after")
-      for (const f of fs.readdirSync(dir).filter((f) => f.startsWith("0014")))
+      for (const f of fs.readdirSync(dir).filter((f) => f.startsWith("0014") || f.startsWith("0015")))
         await sql(fs.readFileSync(dir + f, "utf8"));
     const meta = {},
       plans = {},

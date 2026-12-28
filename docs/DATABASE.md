@@ -909,3 +909,7 @@ Migrace 0013 doplňuje samostatné publikum odkazů do user_profile_contacts.soc
 ## D1 a rozhraní AW – prosinec 2026
 
 Migrace 0014_d1_read_indexes.sql doplňuje pouze indexy. Lhůty, pravidla viditelnosti a verze výsledků se nemění. Kontrola schématu Better Auth běží před vydáním na lokálních migracích. Viz D1_PERFORMANCE.md.
+
+## Automatické přepočty AW – prosinec 2026
+
+Migrace 0015_aw_sync_clock.sql přidává pomocnou tabulku s nejvýše jedním řádkem a triggery nad vstupy výpočtů. Prázdná tabulka vynutí kompletní výpočet. Při změně kanonických pohledů aktualizovat seznam vstupů a termínů v migraci a levels.ts a vymazat pomocný řádek.

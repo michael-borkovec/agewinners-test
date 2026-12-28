@@ -1704,3 +1704,7 @@ Optimalizace D1 zachovává vizuální změny 82fab1e a Inspiraci 8bb6554. Podro
 ## Feed a spotřeba D1 – prosinec 2026
 
 Lokální optimalizace výběru a načtení karet proti 7ea96db. Měření a kontrola shody v scripts/cloudflare/benchmark-feed.cjs jsou popsané v D1_PERFORMANCE.md. Bez změny schématu.
+
+## Automatické přepočty AW – prosinec 2026
+
+Globální přepočty AW používají od migrace 0015 společnou kontrolu časové platnosti. Metodika je v D1_PERFORMANCE.md.

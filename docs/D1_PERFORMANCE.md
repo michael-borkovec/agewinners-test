@@ -63,3 +63,9 @@ Spuštění z kořene repozitáře pomocí `node scripts/cloudflare/benchmark-fe
 Všechny měřené dotazy měly nula zápisů. U dvou karet vzrostlo samotné načtení detailů z 11 na 13 čtení, u deseti kleslo ze 121 na 61. Dvojice postu a fotky se předávají jedním parametrem JSON. Výběr sdílí v rámci dotazu nedávné tipy, aktivitu autorů, skóre a preferované fotky. Autoři se dvěma vybranými fotkami se vynechají při losování. Prázdný filtr skrytých položek lze vyhodnotit hned u profilu.
 
 Samostatných 16 porovnání s pevným časem v dotazu a deterministickým řazením ověřuje shodu výběru, skóre, pořadí a karet. Bez nové migrace a bez sdílení výsledků mezi uživateli. Náklady dále rostou s počtem kandidátů a aktivitou v síti. Po obnovení kvóty ověřit na běžném provozu přes D1 Insights. Čísla nezahrnují ostatní požadavky stránky.
+
+## Automatické přepočty AW – prosinec 2026
+
+Každých 15 minut kontroluje syncLevels v jedné transakci platnost výsledků. Nejbližší termín je minimum z půlnoci UTC, 90denního okna tipů a fotek, 360denního okna moderace, konce bonusu za pozvání a ochranné lhůty. Při přesné rovnosti se použijí původní podmínky SQL. Denní hranice pokryje narozeniny a pětileté okno. Změny vstupních dat i historie smažou značku. Změna historie může vyžadovat další úplný běh kvůli bodům za pozvání. Tituly, úklid a jednotlivé účty se kontrolují vždy.
+
+Lokální node scripts/cloudflare/benchmark-levels.cjs měří stejné dotazy proti 750961b a ukládá plány SQL. node scripts/cloudflare/test-level-clock.cjs porovnává posuny času s vynuceným výpočtem. Při častých změnách může režie převážit. Návrat na předchozí Worker ponechá pomocné triggery aktivní, původní kód jejich stav nečte. Před opětovným zapnutím po změně logiky smazat řádek z aw_sync_clock.
