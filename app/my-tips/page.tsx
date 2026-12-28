@@ -1004,8 +1004,8 @@ export default function MyTipsPage() {
   const [statusFilters, setStatusFilters] = useState<TipStatus[]>([]);
   const statusOptions = useMemo(
     () => [
-      { key: "anonymni", label: "Anonymní" },
-      { key: "bez_komentaru", label: "Bez komentářů" },
+      { key: "anonymni", label: "Čekající · anonymní" },
+      { key: "bez_komentaru", label: "Čekající · bez komentářů" },
       { key: "odhalene", label: "Odhalené" },
     ],
     []
@@ -1611,8 +1611,8 @@ export default function MyTipsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <nav className="flex flex-wrap gap-4 mb-4 text-sm font-semibold"><button onClick={()=>setStatusFilters([])}>Všechny</button><button onClick={()=>setStatusFilters(["odhalene"])}>Odhalené</button><button onClick={()=>setStatusFilters(["anonymni","bez_komentaru"])}>Čekající</button><Link href="/inspirace?tab=publicTips">Tipy z veřejných článků →</Link></nav>
+    <div className="w-full">
+
       <SectionHeaderFilter title="Moje tipy"
         iconPath={NAVIGATION_ICONS.tips}
         refreshIconPath="/icons/action/refresh.svg"
@@ -1627,6 +1627,18 @@ export default function MyTipsPage() {
         value={filterCats as string[]}
         onChange={(next) => setFilterCats(next as PhotoCategory[])}
         extraTitle="Stav tipu"
+        extraContent={(select) => (
+          <div className="mb-3 space-y-3 text-sm font-semibold text-emerald-700">
+            <div className="flex flex-wrap gap-3">
+              <button type="button" onClick={() => select(statusOptions.map(({ key }) => key))}>Všechny</button>
+              <button type="button" onClick={() => select(["odhalene"])}>Odhalené</button>
+              <button type="button" onClick={() => select(["anonymni", "bez_komentaru"])}>Čekající</button>
+            </div>
+            <Link href="/inspirace?tab=publicTips" className="block hover:underline">
+              Tipy z veřejných článků →
+            </Link>
+          </div>
+        )}
         extraOptions={statusOptions}
         extraValue={statusFilters as string[]}
         onExtraChange={(next) => setStatusFilters(next as TipStatus[])}

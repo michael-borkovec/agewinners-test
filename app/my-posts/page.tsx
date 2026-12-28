@@ -259,7 +259,7 @@ export default function MyPostsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="w-full">
       <SectionHeaderFilter
         title={TEXT.myPosts}
         iconPath={NAVIGATION_ICONS.posts}

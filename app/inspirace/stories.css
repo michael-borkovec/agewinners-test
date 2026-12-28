@@ -67,6 +67,9 @@
   justify-content: center;
 }
 .storyHeading .storyPrimary:hover {background:#03673f}
+@media (min-width: 640px) {
+  .story .storyHeading .storyPrimary { min-height: 36px; padding-block: 6px; }
+}
 .storyTools {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;container-type:inline-size}
 .story .storyTools select:enabled:not([multiple]) {box-shadow:none}
 .story .storyViews select.storyCompact {display:none}

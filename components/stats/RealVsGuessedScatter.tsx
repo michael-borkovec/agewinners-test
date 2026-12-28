@@ -89,9 +89,7 @@ function formatPhotoTags(row: RealVsGuessedRawRow): string {
 }
 
 function pickAwAge(row: RealVsGuessedRawRow): number | null {
-  const aw = safeNumber(row.aw_age_image);
-  if (aw !== null) return aw;
-  return safeNumber(row.avg_guessed_age);
+  return safeNumber(row.aw_age_image);
 }
 
 function computeScorePct(realAge: number | null, awAge: number | null): number | null {
@@ -162,7 +160,7 @@ export default function RealVsGuessedScatter(props: { view: AwAgeTrajectoryView;
               typeof x?.id === "number" &&
               Number.isFinite(x.id) &&
               isFiniteNumber(x.real_age_years) &&
-              (isFiniteNumber(x.avg_guessed_age) || isFiniteNumber(x.aw_age_image))
+              isFiniteNumber(x.aw_age_image)
           )
         );
       } catch (e: unknown) {
@@ -190,11 +188,12 @@ export default function RealVsGuessedScatter(props: { view: AwAgeTrajectoryView;
     });
   }, [rows, view]);
 
-  const data = visibleRows.map((row, idx) => {
+  const data = visibleRows.flatMap((row, idx) => {
     const aw = pickAwAge(row);
+    if (aw === null) return [];
     return {
       x: row.real_age_years,
-      y: aw ?? row.avg_guessed_age,
+      y: aw,
       key: `img-${row.id}-${idx}`,
       tooltip: `Foto #${row.id} • ${ymd(row.taken_at)} • skutečný ${Number(row.real_age_years).toFixed(1)} / AW ${
         aw != null ? aw.toFixed(1) : "—"
@@ -207,7 +206,7 @@ export default function RealVsGuessedScatter(props: { view: AwAgeTrajectoryView;
     return (
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold text-gray-900">Po jednotlivých fotkách</div>
+          <div className="text-sm font-semibold text-gray-900">AW věk po jednotlivých fotkách</div>
           <div className="mt-1 text-xs text-slate-500">Období: {viewLabel(view)}</div>
         </div>
         <HelpIconButton

@@ -565,11 +565,12 @@ export default function MessagesPage() {
   }
 
   return (
-    <div className="mx-auto w-full px-4 pb-4">
+    <div className="w-full pb-4 sm:px-4">
       <div className="rounded-2xl bg-white">
-        <div className="px-5 py-4">
+        <div className="pb-4">
           <div>
             <SoftSectionIntro
+              compact
               title="Zprávy"
               iconPath={NAVIGATION_ICONS.messages}
               sizeClassName="text-[1.95rem]"
@@ -582,7 +583,7 @@ export default function MessagesPage() {
                     className="p-2"
                     iconClassName="h-5 w-5"
                   />
-                  <AwButton variant="primary" onClick={() => setComposerOpen(true)}>
+                  <AwButton variant="primary" size="sm" onClick={() => setComposerOpen(true)}>
                     Nová zpráva
                   </AwButton>
                 </>

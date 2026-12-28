@@ -184,12 +184,12 @@ body:has(.aw-theme-toggle) .aw-theme-header { padding-right: 3.5rem; }
   .aw-nav-panel { transition: none; }
 }
 @media (width < 640px) {
-  .aw-section-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; padding: 6px 10px; }
+  .aw-section-heading { min-height: 56px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; padding: 6px 10px; }
   .aw-section-heading > div:first-child > div { gap: 6px; }
   .aw-section-heading > div:first-child img { width: 24px; height: 24px; }
   .aw-section-heading .aw-section-name { font-size: clamp(16px, 5vw, 20px); }
   .aw-section-actions { display: contents; }
-  .aw-section-actions > [role=status] { grid-row: 2; grid-column: 1 / -1; padding: 0 0 5px 2px; font-size: 13px; }
+  .aw-section-heading:has([role=status]) { margin-bottom: 0; }
   .aw-section-buttons { grid-column: 2; grid-row: 1; display: flex; }
   .aw-section-buttons > button { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
 }
@@ -393,3 +393,10 @@ body:has(.aw-nav-row) .aw-theme-header {padding-right:0}
 .aw-view-tabs > :is([aria-pressed=true],[aria-current=page]) {border-bottom-color:#26996b;color:#047849;font-weight:700}
 [data-aw-theme=dark] .aw-view-tabs > :is([aria-pressed=true],[aria-current=page]) {color:#73efae}
 [data-aw-theme=dark] .aw-unread {background:#73efae}
+
+html { scrollbar-gutter: stable; }
+
+/* Keep the same desktop header height across user sections. */
+@media (min-width: 640px) {
+  .aw-section-heading { min-height: 68px; }
+}

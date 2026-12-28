@@ -218,9 +218,10 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-6 pb-6">
+    <div className="w-full pb-6 sm:px-4">
       <div className="space-y-4">
         <SoftSectionIntro
+          compact
           title="Upozornění"
           iconPath={NAVIGATION_ICONS.notifications}
           sizeClassName="text-[1.95rem]"

@@ -671,7 +671,7 @@ export default function ProfileStatsPage() {
 
   if (activeSectionId === "aw-age") {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:px-4">
         <StatsPageHeader
           title={activeSection.title}
           description={activeSection.description}
@@ -867,10 +867,13 @@ function StatsPageHeader({
   const helpText = [description, ...(items ?? [])].filter(Boolean).join("\n\n");
 
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-5 shadow-[0_12px_30px_rgba(50,205,50,0.10)]">
-      <div className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Můj vývoj</div>
-      <div className="mt-2 flex items-start justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-950">{title}</h1>
+    <div className="aw-section-heading flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-4 shadow-[0_12px_30px_rgba(50,205,50,0.10)]">
+      <div className="min-w-0">
+        <div className="flex items-center gap-3">
+          <img src="/icons/nav/stats.svg" alt="" className="h-[2.1em] w-[2.1em] shrink-0" />
+          <h1 className="aw-section-name text-[1.46rem] font-semibold leading-tight">Můj vývoj</h1>
+        </div>
+      </div>
         <div className="flex shrink-0 items-center gap-2">
           {helpText ? (
             <HelpIconButton
@@ -884,7 +887,6 @@ function StatsPageHeader({
           ) : null}
           {rightSlot}
         </div>
-      </div>
     </div>
   );
 }
@@ -904,7 +906,7 @@ function StatsRefreshButton({ onClick, disabled, label }: { onClick: () => void;
 
 function StatsSectionPlaceholder({ title, description, items }: { title: string; description: string; items: string[] }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:px-4">
       <StatsPageHeader title={title} />
 
       <div className="p-0 text-center">
@@ -1123,7 +1125,7 @@ function ActivityStatsSection({ section }: { section: StatsSection }) {
   const loginLabel = view === "50d" ? "Čas přihlášení" : "Počet přihlášení";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:px-4">
       <StatsPageHeader
         title={section.title}
         description={section.description}
@@ -1250,7 +1252,7 @@ function PostsStatsSection({
   onRefresh: () => void;
 }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:px-4">
       <StatsPageHeader title={section.title} description={section.description} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat vývoj příspěvků" />} />
 
       <div className="rounded-2xl bg-white p-5">
@@ -1362,7 +1364,7 @@ function TrafficStatsSection({ section }: { section: StatsSection }) {
   }, [refreshTick]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:px-4">
       <StatsPageHeader
         title={section.title}
         description={section.description}
@@ -1675,7 +1677,7 @@ function WellbeingStatsSection({ section }: { section: StatsSection }) {
   const todaySaved = entries.some((entry) => entry.entryDate === getTodayWellbeingDate());
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:px-4">
       <StatsPageHeader
         title={section.title}
         description={section.description}
@@ -2690,7 +2692,7 @@ function ChallengesStatsSection({
   }, [rows]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:px-4">
       <StatsPageHeader title={section.title} description={section.description} items={[...section.items]} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat výzvy" />} />
 
       <div className="aw-measures">
@@ -2920,7 +2922,7 @@ function PowerScoreStatsSection({
     : [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:px-4">
       <StatsPageHeader title={section.title} description={section.description} items={[...section.items]} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat Power skóre" />} />
 
       {loading ? <div className="py-4 text-sm text-slate-600">Načítám Power skóre...</div> : null}
@@ -3071,7 +3073,7 @@ function AwInvitesStatsSection({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:px-4">
       <StatsPageHeader title={section.title} description={section.description} items={[...section.items]} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat AW pozvánky" />} />
 
       {loading ? <div className="py-4 text-sm text-slate-600">Načítám AW pozvánky...</div> : null}
@@ -3203,7 +3205,7 @@ function MyTipsStatsSection({
   onRefresh: () => void;
 }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:px-4">
       <StatsPageHeader title={section.title} description={section.description} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat moji přesnost" />} />
 
       <div className="space-y-3">
@@ -3297,7 +3299,7 @@ function AwScoreStatsSection({
   onRefresh: () => void;
 }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:px-4">
       <StatsPageHeader title={section.title} description={section.description} items={[...section.items]} rightSlot={<StatsRefreshButton onClick={onRefresh} disabled={loading} label="Aktualizovat AW skóre" />} />
 
       <div className="flex justify-end">

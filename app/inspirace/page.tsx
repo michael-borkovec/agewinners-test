@@ -125,11 +125,12 @@ export default function Inspiration() {
           localStorage.setItem("aw.story", data);
         }
       }}
-      className="story space-y-5 mx-auto max-w-3xl p-3"
+      className="story space-y-4 w-full sm:px-4"
     >
-      <div className="storyHeading flex flex-wrap items-center justify-between gap-3">
+      <div className="storyHeading aw-section-heading flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-4 shadow-[0_12px_30px_rgba(50,205,50,0.10)] flex-wrap">
         <div className="flex min-w-0 items-center gap-2">
-          <h1 className="text-2xl font-bold">
+          <img src="/icons/nav/inspirace.svg" alt="" className="h-[2.1em] w-[2.1em] shrink-0" />
+          <h1 className="aw-section-name text-[1.46rem] font-semibold leading-tight">
             <a href="/inspirace">
               {id || params.has("author") ? "← " : ""}Inspirace
             </a>

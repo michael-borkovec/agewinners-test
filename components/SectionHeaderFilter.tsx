@@ -53,6 +53,7 @@ export function SectionHeaderFilter(props: {
 
   /** optional second group */
   extraTitle?: string;
+  extraContent?: (select: (keys: string[]) => void) => ReactNode;
   extraOptions?: FilterOption[];
   extraValue?: string[];
   onExtraChange?: (next: string[]) => void;
@@ -108,6 +109,7 @@ export function SectionHeaderFilter(props: {
     value,
     onChange,
     extraTitle,
+    extraContent,
     extraOptions = [],
     extraValue = [],
     onExtraChange,
@@ -305,7 +307,7 @@ export function SectionHeaderFilter(props: {
             <div className="min-w-0 flex-1 truncate text-right text-sm text-slate-500 hidden sm:block">{summary}</div>
 
             {statusText ? (
-              <span className="whitespace-nowrap text-sm font-bold tabular-nums text-emerald-800" role="status" aria-live="polite">
+              <span className="hidden whitespace-nowrap text-sm font-bold tabular-nums text-emerald-800 sm:block" role="status" aria-live="polite">
                 {statusText}
               </span>
             ) : null}
@@ -361,6 +363,7 @@ export function SectionHeaderFilter(props: {
             </div>
           </div>
         </div>
+        {statusText && <p role="status" className="mb-4 mt-2 text-sm font-bold text-emerald-800 sm:hidden">{statusText}</p>}
       </div>
 
       {open ? (
@@ -371,6 +374,7 @@ export function SectionHeaderFilter(props: {
           value={value}
           onChange={onChange}
           extraTitle={extraTitle}
+          extraContent={extraContent}
           extraOptions={extraOptions}
           extraValue={extraValue}
           onExtraChange={onExtraChange}
@@ -400,6 +404,7 @@ function FilterModal(props: {
   onChange: (next: string[]) => void;
 
   extraTitle?: string;
+  extraContent?: (select: (keys: string[]) => void) => ReactNode;
   extraOptions?: FilterOption[];
   extraValue?: string[];
   onExtraChange?: (next: string[]) => void;
@@ -426,6 +431,7 @@ function FilterModal(props: {
     value,
     onChange,
     extraTitle,
+    extraContent,
     extraOptions = [],
     extraValue = [],
     onExtraChange,
@@ -538,7 +544,7 @@ function FilterModal(props: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 md:items-center">
-      <div className="w-full max-w-4xl rounded-2xl bg-white p-4 shadow-xl md:p-5">
+      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 shadow-xl md:p-5">
         <div className="rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-slate-950">{title}</h2>
@@ -576,6 +582,7 @@ function FilterModal(props: {
             {extraOptions.length > 0 ? (
               <div className="rounded-2xl bg-white p-4 shadow-sm">
                 <div className="mb-3 text-sm font-semibold text-slate-900">{extraTitle ?? "Další filtr"}</div>
+                {extraContent?.(setDraftExtra)}
 
                 <div className="space-y-2">
                   {extraOptions.map((o) => (

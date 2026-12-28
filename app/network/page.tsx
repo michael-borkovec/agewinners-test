@@ -530,9 +530,10 @@ export default function NetworkPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-6 pb-6">
+    <div className="w-full pb-6 sm:px-4">
       <div className="space-y-4">
         <SoftSectionIntro
+          compact
           title="Moje síť"
           iconPath={NAVIGATION_ICONS.network}
           actions={
