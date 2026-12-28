@@ -8,6 +8,7 @@
  *   - lib/api/auth.ts
  */
 
+import PasswordInput from "@/components/PasswordInput";
 import ContextHelp from "@/components/help/ContextHelp";
 import {useReferralLanding,clearReferralLanding} from "@/hooks/useReferralLanding";
 import { useState } from "react";
@@ -212,17 +213,18 @@ export default function RegisterPage() {
                 />
               </label>
 
-              <label className="block text-sm font-medium text-white/90">
-                Heslo
-                <input
-                  className="mt-2 w-full rounded-lg border border-white/20 bg-white/78 px-4 py-3 text-slate-950 outline-none transition placeholder:text-slate-500 focus:border-[#32CD32] focus:bg-white focus:ring-2 focus:ring-[#32CD32]/40"
+              <div className="block text-sm font-medium text-white/90">
+                <label htmlFor="register-password-1">Heslo</label>
+                <PasswordInput
+                  id="register-password-1"
+                  wrapperClassName="mt-2"
+                  className="w-full rounded-lg border border-white/20 bg-white/78 px-4 py-3 text-slate-950 outline-none transition placeholder:text-slate-500 focus:border-[#32CD32] focus:bg-white focus:ring-2 focus:ring-[#32CD32]/40"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  type="password"
                   placeholder={`min. ${minimumPasswordLength} znaků`}
                   autoComplete="new-password"
                 />
-              </label>
+              </div>
 
               <label className="block text-sm font-medium text-white/90">
                 Datum narození

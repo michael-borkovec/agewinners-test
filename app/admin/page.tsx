@@ -24,6 +24,7 @@
  */
 
 "use client";
+import PasswordInput from "@/components/PasswordInput";
 import {LevelSettings} from "@/components/LevelSettings";
 
 import Link from "next/link";
@@ -1121,13 +1122,16 @@ function EditUserModal({ user, onClose, onChanged }: EditUserModalProps) {
           <section className="rounded-2xl border border-slate-200 p-4">
             <h4 className="font-semibold text-slate-950">Reset hesla</h4>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-              <input
-                className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-700"
-                type="password"
+              <PasswordInput
+                id="admin-password-1"
+                wrapperClassName="min-w-0 flex-1"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-700"
                 placeholder="Nové heslo..."
                 value={passwordDraft}
                 onChange={(e) => setPasswordDraft(e.target.value)}
                 disabled={Boolean(busy)}
+                autoComplete="new-password"
+                aria-label="Nové heslo"
               />
               <button
                 type="button"

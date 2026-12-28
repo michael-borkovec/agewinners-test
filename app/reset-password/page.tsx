@@ -9,6 +9,7 @@
  *   - app/forgot-password/page.tsx
  */
 
+import PasswordInput from "@/components/PasswordInput";
 import ContextHelp from "@/components/help/ContextHelp";
 import { useState } from "react";
 import Link from "next/link";
@@ -84,29 +85,31 @@ export default function ResetPasswordPage() {
             </div>
           ) : (
             <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
-              <label className="block text-sm font-medium text-white/90">
-                Nové heslo
-                <input
-                  className="mt-2 w-full rounded-lg border border-white/20 bg-white/78 px-4 py-3 text-slate-950 outline-none transition placeholder:text-slate-500 focus:border-[#32CD32] focus:bg-white focus:ring-2 focus:ring-[#32CD32]/40"
+              <div className="block text-sm font-medium text-white/90">
+                <label htmlFor="reset-password-password-1">Nové heslo</label>
+                <PasswordInput
+                  id="reset-password-password-1"
+                  wrapperClassName="mt-2"
+                  className="w-full rounded-lg border border-white/20 bg-white/78 px-4 py-3 text-slate-950 outline-none transition placeholder:text-slate-500 focus:border-[#32CD32] focus:bg-white focus:ring-2 focus:ring-[#32CD32]/40"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  type="password"
                   placeholder="min. 6 znaků"
                   autoComplete="new-password"
                 />
-              </label>
+              </div>
 
-              <label className="block text-sm font-medium text-white/90">
-                Nové heslo znovu
-                <input
-                  className="mt-2 w-full rounded-lg border border-white/20 bg-white/78 px-4 py-3 text-slate-950 outline-none transition placeholder:text-slate-500 focus:border-[#32CD32] focus:bg-white focus:ring-2 focus:ring-[#32CD32]/40"
+              <div className="block text-sm font-medium text-white/90">
+                <label htmlFor="reset-password-password-2">Nové heslo znovu</label>
+                <PasswordInput
+                  id="reset-password-password-2"
+                  wrapperClassName="mt-2"
+                  className="w-full rounded-lg border border-white/20 bg-white/78 px-4 py-3 text-slate-950 outline-none transition placeholder:text-slate-500 focus:border-[#32CD32] focus:bg-white focus:ring-2 focus:ring-[#32CD32]/40"
                   value={passwordAgain}
                   onChange={(e) => setPasswordAgain(e.target.value)}
-                  type="password"
                   placeholder="zopakuj heslo"
                   autoComplete="new-password"
                 />
-              </label>
+              </div>
 
               {error ? <p className="rounded-lg bg-red-500/15 px-3 py-2 text-sm font-medium text-red-100">{error}</p> : null}
 

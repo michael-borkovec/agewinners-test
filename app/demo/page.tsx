@@ -1,6 +1,7 @@
 "use client";
 
 /** Choose an AI persona, then open the regular AgeWinners interface in read-only mode. */
+import PasswordInput from "@/components/PasswordInput";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { signInWithCloudflareEmail, signOutCloudflare } from "@/lib/cloudflare/client-auth";
@@ -118,7 +119,17 @@ export default function DemoPage() {
       }}>
         <h2 className="text-xl font-semibold">Přihlášení do dema</h2>
         <p className="text-sm text-white/75">{DEMO_EMAIL}</p>
-        <label className="block text-sm font-semibold">Heslo <input className="mt-1 block min-h-11 w-full rounded-lg border border-[#648477] bg-white px-3 py-2 text-base font-normal text-slate-950" name="password" type="password" autoComplete="current-password" required /></label>
+        <div className="block text-sm font-semibold">
+          <label htmlFor="demo-password-1">Heslo</label>
+          <PasswordInput
+            id="demo-password-1"
+            wrapperClassName="mt-1"
+            className="block min-h-11 w-full rounded-lg border border-[#648477] bg-white px-3 py-2 text-base font-normal text-slate-950"
+            name="password"
+            autoComplete="current-password"
+            required
+          />
+        </div>
         <button className="min-h-11 rounded-lg bg-[#98f398] px-4 py-2 font-semibold text-emerald-950 hover:bg-white disabled:opacity-60" disabled={pending!==null} type="submit">Přihlásit se do dema</button>
       </form>
       <section className="space-y-3 rounded-2xl border border-white/15 bg-white/8 p-5" aria-labelledby="demo-request-title">

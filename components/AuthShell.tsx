@@ -1226,7 +1226,22 @@ export default function AuthShell({ children }: AuthShellProps) {
           ) : null}
 
           <main className="min-w-0">{children}</main>
-{(pathname==="/"||pathname==="/inspirace")&&<aside className="hidden xl:block"><div className="sticky top-28 rounded-2xl bg-white p-5 text-slate-800"><b>Objevuj AgeWinners</b><Link className="mt-4 block text-emerald-700" href={pathname==="/" ? "/inspirace":"/"}>{pathname==="/"?"Přečti si příběhy členů →":"Vyzkoušej si tipování →"}</Link><div data-ad-slot="sidebar" className="empty:hidden"/></div></aside>}
+          {(pathname === "/" || pathname === "/inspirace") && (
+            <aside className="hidden xl:block">
+              <div className="sticky top-28 rounded-2xl bg-white p-5 text-slate-800">
+                <h2 className="font-bold">Objevuj AgeWinners</h2>
+                <nav aria-label="Objevuj AgeWinners" className="mt-4 grid gap-2 text-emerald-700">
+                  <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className="hover:underline">
+                    Vyzkoušej si tipování →
+                  </Link>
+                  <Link href="/inspirace" aria-current={pathname === "/inspirace" ? "page" : undefined} className="hover:underline">
+                    Přečti si příběhy členů →
+                  </Link>
+                </nav>
+                <div data-ad-slot="sidebar" className="empty:hidden" />
+              </div>
+            </aside>
+          )}
         </div>
         </div>
       </AuthProvider>

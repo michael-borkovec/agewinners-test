@@ -13,6 +13,7 @@
 
 "use client";
 
+import PasswordInput from "@/components/PasswordInput";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import AwButton from "@/components/AwButton";
@@ -113,28 +114,28 @@ export default function ProfileSecurityPage() {
 
       <ProfileSectionCard title="Změna hesla" description="Použij silné heslo, které nepoužíváš v jiné službě.">
         <div className="grid gap-3">
-          <label className="grid gap-1">
-            <span className="text-sm font-bold text-slate-900">Nové heslo</span>
-            <input
-              type="password"
+          <div className="grid gap-1">
+            <label htmlFor="profile-security-password-1"><span className="text-sm font-bold text-slate-900">Nové heslo</span></label>
+            <PasswordInput
+              id="profile-security-password-1"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
               placeholder="min. 8 znaků"
             />
-          </label>
-          <label className="grid gap-1">
-            <span className="text-sm font-bold text-slate-900">Nové heslo znovu</span>
-            <input
-              type="password"
+          </div>
+          <div className="grid gap-1">
+            <label htmlFor="profile-security-password-2"><span className="text-sm font-bold text-slate-900">Nové heslo znovu</span></label>
+            <PasswordInput
+              id="profile-security-password-2"
               value={passwordAgain}
               onChange={(e) => setPasswordAgain(e.target.value)}
               autoComplete="new-password"
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
               placeholder="zopakuj heslo"
             />
-          </label>
+              </div>
           <div className="flex flex-wrap gap-2">
             <AwButton variant="primary" onClick={handlePasswordSave} disabled={savingPassword}>
               {savingPassword ? "Ukládám..." : "Změnit heslo"}
