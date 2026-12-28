@@ -67,6 +67,9 @@
   justify-content: center;
 }
 .storyHeading .storyPrimary:hover {background:#03673f}
+@media (width < 640px) {
+  .story .storyHeading .storyPrimary { min-height: 44px; padding-block: 8px; }
+}
 @media (min-width: 640px) {
   .story .storyHeading .storyPrimary { min-height: 36px; padding-block: 6px; }
 }
