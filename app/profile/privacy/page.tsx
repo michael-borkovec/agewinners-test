@@ -71,6 +71,8 @@ function retroInfo(kind: "posty" | "alba") {
 
 export default function ProfilePrivacyPage() {
   const [loading, setLoading] = useState(true);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { if (!saved) return; const timeout = setTimeout(()=>setSaved(false),4000); return () => clearTimeout(timeout); }, [saved]);
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState<DbUserProfile | null>(null);
 
@@ -133,7 +135,7 @@ export default function ProfilePrivacyPage() {
         if (cancelled) return;
         await reloadProfile();
       } catch (e: any) {
-        await awAlert(e?.message ?? "Privacy nastavení se nepodařilo načíst.");
+        await awAlert(e?.message ?? "Nastavení soukromí se nepodařilo načíst.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -169,7 +171,7 @@ export default function ProfilePrivacyPage() {
       });
 
       await reloadProfile();
-      await awAlert("Uloženo.");
+      setSaved(true);
     } catch (e: any) {
       await awAlert(e?.message ?? "Uložení se nepodařilo.");
     } finally {
@@ -282,7 +284,7 @@ export default function ProfilePrivacyPage() {
         </div>
 
         <div className="grid gap-2 sm:grid-cols-[120px_1fr_auto] sm:items-center">
-          <label className="text-sm font-semibold text-gray-900">Alba</label>
+          <label className="text-sm font-semibold text-gray-900">Starší kolekce</label>
             <select
               value={defaultAlbumVisibility}
               onChange={(e) => setDefaultAlbumVisibility(e.target.value as ContentVisibility)}
@@ -321,12 +323,12 @@ export default function ProfilePrivacyPage() {
         <div className="space-y-3">
 
         <div className="aw-choice-check-row flex cursor-pointer items-center gap-3 min-h-11 border-b border-slate-200 py-3 last:border-0 text-sm text-gray-900" onClick={() => setAllowConnectionRequests(!allowConnectionRequests)}>
-          <PrivacyCheckbox checked={allowConnectionRequests} onChange={setAllowConnectionRequests} />
+          <PrivacyCheckbox label="Povolit žádosti o spojení" checked={allowConnectionRequests} onChange={setAllowConnectionRequests} />
           <span className="font-semibold">Povolit žádosti o spojení</span>
         </div>
 
         <div className="aw-choice-check-row flex cursor-pointer items-center gap-3 min-h-11 border-b border-slate-200 py-3 last:border-0 text-sm text-gray-900" onClick={() => setAllowFollowing(!allowFollowing)}>
-          <PrivacyCheckbox checked={allowFollowing} onChange={setAllowFollowing} />
+          <PrivacyCheckbox label="Povolit sledování" checked={allowFollowing} onChange={setAllowFollowing} />
           <span className="font-semibold">Povolit sledování</span>
         </div>
         </div>
@@ -354,7 +356,7 @@ export default function ProfilePrivacyPage() {
         <div className="space-y-3">
 
         <div className="aw-choice-check-row flex cursor-pointer items-start gap-3 min-h-11 border-b border-slate-200 py-3 last:border-0 text-sm text-gray-900" onClick={() => setAnonymousGuessesDefault(!anonymousGuessesDefault)}>
-          <PrivacyCheckbox checked={anonymousGuessesDefault} onChange={setAnonymousGuessesDefault} className="mt-0.5" />
+          <PrivacyCheckbox label="Tipovat anonymně" checked={anonymousGuessesDefault} onChange={setAnonymousGuessesDefault} className="mt-0.5" />
           <div>
             <div className="font-semibold">Tipovat anonymně (výchozí pro nové tipy)</div>
             <div className="text-xs text-gray-600">
@@ -363,13 +365,14 @@ export default function ProfilePrivacyPage() {
           </div>
         </div>
 
-        <AwButton onClick={handleRevealAllMyGuesses} disabled={revealBusy} className="w-full border border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100 focus:ring-amber-200">
+        <AwButton onClick={handleRevealAllMyGuesses} disabled={revealBusy} className="w-full border border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50 focus:ring-amber-200">
           {revealBusy ? "Pracuji…" : "Odtajnit všechny moje minulé tipy"}
         </AwButton>
         <p className="text-xs font-medium text-amber-800">Tuto změnu nelze vrátit zpět.</p>
         </div>
       </ProfileSectionCard>
 
+      <p role="status" className="text-sm font-semibold text-emerald-700">{saved && "Změny jsou uložené."}</p>
       <AwButton variant="primary" onClick={handleSave} disabled={saving} className="w-full">
         {saving ? "Ukládám…" : "Uložit"}
       </AwButton>
@@ -402,11 +405,11 @@ function ProfileVisibilitySelect({
   );
 }
 
-function PrivacyCheckbox({ checked, onChange, className = "" }: { checked: boolean; onChange: (checked: boolean) => void; className?: string }) {
+function PrivacyCheckbox({ label, checked, onChange, className = "" }: { label: string; checked: boolean; onChange: (checked: boolean) => void; className?: string }) {
   return (
     <button
       type="button"
-      role="checkbox"
+      role="checkbox" aria-label={label}
       aria-checked={checked}
       onClick={(event) => {
         event.preventDefault();

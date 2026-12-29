@@ -96,7 +96,7 @@ export function ProfileHero({
             <div className="min-w-0 flex-1 pt-0 sm:pt-2">
               {eyebrow ? <div className="text-xs font-bold uppercase tracking-wide text-emerald-700">{eyebrow}</div> : null}
               <div className="mt-1 flex min-w-0 items-start justify-between gap-3">
-                <h1 className="text-2xl font-black leading-tight text-slate-950 sm:text-3xl">{title}</h1>
+                <h1 className="text-xl font-semibold leading-tight text-slate-950 sm:text-2xl">{title}</h1>
                 {description ? (
                   <HelpIconButton
                     title={`Nápověda: ${title}`}
@@ -126,9 +126,9 @@ export function ProfileHero({
             </div>
 
             {stats.length > 0 ? (
-              <div className="grid min-w-[260px] grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
+              <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
                 {stats.map((item) => (
-                  <div key={item.label} className="rounded-xl bg-slate-50 px-3 py-2">
+                  <div key={item.label} className="border-b border-slate-200 py-2">
                     <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{item.label}</div>
                     <div className="mt-1 text-sm font-black text-slate-950">{item.value}</div>
                     {item.hint ? <div className="mt-0.5 text-[11px] font-medium text-slate-500">{item.hint}</div> : null}

@@ -15,7 +15,8 @@ import {AgeProgress} from "@/components/AgeProgress";
 import ContextHelp from "@/components/help/ContextHelp";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { STATS_LINKS } from "@/components/LeftSidebar";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   getMyAwScoreTrend,
   getMyGenerationAwPerception,
@@ -830,10 +831,10 @@ export default function ProfileStatsPage() {
           ) : null}
 
           <div className="mt-4">
-            <p className="text-sm text-slate-600">
+            <details className="text-sm text-slate-600"><summary className="cursor-pointer">Jak číst graf</summary>
               Aktuální AW věk v bočním panelu vychází z vyhodnocených fotek z posledních pěti let, které se počítají do celkového AW věku.
               Graf zobrazuje hodnoty k datu jednotlivých bodů. Výsledek se může lišit podle období a filtrů grafu.
-            </p>
+            </details>
             <AwAgeTrajectoryChart view={awAgeView} tags={selectedTags} includeExperimental={includeExperimental} refreshKey={refreshTick} />
             <PhotoGapNote refreshKey={refreshTick} />
           </div>
@@ -864,9 +865,12 @@ function StatsPageHeader({
   items?: string[];
   rightSlot?: ReactNode;
 }) {
+  const router = useRouter();
+  const params = useSearchParams();
   const helpText = [description, ...(items ?? [])].filter(Boolean).join("\n\n");
 
   return (
+    <>
     <div className="aw-section-heading flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-4 shadow-[0_12px_30px_rgba(50,205,50,0.10)]">
       <div className="min-w-0">
         <div className="flex items-center gap-3">
@@ -888,6 +892,7 @@ function StatsPageHeader({
           {rightSlot}
         </div>
     </div>
+    <select aria-label="Statistika" className="w-full min-h-11 md:hidden" value={params?.get("section") || "aw-age"} onChange={e => router.push("/stats?section="+e.target.value)}>{STATS_LINKS.map(link => <option key={link.section} value={link.section}>{link.label}</option>)}</select></>
   );
 }
 

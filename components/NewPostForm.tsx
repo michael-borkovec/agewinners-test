@@ -478,7 +478,7 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
 
       setAlbumsLoading(true);
       try {
-        const [rows, challenges, tagOptions] = await Promise.all([getAlbumsByOwner(userId), listMyAwChallenges(), getMyImageTagOptions()]);
+        const [rows, challenges, tagOptions] = await Promise.all([isCloudflareBackend ? Promise.resolve([]) : getAlbumsByOwner(userId), listMyAwChallenges(), getMyImageTagOptions()]);
         if (cancelled) return;
 
         setOwnedAlbums(
@@ -1072,7 +1072,7 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
             <p>
               <strong>Kdo fotku uvidí?</strong>{" "}
               {isCloudflareBackend
-                ? "Nové fotky v příspěvku jsou při zveřejnění dostupné členům AgeWinners. Po přiřazení mohou přístup omezit pravidla alba."
+                ? "Při zveřejnění fotky uvidí členové AgeWinners. Později může přístup omezit nastavení soukromí."
                 : "Přístup k fotce závisí na viditelnosti příspěvku, fotky a případného alba."}
               {" "}<Link href="/privacy-terms" className="font-semibold underline underline-offset-2">Jak funguje soukromí</Link>
             </p>
@@ -1108,7 +1108,7 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
           </div>
         </div>
 
-        <div className="rounded-xl bg-slate-50 p-3">
+        {!isCloudflareBackend && <div className="rounded-xl bg-slate-50 p-3">
           <div className="text-sm font-semibold text-slate-900">Album</div>
           <div className="mt-1 text-xs text-slate-600">
             Volitelně můžeš tento post přidat do existujícího alba, nebo pro něj vytvořit nové album.
@@ -1178,7 +1178,7 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
               ) : null}
             </div>
           ) : null}
-        </div>
+        </div>}
 
         {photos.length > 0 ? (
           <div className="grid gap-3">

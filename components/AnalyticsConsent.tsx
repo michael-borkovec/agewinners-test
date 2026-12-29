@@ -13,25 +13,6 @@ export default function AnalyticsConsent() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   const [production, setProduction] = useState(false);
-  const reopen = useRef(false);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (pathname !== "/inspirace" || !visible) {
-      setSlot(null);
-      return;
-    }
-    const locate = () => setSlot(document.getElementById("storyConsent"));
-    locate();
-    const observer = new MutationObserver(locate);
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [pathname, visible]);
-  useEffect(() => {
-    if(slot && visible && reopen.current){
-      reopen.current=false;
-      slot.scrollIntoView({block:"center"});
-    }
-  },[slot,visible]);
   const lastPath = useRef<string | null>(null);
 
   useEffect(() => {
@@ -99,7 +80,7 @@ export default function AnalyticsConsent() {
 
   if (!production) return null;
   const banner = (
-        <section aria-label="Souhlas s analytikou" className={`${pathname === "/inspirace" ? "" : "fixed inset-x-2 bottom-2 z-[100]"} mx-auto max-h-[45dvh] overflow-auto max-w-xl rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-xl`}>
+        <section aria-label="Souhlas s analytikou" className={`fixed inset-x-2 bottom-2 z-[100] mx-auto max-h-[45dvh] overflow-auto max-w-xl rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-xl`}>
           <p className="text-sm">Povolíš analytické cookies Google Analytics pro měření návštěvnosti? Souhlas můžeš kdykoli odvolat. <a href="/privacy-terms#analytics" className="underline">Podrobnosti</a></p><div className="mt-2 flex gap-2 text-sm">
             <button type="button" onClick={() => choose(false)} className="min-h-11 flex-1 rounded-xl border border-slate-400 px-2 py-2 font-medium">Odmítnout analytiku</button>
             <button type="button" onClick={() => choose(true)} className="min-h-11 flex-1 rounded-xl border border-slate-400 px-2 py-2 font-medium">Povolit analytiku</button>
@@ -110,12 +91,10 @@ export default function AnalyticsConsent() {
     <>
       <button type="button" className="mx-auto block px-3 py-4 text-xs underline" onClick={() => {
         setVisible(true);
-        reopen.current=pathname==="/inspirace";
-        if(slot) slot.scrollIntoView({block:"center"});
       }}>
         Nastavení cookies
       </button>
-      {visible && (slot?.isConnected && pathname === "/inspirace" ? createPortal(banner,slot) : banner)}
+      {visible && (createPortal(banner,document.body))}
     </>
   );
 }

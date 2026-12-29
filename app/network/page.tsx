@@ -336,8 +336,8 @@ export default function NetworkPage() {
       setFollowing(fol);
       setFollowers(fers);
       setBlockedUsers(blocked);
-      setIncomingReq(req.incoming);
-      setOutgoingReq(req.outgoing);
+      setIncomingReq(req.incoming ?? []);
+      setOutgoingReq(req.outgoing ?? []);
       setSuggestions(suggested);
     } catch (e: unknown) {
       await awAlert(getErrorMessage(e, "Moji síť se nepodařilo načíst."));
@@ -570,17 +570,24 @@ export default function NetworkPage() {
         />
 
         <div className="rounded-2xl bg-white p-5">
-        <div className="mt-6 flex flex-col gap-3 xl:flex-row xl:items-start">
-          <div className="grid flex-1 grid-cols-2 gap-3 md:grid-cols-5">
-            <CountPill label="Spojení" value={counts.connections} active={panel === "overview" && tab === "connections"} onClick={() => openOverviewTab("connections")} />
-            <CountPill label="Sleduji" value={counts.following} active={panel === "overview" && tab === "following"} onClick={() => openOverviewTab("following")} />
-            <CountPill label="Sledují mě" value={counts.followers} active={panel === "overview" && tab === "followers"} onClick={() => openOverviewTab("followers")} />
-            <CountPill label="Možná znáš" value={suggestions.length} active={panel === "overview" && tab === "suggestions"} onClick={() => openOverviewTab("suggestions")} />
-            <CountPill label="Vyhledat lidi" active={panel === "search"} onClick={() => setPanel("search")} />
-          </div>
-          <div className="xl:w-40">
-            <CountPill label="Blokovaní" value={counts.blocked} active={panel === "overview" && tab === "blocked"} muted onClick={() => openOverviewTab("blocked")} />
-          </div>
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+          <select aria-label="Část sítě" className="min-h-11 min-w-0 flex-1 bg-transparent font-semibold" value={panel === "search" ? "search" : tab === "requests" ? requestView : tab}
+            onChange={event => {
+              const next = event.target.value;
+              if (next === "search") setPanel("search");
+              else if (next === "incoming" || next === "outgoing") openRequestSection(next);
+              else openOverviewTab(next as TabKey);
+            }}>
+            <option value="connections">Spojení ({counts.connections})</option>
+            <option value="following">Sleduji ({counts.following})</option>
+            <option value="followers">Sledují mě ({counts.followers})</option>
+            <option value="suggestions">Možná znáš ({suggestions.length})</option>
+            <option value="incoming">Nové žádosti ({counts.incomingRequests})</option>
+            <option value="outgoing">Moje žádosti ({counts.outgoingRequests})</option>
+            <option value="blocked">Blokovaní ({counts.blocked})</option>
+            <option value="search">Vyhledat lidi</option>
+          </select>
+          {panel !== "search" && <button className="min-h-11 text-sm font-semibold text-emerald-700" onClick={() => setPanel("search")}>Vyhledat lidi</button>}
         </div>
 
         {panel === "search" ? (
@@ -779,14 +786,14 @@ export default function NetworkPage() {
         {panel === "overview" ? (
           <>
         <div className="mt-6">
-          <h2 className="text-sm font-semibold text-slate-800">{header}</h2>
+          <h2 className="sr-only">{header}</h2>
 
           {loading ? (
-            <div className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Načítám...</div>
+            <div className="mt-3 py-2 text-sm text-slate-600">Načítám...</div>
           ) : tab === "connections" ? (
             <UserList
               users={connections}
-              emptyText="Zatím nemáš žádná spojení."
+              emptyText="Zatím nemáš žádná spojení. Přes Vyhledat lidi najdeš první kontakty."
               showDetailButton={false}
               extraMeta={(user) => (
                 <>
@@ -959,22 +966,6 @@ export default function NetworkPage() {
         }}
       />
     </div>
-  );
-}
-
-function CountPill(props: { label: string; value?: number; active?: boolean; muted?: boolean; onClick?: () => void }) {
-  const inactiveClass = props.muted ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-50 text-slate-800 hover:bg-slate-100";
-  return (
-    <button
-      type="button"
-      onClick={props.onClick}
-      className={`min-h-[76px] rounded-xl px-3 py-2 text-left transition focus:outline-none focus:ring-2 focus:ring-emerald-200 ${
-        props.active ? "bg-[#effdef] text-emerald-950" : inactiveClass
-      }`}
-    >
-      <div className={`text-xs font-semibold ${props.active ? "text-emerald-900" : "text-slate-600"}`}>{props.label}</div>
-      {typeof props.value === "number" ? <div className="text-lg font-extrabold text-slate-900">{props.value}</div> : null}
-    </button>
   );
 }
 

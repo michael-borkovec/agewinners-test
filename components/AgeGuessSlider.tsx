@@ -218,7 +218,7 @@ export default function AgeGuessSlider({
           aria-label={submitting ? "Ukládám tip" : submitted ? "Tip odeslán" : "Potvrdit tip"}
           title={submitTitle} onClick={() => void handleSubmit()} />
       </div>
-      {submitted && <span role="status" className={showTextControls && !feed ? "text-sm" : "sr-only"}>Tip odeslán · {age} let</span>}
+      {submitted && <span role="status" className={feed || showTextControls ? "text-sm text-emerald-700" : "sr-only"}>Tip odeslán · {age} let</span>}
       {error ? <div role="alert" className="text-xs font-medium text-rose-600">{error}</div> : null}
     </div>
   );

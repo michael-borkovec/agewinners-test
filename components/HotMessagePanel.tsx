@@ -49,7 +49,7 @@ function buildRecommendations(stats: HotMessageStats, seed: string, isDemoSessio
   const recommendations: Recommendation[] = [];
   if (stats.revealReadyCount > 0) {
     const count = czechCount(stats.revealReadyCount, "výsledek", "výsledky", "výsledků");
-    recommendations.push({ id: "reveal", title: "Máš připravené AW výsledky.", body: "Podívej se, jak tvoje fotky působily na ostatní.", ctaLabel: "Podívej se na své výsledky", href: "/my-tips", detail: `${count.text} ${count.isFew ? "čekají" : "čeká"} na odhalení` });
+    recommendations.push({ id: "reveal", title: "Máš připravené AW výsledky.", body: "Podívej se, jak tvoje fotky působily na ostatní.", ctaLabel: "Podívej se na své výsledky", href: "/my-tips", detail: `${count.text} ${count.isFew ? "čekají" : "čeká"} na zobrazení` });
   }
   if (!stats.streakDoneToday || !stats.dailyTipTargetDone) recommendations.push(dailyRecommendation(stats));
   const largestGap = [...(stats.photoGaps?.missing ?? [])].sort((a, b) => (b.to - b.from) - (a.to - a.from) || a.from - b.from)[0];
@@ -69,7 +69,7 @@ function buildRecommendations(stats: HotMessageStats, seed: string, isDemoSessio
   if (stats.referralBonusActive) recommendations.push({ id: "referral", title: "Bonus za aktivní známé běží.", body: "Pozvi dalšího člověka, kterého by mohlo bavit společné tipování.", ctaLabel: "Pozvi své známé", href: "/profile/basic", detail: "Bonus se počítá 30 dní" });
   const start = stableIndex(seed, GENERAL_RECOMMENDATIONS.length);
   recommendations.push(...GENERAL_RECOMMENDATIONS.slice(start), ...GENERAL_RECOMMENDATIONS.slice(0, start));
-  return recommendations.filter((recommendation, index, all) => all.findIndex((item) => item.id === recommendation.id) === index);
+  return recommendations.filter((recommendation, index, all) => all.findIndex((item) => item.id === recommendation.id || item.href === recommendation.href) === index);
 }
 
 const fallback: Recommendation = { id: "fallback", title: "Máš hezky našlápnuto.", body: "Tipni dnes pár fotek ostatních a podpoř další AW výsledky.", ctaLabel: "Tipni věk ve Feedu", href: "/#tipovani", detail: "Jeden tip udrží sérii" };
@@ -79,7 +79,7 @@ function RecommendationCard({ recommendation }: { recommendation: Recommendation
     <p className="text-sm font-bold leading-snug text-slate-950">{recommendation.title}</p>
     <p className="mt-1 text-xs leading-relaxed text-slate-600">{recommendation.body}</p>
     {recommendation.progress != null ? <div className="mt-3"><div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#32CD32] transition-all" style={{ width: `${Math.max(0, Math.min(100, recommendation.progress))}%` }} /></div></div> : null}
-    {recommendation.detail ? <p className="mt-2 text-[11px] font-semibold leading-tight text-slate-500">{recommendation.detail}</p> : null}
+    {recommendation.detail ? <p className="mt-2 text-xs font-semibold leading-tight text-slate-500">{recommendation.detail}</p> : null}
     <Link
       href={recommendation.href === "/" ? "/#tipovani" : recommendation.href}
       onClick={(event) => {
@@ -135,12 +135,12 @@ export default function HotMessagePanel({daily=false}:{daily?:boolean}) {
   const showPrevious = () => setActiveRecommendationIndex((current) => recommendations.length <= 1 ? 0 : (current - 1 + recommendations.length) % recommendations.length);
   const showNext = () => setActiveRecommendationIndex((current) => recommendations.length <= 1 ? 0 : (current + 1) % recommendations.length);
   return <section aria-label="Doporučený další krok" className="rounded-2xl bg-gradient-to-br from-[#effdef] via-white to-white p-4 shadow-[0_10px_28px_rgba(50,205,50,0.14)]">
-    <div className="mb-3 flex items-center justify-between gap-2"><p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-emerald-700">Doporučený další krok</p>{loading ? <span className="text-[11px] font-medium text-slate-400">Aktualizuji…</span> : null}</div>
+    <div className="mb-3 flex items-center justify-between gap-2"><p className="text-xs font-extrabold uppercase tracking-[0.08em] text-emerald-700">Doporučený další krok</p>{loading ? <span className="text-xs font-medium text-slate-400">Aktualizuji…</span> : null}</div>
     <RecommendationCard recommendation={activeRecommendation} />
-    <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-emerald-100 pt-3">
-      <button type="button" onClick={showPrevious} disabled={recommendations.length <= 1} aria-label="Předchozí doporučení" title="Předchozí doporučení" className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-100 text-base font-bold leading-none text-slate-500 transition hover:border-emerald-100 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-default disabled:opacity-30">‹</button>
-      <span aria-live="polite" className="min-w-8 text-center text-[11px] font-semibold text-slate-400">{activeIndex + 1}/{recommendations.length}</span>
-      <button type="button" onClick={showNext} disabled={recommendations.length <= 1} aria-label="Další doporučení" title="Další doporučení" className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-100 text-base font-bold leading-none text-slate-500 transition hover:border-emerald-100 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-default disabled:opacity-30">›</button>
-    </div>
+    {recommendations.length > 1 && <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-emerald-100 pt-3">
+      <button type="button" onClick={showPrevious} disabled={recommendations.length <= 1} aria-label="Předchozí doporučení" title="Předchozí doporučení" className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-100 text-base font-bold leading-none text-slate-500 transition hover:border-emerald-100 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-default disabled:opacity-30">‹</button>
+      <span aria-live="polite" className="min-w-8 text-center text-xs font-semibold text-slate-400">{activeIndex + 1}/{recommendations.length}</span>
+      <button type="button" onClick={showNext} disabled={recommendations.length <= 1} aria-label="Další doporučení" title="Další doporučení" className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-100 text-base font-bold leading-none text-slate-500 transition hover:border-emerald-100 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-default disabled:opacity-30">›</button>
+    </div>}
   </section>;
 }

@@ -59,11 +59,11 @@ export function RemainingTips({
     <div className="my-3">
       <button
         type="button"
-        className="min-h-11 rounded-xl bg-[#a5f4aa] px-4 font-bold text-slate-950"
+        className="aw-primary min-h-11 px-4 font-bold"
         aria-expanded={open}
         onClick={() => toggle(!open)}
       >
-        {open ? "Skrýt zbývající fotky" : "Otipovat zbývající fotky"} (
+        {open ? "Skrýt zbývající fotky" : "Dokončit tipování"} (
         {ids.length}) {open ? "↑" : "↓"}
       </button>
       {open &&

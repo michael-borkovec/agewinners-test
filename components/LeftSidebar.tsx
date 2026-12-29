@@ -47,7 +47,7 @@ const PROFILE_LINKS = [
   { href: "/profile/personal", label: "O mně" },
 ] as const;
 
-const STATS_LINKS = [
+export const STATS_LINKS = [
   { href: "/stats?section=aw-age", section: "aw-age", label: "AW věk" },
   { href: "/stats?section=activity", section: "activity", label: "Aktivita" },
   { href: "/stats?section=posts", section: "posts", label: "Vývoj příspěvků" },
@@ -370,7 +370,7 @@ function SectionNavigation({
 }
 
 function UserCard({ displayName, avatarUrl, bio }: { displayName: string; avatarUrl: string | null; bio: string }) {
-  const initial = (displayName || "A").trim().charAt(0).toUpperCase();
+  const initial = displayName.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase() || "AW";
 
   return (
     <div className="flex items-center gap-3 text-left md:flex-col md:items-center md:text-center">

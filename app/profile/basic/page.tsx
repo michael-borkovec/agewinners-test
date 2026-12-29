@@ -69,6 +69,8 @@ export default function BasicProfilePage() {
   const [avatarBust, setAvatarBust] = useState<number>(() => Date.now());
   const [dobDraft, setDobDraft] = useState<string>("");
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
+  useEffect(() => { if (!confirmation) return; const timer = setTimeout(() => setConfirmation(""), 4000); return () => clearTimeout(timer); }, [confirmation]);
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const avatarMenuRef = useRef<HTMLDivElement | null>(null);
   const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -150,7 +152,7 @@ export default function BasicProfilePage() {
 
       await loadProfile();
       window.dispatchEvent(new Event("aw-profile-updated"));
-      await awAlert("Uloženo.");
+      setConfirmation("Profil je uložený.");
     } catch (e: any) {
       await awAlert(e?.message ?? "Uložení se nepodařilo.");
     } finally {
@@ -170,7 +172,7 @@ export default function BasicProfilePage() {
       setAvatarBust(Date.now());
       await loadProfile();
       window.dispatchEvent(new Event("aw-profile-updated"));
-      await awAlert("Avatar nahrán.");
+      setConfirmation("Profilová fotka je nahraná.");
     } catch (e: any) {
       await awAlert(e?.message ?? "Upload avatara se nepodařil.");
     } finally {
@@ -196,7 +198,7 @@ export default function BasicProfilePage() {
       setAvatarBust(Date.now());
       await loadProfile();
       window.dispatchEvent(new Event("aw-profile-updated"));
-      await awAlert("Avatar odebrán.");
+      setConfirmation("Profilová fotka je odebraná.");
     } catch (e: any) {
       await awAlert(e?.message ?? "Odebrání avatara se nepodařilo.");
     } finally {
@@ -303,7 +305,7 @@ export default function BasicProfilePage() {
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-slate-500">
-                  -
+                  {displayName.trim().split(/\s+/).slice(0,2).map(part => part[0]).join("").toUpperCase() || "AW"}
                 </div>
               )}
             </button>
@@ -417,6 +419,7 @@ export default function BasicProfilePage() {
             >
               {saving ? "Ukládám..." : "Uložit profil"}
             </button>
+            <span role="status" className="text-sm text-emerald-700">{confirmation}</span>
           </div>
         </div>
       </ProfileSectionCard>

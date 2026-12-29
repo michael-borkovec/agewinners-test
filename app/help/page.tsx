@@ -39,8 +39,8 @@ const startSteps = [
   },
   {
     number: "4",
-    title: "Ukaž své proměny v albech",
-    iconPath: NAVIGATION_ICONS.challenges,
+    title: "Přečti si příběhy v Inspiraci",
+    iconPath: NAVIGATION_ICONS.inspiration,
   },
   {
     number: "5",
@@ -72,7 +72,6 @@ const helpSections = [
   catalogSection("feed"),
   catalogSection("my-posts"),
   catalogSection("my-tips"),
-  catalogSection("changes-overview"),
   {
     id: "stats",
     title: "Můj vývoj",

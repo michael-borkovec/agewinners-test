@@ -70,7 +70,9 @@ export function AgeProgress({ compact = false }: { compact?: boolean }) {
     fetch(endpoint, { cache: "no-store", signal: c.signal })
       .then(async (r) => {
         if (!r.ok) throw Error();
-        set((await r.json()) as Payload);
+        const payload = (await r.json()) as Payload;
+        if (!payload?.data || !Array.isArray(payload.history)) throw Error();
+        set(payload);
       })
       .catch(() => {
         if (!c.signal.aborted) fail("Přehled úrovně se nepodařilo načíst.");

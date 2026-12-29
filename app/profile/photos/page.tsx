@@ -169,8 +169,8 @@ export default function ProfilePhotosPage() {
   const sortOptions = useMemo(() => {
     if (mode === "my_photos") {
       return [
-        { value: "last_posted_desc", label: "Poslední postnutí (nejnovější)" },
-        { value: "last_posted_asc", label: "Poslední postnutí (nejstarší)" },
+        { value: "last_posted_desc", label: "Zveřejněno (nejnovější)" },
+        { value: "last_posted_asc", label: "Zveřejněno (nejstarší)" },
         { value: "guesses_count_desc", label: "Počet tipů (nejvíc)" },
         { value: "guesses_count_asc", label: "Počet tipů (nejmíň)" },
         { value: "aw_age_desc", label: "Průměrný věk (nejvyšší)" },
@@ -889,16 +889,16 @@ export default function ProfilePhotosPage() {
         </Link>
       </div>
 
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-6 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-gray-700">Zobrazit</label>
           <select
             value={mode}
             onChange={(e) => setMode(e.target.value as PhotosMode)}
-            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 sm:w-64"
+            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
           >
             <option value="my_photos">Moje fotky</option>
-            <option value="my_albums">Moje alba</option>
+            <option value="my_albums">Starší kolekce</option>
             <option value="my_posts">Moje posty</option>
             <option value="my_guesses">Moje tipy</option>
           </select>
@@ -909,7 +909,7 @@ export default function ProfilePhotosPage() {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortOption)}
-            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 sm:w-80"
+            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
           >
             {sortOptions.map((o) => (
               <option key={o.value} value={o.value}>
@@ -922,7 +922,7 @@ export default function ProfilePhotosPage() {
 
       {!isLoggedIn && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
-          Pro zobrazení „Moje fotky / alba / posty / tipy“ se prosím přihlas.
+          Pro zobrazení fotek se prosím přihlas.
         </div>
       )}
 
@@ -996,7 +996,7 @@ export default function ProfilePhotosPage() {
           loading ? (
             <GridSkeleton />
           ) : sortedAlbums.length === 0 ? (
-            <EmptyState title="Zatím tu nemáš žádná alba" text="Až přidáš post do alba nebo pro něj vytvoříš nové album, objeví se tady." />
+            <EmptyState title="Nemáš žádné starší kolekce" text="Nové fotky najdeš v části Moje fotky." />
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {sortedAlbums.map((a) => {
@@ -1039,7 +1039,7 @@ export default function ProfilePhotosPage() {
 
                       <div className="pt-2 text-xs flex items-center gap-2 flex-wrap">
   <Link href={`/profile/albums/${a.id}`} className="text-emerald-700 hover:underline">
-    Otevřít album
+    Otevřít kolekci
   </Link>
   <span className="text-gray-300">|</span>
   <Link href={`/profile/albums/${a.id}`} className="text-emerald-700 hover:underline">

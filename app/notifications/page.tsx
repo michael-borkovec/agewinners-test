@@ -146,6 +146,13 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [newOnLoad, setNewOnLoad] = useState(new Set<AppNotification["id"]>());
   const [adminAlerts, setAdminAlerts] = useState<AdminAlertSummary[]>([]);
+  // Keep each notification accessible while grouping comments on the same photo.
+  const groups = new Map<string, AppNotification[]>();
+  for (const item of notifications) {
+    const key = notificationImageHref(item) ?? "item-"+item.id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(item);
+  }
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -292,7 +299,8 @@ export default function NotificationsPage() {
               </Link>
             ))}
 
-            {notifications.map((notification) => (
+            {Array.from(groups.entries()).map(([key, entries]) => {
+              const rows = entries.map((notification) => (
               <div
                 key={notification.id}
                 className="p-4"
@@ -364,7 +372,12 @@ export default function NotificationsPage() {
                   ) : null}
                 </div>
               </div>
-            ))}
+              ));
+              return entries.length === 1 ? rows : <details key={key} className="p-4">
+                <summary className="cursor-pointer py-2 font-semibold">{entries.some(n=>newOnLoad.has(n.id)) && <span className="aw-unread mr-2" aria-label="Nové" />}Komentáře k fotce ({entries.length}) · {formatDateTime(entries[0].created_at)}</summary>
+                {rows}
+              </details>;
+            })}
           </div>
         )}
 

@@ -84,9 +84,9 @@ export const helpCatalog: HelpEntry[] = [
     sectionId: "my-posts",
     sectionTitle: "Moje posty",
     title: "Moje posty",
-    intro: "Tady vytváříš posty, upravuješ vlastní obsah a sleduješ reakce na fotky.",
+    intro: "Přes Přidat post nahraješ nové fotky. Své články najdeš v Inspiraci pod Moje články.",
     cards: [
-      { title: "Nový post", text: "Přidej fotky a zkontroluj jejich data pořízení. K postu můžeš připojit příběh nebo ho zařadit do alba." },
+      { title: "Nový post", text: "Přidej fotky a zkontroluj jejich data pořízení. K postu můžeš připojit příběh. Editor můžeš sbalit a během návštěvy stránky se k němu vrátit." },
       { title: "Úpravy", text: "V nabídce postu najdeš úpravu názvu a textu. Pro změnu údajů u jednotlivého snímku otevři editaci fotky." },
       { title: "Filtr a obnovení", text: "Trychtýřem vyber tagy fotek. Pokud post chybí, zruš filtr. Kruhové šipky načtou aktuální obsah." },
     ],
@@ -125,7 +125,7 @@ export const helpCatalog: HelpEntry[] = [
     title: "Moje tipy",
     intro: "Tady se můžeš vrátit ke svým odhadům u fotek ostatních a sledovat, co už se odhalilo.",
     cards: [
-      { title: "Jak hledat", text: "Trychtýřem vyber kategorii, stav tipu, viditelnost nebo typ obsahu. Plný trychtýř značí aktivní filtr." },
+      { title: "Jak hledat", text: "Trychtýřem vyber stav tipu. V části Upřesnit výběr najdeš také chybějící tipy a běžící odpočty. Plný trychtýř značí aktivní filtr." },
       { title: "Zbývající fotky", text: "U nedokončeného postu si můžeš zobrazit zbývající dostupné fotky a rovnou je otipovat. Po posledním tipu se u fotek ukáže čas do odhalení." },
       { title: "Další výsledky", text: "Filtr prohledává načtené tipy. Pokud chybí starší výsledek, použij Načíst další tipy nebo zruš filtr." },
       {title:"Kdy uvidím výsledky?",text:"Tipni všechny fotky v postu. Autor, výsledky a komentáře se pak odhalí společně. Odpočet určí tvoje úroveň při posledním tipu. U starších postů může ještě běžet původní lhůta."},
@@ -138,7 +138,7 @@ export const helpCatalog: HelpEntry[] = [
     sectionTitle: "Moje síť",
     title: "Moje síť",
     intro:
-      "Moje síť je místo pro správu vztahů v AW. Vidíš tu své kontakty, sledování, příchozí i odchozí žádosti a můžeš vyhledávat další lidi podle toho, koho chceš najít nebo s kým chceš zůstat ve spojení. Sekce pomáhá držet sociální část aplikace přehlednou: jiné je vzájemné spojení, jiné pouhé sledování a jinou roli mají žádosti, které teprve čekají na rozhodnutí.",
+      "Pod nadpisem vyber Spojení, sledování, žádosti nebo blokované uživatele. Vidíš tu své kontakty, sledování, příchozí i odchozí žádosti a můžeš vyhledávat další lidi podle toho, koho chceš najít nebo s kým chceš zůstat ve spojení. Sekce pomáhá držet sociální část aplikace přehlednou: jiné je vzájemné spojení, jiné pouhé sledování a jinou roli mají žádosti, které teprve čekají na rozhodnutí.",
     cards: [
       { title: "Spojení", text: "Žádost o spojení musí druhá strana přijmout. Sledování je jednostranné." },
       { title: "Hledání a obnovení", text: "Trychtýř otevře pokročilé hledání. Plná ikona značí nastavené podmínky. Kruhové šipky obnoví kontakty a žádosti." },
@@ -163,8 +163,8 @@ export const helpCatalog: HelpEntry[] = [
   {
     key: "changes-overview",
     sectionId: "changes",
-    sectionTitle: "Moje alba",
-    title: "Moje alba",
+    sectionTitle: "Starší kolekce",
+    title: "Starší kolekce",
     intro: "V albech můžeš ukázat vlastní proměnu pomocí postů a fotografií.",
     cards: [
       { title: "Změny", text: "Otevři existující kolekci nebo založ novou. Vyber název a popis, podle kterých ji později poznáš." },
@@ -187,7 +187,7 @@ export const helpCatalog: HelpEntry[] = [
   {
     key: "challenge-create",
     sectionId: "changes",
-    sectionTitle: "Moje alba",
+    sectionTitle: "Starší kolekce",
     title: "AW výzvy",
     intro: "Výzva porovnává start a cíl, ale nemění oficiální výpočet AW skóre.",
     cards: [
@@ -200,7 +200,7 @@ export const helpCatalog: HelpEntry[] = [
   {
     key: "challenge-list",
     sectionId: "changes",
-    sectionTitle: "Moje alba",
+    sectionTitle: "Starší kolekce",
     title: "Moje výzvy",
     intro: "Seznam uložených výzev a jejich aktuálního stavu.",
     cards: [

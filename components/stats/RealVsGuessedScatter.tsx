@@ -11,6 +11,7 @@
 
 "use client";
 
+import { usePlotWidth } from "./usePlotWidth";
 import React from "react";
 import HelpIconButton from "@/components/HelpIconButton";
 import CloseButton from "@/components/CloseButton";
@@ -137,6 +138,7 @@ function viewLabel(view: AwAgeTrajectoryView) {
 
 export default function RealVsGuessedScatter(props: { view: AwAgeTrajectoryView; tags: string[]; includeExperimental: boolean; refreshKey?: number }) {
   const { view, tags, includeExperimental, refreshKey = 0 } = props;
+  const {width: W, ref: plotRef} = usePlotWidth();
   const [rows, setRows] = React.useState<RealVsGuessedRawRow[]>([]);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -192,6 +194,7 @@ export default function RealVsGuessedScatter(props: { view: AwAgeTrajectoryView;
     const aw = pickAwAge(row);
     if (aw === null) return [];
     return {
+      taken: ymd(row.taken_at),
       x: row.real_age_years,
       y: aw,
       key: `img-${row.id}-${idx}`,
@@ -256,13 +259,13 @@ export default function RealVsGuessedScatter(props: { view: AwAgeTrajectoryView;
   const domainMin = clamp(Math.min(minX, minY), 0, 120);
   const domainMax = clamp(Math.max(maxX, maxY), 1, 120);
 
-  const W = 820;
+
   const padLeft = 56;
   const padRight = 18;
   const padTop = 20;
   const padBottom = 56;
   const plotW = W - padLeft - padRight;
-  const plotH = plotW * 0.75;
+  const plotH = Math.max(180, plotW * 0.75);
   const H = padTop + plotH + padBottom;
 
   const sx = (x: number) => padLeft + ((x - domainMin) / (domainMax - domainMin)) * plotW;
@@ -342,7 +345,8 @@ export default function RealVsGuessedScatter(props: { view: AwAgeTrajectoryView;
           </li>
         ))}
       </ul>
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-auto w-full" role="group" aria-label="Graf AW věku po jednotlivých fotkách">
+      <p className="mt-3 text-sm font-semibold">Počet vyhodnocených fotek v grafu · {data.length}</p>
+      <svg ref={plotRef} viewBox={`0 0 ${W} ${H}`} className="mt-2 h-auto w-full" role="group" aria-label="Graf AW věku po jednotlivých fotkách">
         <SeasonalChartBackground x={padLeft} y={padTop} width={plotW} height={plotH} />
         {ticks.map((t) => (
           <line key={`grid-${t}`} x1={padLeft} y1={sy(t)} x2={padLeft + plotW} y2={sy(t)} stroke="var(--aw-chart-grid)" />
@@ -364,7 +368,7 @@ export default function RealVsGuessedScatter(props: { view: AwAgeTrajectoryView;
         {ticks.map((t) => (
           <g key={`x-${t}`}>
             <line x1={sx(t)} y1={padTop + plotH} x2={sx(t)} y2={padTop + plotH + 6} stroke="var(--aw-chart-axis)" />
-            <text x={sx(t)} y={padTop + plotH + 20} textAnchor="middle" fontSize="11" fill="var(--aw-chart-label)">
+            <text x={sx(t)} y={padTop + plotH + 20} textAnchor="middle" fontSize="12" fill="var(--aw-chart-label)">
               {t}
             </text>
           </g>
@@ -373,7 +377,7 @@ export default function RealVsGuessedScatter(props: { view: AwAgeTrajectoryView;
         {ticks.map((t) => (
           <g key={`y-${t}`}>
             <line x1={padLeft - 6} y1={sy(t)} x2={padLeft} y2={sy(t)} stroke="var(--aw-chart-axis)" />
-            <text x={padLeft - 10} y={sy(t) + 4} textAnchor="end" fontSize="11" fill="var(--aw-chart-label)">
+            <text x={padLeft - 10} y={sy(t) + 4} textAnchor="end" fontSize="12" fill="var(--aw-chart-label)">
               {t}
             </text>
           </g>
@@ -427,6 +431,7 @@ export default function RealVsGuessedScatter(props: { view: AwAgeTrajectoryView;
           );
         })}
       </svg>
+      <details className="my-3 text-sm"><summary className="cursor-pointer py-3 font-semibold text-emerald-700">Zobrazit jako tabulku</summary><div className="max-h-64 overflow-auto"><table className="w-full text-left tabular-nums"><thead><tr><th>Datum</th><th>Skutečný věk</th><th>AW věk</th></tr></thead><tbody>{data.map(d => <tr key={d.key}><td>{d.taken}</td><td>{d.x.toLocaleString("cs-CZ",{maximumFractionDigits:1})}</td><td>{d.y.toLocaleString("cs-CZ",{maximumFractionDigits:1})}</td></tr>)}</tbody></table></div></details>
     </div>
   );
 }

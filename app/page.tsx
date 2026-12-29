@@ -293,7 +293,7 @@ export default function FeedPage() {
       <div id="tipovani" ref={feedContentRef} tabIndex={-1} className="scroll-mt-40 px-1 pb-4 sm:px-4">
         {loading ? <p className="text-slate-600">Načítám…</p> : null}
         {err ? <p className="text-rose-700">{err}</p> : null}
-        {!loading && !err && posts.length === 0 ? <p className="text-slate-600">V této filtraci zatím nic není.</p> : null}
+        {!loading && !err && posts.length === 0 ? <p className="text-slate-600">{filterTags.length || hiddenMode !== "exclude" ? <>Pro tenhle filtr jsme nenašli žádné fotky. <button className="min-h-11 font-semibold text-emerald-700 underline" onClick={() => {setFilterTags([]);setHiddenMode("exclude");}}>Zrušit filtr</button></> : guessedInCurrentBatch >= FEED_BATCH_SIZE ? "Hotovo! Máš otipovanou celou sérii." : "Zatím tu nejsou žádné další fotky. Zkus se podívat později."}</p> : null}
 
         <div className="space-y-4">
           {posts.map((post) => (

@@ -119,8 +119,8 @@
 }
 .story .storySearch input[type=text] {padding-right:46px}
 .story .storySearch form:has(.storyReset) input[type=text] {padding-right:88px}
-.storySearch button {position:absolute;top:1px;right:1px;width:44px;height:44px;display:grid;place-items:center;color:var(--story-green,#047849);border-radius:9px}
-.storySearch button:hover {background:#10986a19}
+.storySearch form button {position:absolute;top:1px;right:1px;width:44px;height:44px;display:grid;place-items:center;color:var(--story-green,#047849);border-radius:9px}
+.storySearch form button:hover {background:#10986a19}
 .storySearch .storyReset {right:44px;font-size:21px}
 .storyPhoto {display:block;width:auto;height:auto;max-width:100%;margin-inline:auto;border-radius:12px}
 .storyBadge {color:var(--story-green,#047849)}

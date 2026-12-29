@@ -203,7 +203,7 @@ body:has(.aw-theme-toggle) .aw-theme-header { padding-right: 3.5rem; }
 :root:not([data-aw-theme]) .aw-auth-surface img[src="/aw-v4.svg"],
 :root[data-aw-theme="dark"] img[src="/aw-v4.svg"] {content:url("/aw-v4-dark.svg");filter:none}
 :root[data-aw-theme="dark"] :is(img[src^="/icons/nav/"], img[src="/icons/action/help.svg"], img[src="/icons/action/refresh.svg"], img[src^="/icons/action/filter-"]) {
-  filter: var(--aw-menu-shadow-filter);
+  filter: brightness(1.5) contrast(.48) brightness(1.55);
 }
 
 :root[data-aw-theme="dark"] .aw-sidebar-scroll::-webkit-scrollbar { width: 6px; }
@@ -337,15 +337,15 @@ body:has(.aw-theme-toggle) .aw-theme-header { padding-right: 3.5rem; }
 .awAgeSplit b{display:block;color:#209516;font-size:32px;line-height:1.15}
 .awAgeSplit>span+span{border-left:1px solid #bdd6c1;padding-left:14px}
 .awAgeSplit+span{display:none}
-.awDaily progress{accent-color:#24b614}
+.awDaily progress{accent-color:var(--aw-progress)}
 .awDaily progress::-webkit-progress-bar{background:#e5ebf2}
-.awDaily progress::-webkit-progress-value{background:#26ba16}
+.awDaily progress::-webkit-progress-value{background:var(--aw-progress)}
 .awFeedTile>div:first-child{width:min(100%,47.25svh,460px);margin:auto}
 .awFeedTile img{object-fit:contain}
 .awTipRow{display:grid;grid-template-columns:74px minmax(0,1fr) auto;align-items:center;gap:16px}
 .awTipRow input[type=text]{font-size:21px;width:100%;height:44px}
 .awTipRow input[type=range]{width:100%;height:44px;accent-color:#25b918;cursor:pointer}
-.awDaily a{background:linear-gradient(115deg,#259f0e,#13820d);border-radius:11px;color:white;font-weight:700;min-height:44px;padding:8px 18px}
+.awDaily a[href="#tipovani"]{background:linear-gradient(115deg,#259f0e,#13820d);border-radius:11px;color:white;font-weight:700;min-height:44px;padding:8px 18px}
 [data-aw-theme=dark] .awFeedSide>div:nth-child(-n+2),[data-aw-theme=dark] .awFeedSide button:has(.awAgeSplit){background:#142133}
 [data-aw-theme=dark] .awAgeSplit,[data-aw-theme=dark] .awAgeSplit b{color:#92ef9b}
 .awFeedTile{container-type:inline-size}
@@ -398,5 +398,72 @@ html { scrollbar-gutter: stable; }
 
 /* Keep the same desktop header height across user sections. */
 @media (min-width: 640px) {
-  .aw-section-heading { min-height: 68px; }
+  .aw-section-heading { min-height:68px; padding-block:12px; }
 }
+
+/* AW hierarchy: solid actions, quiet information, bright progress. */
+:root { --aw-action:#00794d; --aw-progress:#30cc32; --aw-copy:#182840; --aw-meta:#52647a; }
+:root:not([data-aw-theme=dark]) {
+  --color-slate-900:var(--aw-copy);
+  --color-slate-500:var(--aw-meta);
+  --color-emerald-700:var(--aw-action);
+  --color-slate-50:#f3f7f8;
+}
+html body :is(.aw-primary, .awDaily a[href="#tipovani"], .storyPrimary,
+  button[class~="bg-[#32cd32]" i]:not([role=checkbox],.rounded-full), a[class~="bg-[#32cd32]" i],
+  button.bg-emerald-600, a.bg-emerald-600, button.bg-green-500, a.bg-green-500) {
+  background:var(--aw-action) !important; color:white !important;
+  min-height:44px; border-radius:11px; box-shadow:none;
+}
+html body :is(.aw-primary,.awDaily a[href="#tipovani"],.storyPrimary,button[class~="bg-[#32cd32]" i]:not([role=checkbox],.rounded-full),a[class~="bg-[#32cd32]" i]):hover {background:#005e3d !important}
+:where(button,a,summary,input,select,textarea):focus-visible {outline:2px solid #12985e;outline-offset:3px}
+.aw-section-heading, section[aria-label="Doporučený další krok"] {box-shadow:none;background-image:none}
+.aw-section-heading {background-color:var(--color-white)}
+.aw-filter label {min-height:44px}
+html:has(.aw-filter[open]) {overflow:hidden}
+body:has(section[aria-label="Souhlas s analytikou"]) {padding-bottom:min(45dvh,210px)}
+section[aria-label="Doporučený další krok"] {border-top:1px solid var(--color-slate-200);border-radius:0;padding-inline:6px}
+.aw-filter button {min-height:44px}
+[data-aw-theme=dark] .aw-section-heading,[data-aw-theme=dark] .aw-filter {background-color:#142133;color:#edf6fb}
+@media(max-width:767px){
+  .aw-section-heading button:not(.storyPrimary) {position:relative}
+  .aw-section-heading button:not(.storyPrimary)::after {content:"";position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:40px;height:44px}
+  .storyTools .storySearch {display:flex;flex-direction:column;align-items:stretch;gap:6px}
+  .storyTools .storySearch form {width:100%}
+  input:not([type=checkbox],[type=radio]),select,textarea {font-size:16px}
+  label:has([role=checkbox]),label:has(input[type=checkbox]) {min-height:44px}
+}
+
+@media(max-width:767px){
+  body:has(.aw-thread-open) .aw-sidebar-scroll {display:none}
+  .awTipRow {grid-template-columns: auto minmax(0,1fr) 46px;gap:4px 12px}
+  .awTipRow::before {content:"Věk";font-weight:600}
+  .awTipRow input[type=range] {grid-row:2;grid-column:1/-1}
+  .awTipRow input[type=text] {max-width:110px}
+}
+
+@media(max-width:767px){
+  .aw-sidebar-scroll:has(+ main .aw-messages) {order:2}
+  .aw-messages {padding-bottom:0}
+  .aw-messages > div > div:first-child {padding-bottom:0}
+  .aw-sidebar-scroll:has(+ main .aw-messages) aside > div {margin-top:0;padding:0}
+  select[aria-label="Statistika"],select[aria-label="Část sítě"] {border:0;border-bottom:1px solid var(--color-slate-200);border-radius:0;background:transparent;padding-inline:4px}
+}
+.aw-filter :is(select, input) {accent-color:var(--aw-action)}
+.aw-filter select {min-height:44px;max-width:100%;border-radius:10px;padding:8px 12px}
+.aw-filter > div {padding-bottom:0}
+.aw-filter select:enabled:not([multiple]) {box-shadow:inset 0 0 0 1px var(--color-slate-300)}
+select:is([aria-label="Statistika"],[aria-label="Část sítě"]):enabled:not([multiple]) {box-shadow:none;padding-block:6px}
+.aw-profile > div > :is(div,section):first-child {max-width:100%;padding:0}
+.aw-profile :is(select,input,textarea) {max-width:100%}
+.aw-profile .aw-choice-check-row {min-height:44px}
+.aw-profile .aw-choice-check-row [role=checkbox] {position:relative}
+.aw-profile .aw-choice-check-row [role=checkbox]::before {content:"";position:absolute;inset:-12px}
+@media (max-width:767px){
+  .aw-profile h1 {font-size:20px;line-height:1.25}
+  .aw-profile .grid > * {min-width:0}
+}
+.aw-filter::backdrop {background:#0b193366}
+.aw-filter > div {scroll-padding-bottom:72px}
+.aw-filter label {padding-block:4px}
+.aw-filter summary {min-height:44px}

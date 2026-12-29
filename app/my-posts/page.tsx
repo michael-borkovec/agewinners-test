@@ -239,6 +239,8 @@ export default function MyPostsPage() {
     });
   }, [filterTags, visiblePosts]);
 
+  const [editingPost, setEditingPost] = useState<boolean | null>(null);
+  const showEditor = editingPost ?? (!loading && !err && !posts.length && !filterTags.length);
   const isTimelineMode = sortMode === "real_age";
   const isEmpty = isTimelineMode ? timelineItems.length === 0 : sortedPosts.length === 0;
 
@@ -282,7 +284,8 @@ export default function MyPostsPage() {
 
       <div className="p-4">
         <div className="mb-4">
-          <NewPostForm onCreated={reload} />
+          <div className="flex justify-end"><AwButton variant={showEditor ? "tertiary" : "primary"} aria-expanded={showEditor} aria-controls="post-editor" onClick={() => setEditingPost(!showEditor)}>{showEditor ? "Sbalit editor" : "+ Přidat post"}</AwButton></div>
+          <div id="post-editor" hidden={!showEditor}><NewPostForm onCreated={async () => { setEditingPost(false); await reload(); }} /></div>
         </div>
 
         {loading ? <p className="text-slate-600">{TEXT.loading}</p> : null}

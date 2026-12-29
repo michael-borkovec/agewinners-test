@@ -259,14 +259,14 @@ export default function MessagesPage() {
         setMessagesSystemNotice(null);
       } else {
         setThreads([]);
-        const message = threadsResult.reason instanceof Error ? threadsResult.reason.message : "Systém zpráv se nepodarilo nacíst.";
+        const message = threadsResult.reason instanceof Error ? threadsResult.reason.message : "Systém zpráv se nepodařilo načíst.";
         setMessagesSystemNotice(message);
       }
 
       const fallbackThreadId = preferredThreadId ?? threadParam ?? selectedThreadId ?? (safeThreads.length > 0 ? safeThreads[0].threadId : null);
       setSelectedThreadId(fallbackThreadId);
     } catch (e: unknown) {
-      await awAlert((e instanceof Error ? e.message : null) ?? "Zprávy se nepodarilo nacíst.");
+      await awAlert((e instanceof Error ? e.message : null) ?? "Zprávy se nepodařilo načíst.");
     } finally {
       setLoading(false);
     }
@@ -288,7 +288,7 @@ export default function MessagesPage() {
         window.dispatchEvent(new Event("aw-messages-changed"));
       }
     } catch (e: unknown) {
-      await awAlert((e instanceof Error ? e.message : null) ?? "Konverzaci se nepodarilo nacíst.");
+      await awAlert((e instanceof Error ? e.message : null) ?? "Konverzaci se nepodařilo načíst.");
     } finally {
       setMessagesLoading(false);
     }
@@ -432,7 +432,7 @@ export default function MessagesPage() {
       replaceQuery({ thread: threadId, user: null });
       await loadThreads(threadId);
     } catch (e: unknown) {
-      await awAlert((e instanceof Error ? e.message : null) ?? "Chat se nepodarilo otevrít.");
+      await awAlert((e instanceof Error ? e.message : null) ?? "Chat se nepodařilo otevrít.");
     } finally {
       setOpeningThreadForUserId(null);
     }
@@ -469,7 +469,7 @@ export default function MessagesPage() {
       await loadMessages(selectedThreadId);
       window.dispatchEvent(new Event("aw-messages-changed"));
     } catch (e: unknown) {
-      await awAlert((e instanceof Error ? e.message : null) ?? "Zprávu se nepodarilo odeslat.");
+      await awAlert((e instanceof Error ? e.message : null) ?? "Zprávu se nepodařilo odeslat.");
     } finally {
       setSending(false);
     }
@@ -560,12 +560,12 @@ export default function MessagesPage() {
       await toggleMessageReaction({ messageId, emoji });
     } catch (error) {
       setMessages(previousMessages);
-      await awAlert(getErrorMessage(error, "Reakci se nepodarilo uložit."));
+      await awAlert(getErrorMessage(error, "Reakci se nepodařilo uložit."));
     }
   }
 
   return (
-    <div className="w-full pb-4 sm:px-4">
+    <div className="aw-messages w-full pb-4 sm:px-4">
       <div className="rounded-2xl bg-white">
         <div className="pb-4">
           <div>
@@ -597,7 +597,8 @@ export default function MessagesPage() {
           </div>
         </div>
 
-        <section className="flex min-h-[620px] flex-col">
+        <section className={threadParam || openUserId ? "aw-thread-open flex min-h-[60dvh] flex-col" : "hidden md:flex md:min-h-[620px] md:flex-col"}>
+          <button type="button" className="min-h-11 self-start px-4 font-semibold text-emerald-700 md:hidden" onClick={()=>{setSelectedThreadId(null); replaceQuery({thread:null,user:null});}}>← Všechny konverzace</button>
           {!selectedThread ? (
             <div className="flex flex-1 items-start p-5">
               {loading ? (
@@ -842,7 +843,7 @@ export default function MessagesPage() {
                     {replyTarget ? (
                       <div className="overflow-hidden rounded-2xl bg-white">
                         <div className="flex items-start justify-between gap-3 px-4 py-3">
-                          <div className="min-w-0 flex-1 border-l-4 border-sky-500 pl-3">
+                          <div className="min-w-0 break-words flex-1 border-l-4 border-sky-500 pl-3">
                             <div className="text-sm font-semibold text-sky-700">
                               {replyTarget.senderDisplayName ?? (replyTarget.senderUserId === userId ? "Ty" : selectedThreadLabel)}
                             </div>
@@ -868,7 +869,7 @@ export default function MessagesPage() {
                         onChange={(e) => setDraft(normalizeTypedEmoji(e.target.value))}
                         rows={3}
                         placeholder="Napiš zprávu..."
-                        className="min-h-[84px] w-full rounded-2xl border border-slate-300 bg-white py-3 pl-12 pr-4 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                        className="min-h-[52px] md:min-h-[84px] w-full rounded-2xl border border-slate-300 bg-white py-3 pl-12 pr-4 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                       />
 
                       <button

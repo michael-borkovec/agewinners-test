@@ -12,9 +12,9 @@
 
 export default function ProfileLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6">
+    <div className="aw-profile w-full">
       {/* Profile content only (menu lives in LeftSidebar now) */}
-      <main className="min-w-0">{children}</main>
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

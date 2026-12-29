@@ -81,6 +81,8 @@ function contactSchemaErrorMessage() {
 export default function ProfileSocialPage() {return isCloudflareBackend?<SocialEditor/>:<LegacySocialPage/>}
 function LegacySocialPage(){
   const [loading, setLoading] = useState(true);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { if (!saved) return; const timeout = setTimeout(()=>setSaved(false),4000); return () => clearTimeout(timeout); }, [saved]);
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState<MyProfile | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -133,7 +135,7 @@ function LegacySocialPage(){
       const res = await updateMyPersonalProfile(patch);
       if (res.errorMessage) throw new Error(res.errorMessage);
       await loadProfile();
-      await awAlert("Změny uloženy.");
+      setSaved(true);
     } catch (e: unknown) {
       await awAlert(isMissingContactSchemaError(e) ? contactSchemaErrorMessage() : e instanceof Error ? e.message : "Změny se nepodařilo uložit.");
     } finally {
@@ -153,7 +155,7 @@ function LegacySocialPage(){
     <div className="mx-auto max-w-3xl space-y-5 p-6">
       <ProfileHero
         title="Sociální sítě"
-        description="Přidej odkazy na své profily. Kdo je uvidí, nastavíš v sekci Soukromí."
+        description="Odkazy pouze otevřou tvé profily. Účty se tím nepropojí a nic se automaticky nesdílí. Kdo je uvidí, nastavíš v sekci Soukromí."
       />
 
       <ProfileSectionCard title="Profily" description="Web a e-mail patří do profilové karty. Tady nastavuješ jen sociální sítě.">
@@ -174,6 +176,7 @@ function LegacySocialPage(){
         </div>
       </ProfileSectionCard>
 
+      <p role="status" className="text-sm font-semibold text-emerald-700">{saved && "Změny jsou uložené."}</p>
       <AwButton variant="primary" onClick={handleSave} disabled={saving} className="w-full justify-center">
         {saving ? "Ukládám..." : "Uložit změny"}
       </AwButton>

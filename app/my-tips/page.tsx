@@ -108,9 +108,14 @@ function formatCzCount(value: number, forms: [string, string, string]) {
 function formatRevealRemaining(ms: number) {
   if (!Number.isFinite(ms)) return "Odpočet začne po posledním tipu.";
   if(ms<=0)return "Načítám výsledky…";
-  const minutes=Math.ceil(ms/60000);
-  const days=Math.floor(minutes/1440),hours=Math.floor(minutes%1440/60);
-  return "Do odhalení zbývá "+(days?formatCzCount(days,["den","dny","dní"])+" a ":"")+(days||hours?formatCzCount(hours,["hodina","hodiny","hodin"]):"") + (!days?(hours?" a ":"")+formatCzCount(minutes%60,["minuta","minuty","minut"]):"")+".";
+  const minutes = Math.ceil(ms / 60000);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes % 1440 / 60);
+  const parts: string[] = [];
+  if (days) parts.push(formatCzCount(days, ["den", "dny", "dní"]));
+  if (hours) parts.push(formatCzCount(hours, ["hodinu", "hodiny", "hodin"]));
+  if (minutes % 60 && (!days || !hours)) parts.push(formatCzCount(minutes % 60, ["minutu", "minuty", "minut"]));
+  return "Odhalení za " + parts.join(" a ") + ".";
 }
 
 function formatPhotoCount(count: number) {
@@ -992,7 +997,7 @@ export default function MyTipsPage() {
   const [err, setErr] = useState<string | null>(null);
   const [revealDelayDays, setRevealDelayDays] = useState(DEFAULT_POST_REVEAL_DELAY_DAYS);
 
-  const [onlyAlbums, setOnlyAlbums] = useState(false);
+  const [scope, setScope] = useState("vse");
   const [groups, setGroups] = useState<MyTipPostGroup[]>([]);
   const [nextOffset, setNextOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -1021,10 +1026,12 @@ export default function MyTipsPage() {
     ],
     []
   );
-  const albumScopeOptions = useMemo(
+  const scopeOptions = useMemo(
     () => [
       { key: "vse", label: "Vše" },
-      { key: "jen_alba", label: "Pouze alba" },
+      { key: "incomplete", label: "Chybí tipy" },
+      { key: "running", label: "Běží odpočet" },
+      { key: "jen_alba", label: "Pouze starší kolekce" },
     ],
     []
   );
@@ -1422,7 +1429,7 @@ export default function MyTipsPage() {
   const visibleGroups = useMemo(() => {
     let out = groups;
 
-    if (onlyAlbums) out = out.filter((g) => !!g.albumId);
+    if (scope === "jen_alba") out = out.filter((g) => !!g.albumId);
 
     const withMeta = out.map((g) => {
       const revealMeta = getPostRevealMeta({
@@ -1438,12 +1445,13 @@ export default function MyTipsPage() {
       return {
         g,
         status,
+        running: Number.isFinite(revealMeta.remainingMs),
         groupRevealed: revealMeta.groupRevealed,
         identityRevealed: revealMeta.identityRevealed,
       };
     });
 
-    const filteredByStatus = statusFilters.length === 0 ? withMeta : withMeta.filter((x) => statusFilters.includes(x.status));
+    const filteredByStatus = withMeta.filter(x => (!statusFilters.length || statusFilters.includes(x.status)) && (scope !== "incomplete" || (!x.groupRevealed && !x.running)) && (scope !== "running" || (!x.groupRevealed && x.running)));
 
     const visibilityFilterActive = visibilityFilters.filter((x) => x !== "vsechny");
     const filteredByVisibility =
@@ -1477,7 +1485,7 @@ export default function MyTipsPage() {
       .filter((g) => (g.photos ?? []).length > 0);
   }, [
     groups,
-    onlyAlbums,
+    scope,
     filterCats,
     statusFilters,
     visibilityFilters,
@@ -1497,7 +1505,7 @@ export default function MyTipsPage() {
     return ()=>{current=false};
   },[relatedIds]);
 
-  const hasActiveFilter = onlyAlbums || filterCats.length > 0 ||
+  const hasActiveFilter = scope !== "vse" || filterCats.length > 0 ||
     (statusFilters.length > 0 && statusFilters.length < statusOptions.length) ||
     visibilityFilters.some((value) => value !== "vsechny");
 
@@ -1505,7 +1513,7 @@ export default function MyTipsPage() {
     setFilterCats([]);
     setStatusFilters([]);
     setVisibilityFilters([]);
-    setOnlyAlbums(false);
+    setScope("vse");
   }
 
   useEffect(() => {
@@ -1627,13 +1635,12 @@ export default function MyTipsPage() {
         value={filterCats as string[]}
         onChange={(next) => setFilterCats(next as PhotoCategory[])}
         extraTitle="Stav tipu"
-        extraContent={(select) => (
+        extraContent={(select, selected) => (
           <div className="mb-3 space-y-3 text-sm font-semibold text-emerald-700">
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={() => select(statusOptions.map(({ key }) => key))}>Všechny</button>
-              <button type="button" onClick={() => select(["odhalene"])}>Odhalené</button>
-              <button type="button" onClick={() => select(["anonymni", "bez_komentaru"])}>Čekající</button>
-            </div>
+            <select className="min-h-11 w-full" aria-label="Stav tipu" value={selected.length === statusOptions.length || !selected.length ? "all" : selected.length === 1 && selected.includes("odhalene") ? "done" : selected.length === 2 && !selected.includes("odhalene") ? "waiting" : "custom"}
+              onChange={event => select(event.target.value === "all" ? statusOptions.map(o=>o.key) : event.target.value === "done" ? ["odhalene"] : ["anonymni","bez_komentaru"])}>
+              <option value="all">Všechny</option><option value="waiting">Čekající</option><option value="done">Odhalené</option><option value="custom" disabled>Vlastní výběr</option>
+            </select>
             <Link href="/inspirace?tab=publicTips" className="block hover:underline">
               Tipy z veřejných článků →
             </Link>
@@ -1646,10 +1653,10 @@ export default function MyTipsPage() {
         extra2Options={visibilityOptions}
         extra2Value={visibilityFilters as string[]}
         onExtra2Change={(next) => setVisibilityFilters(next as TipVisibilityFilter[])}
-        selectTitle="Typ obsahu"
-        selectOptions={albumScopeOptions}
-        selectValue={onlyAlbums ? "jen_alba" : "vse"}
-        onSelectChange={(next) => setOnlyAlbums(next === "jen_alba")}
+        selectTitle="Upřesnit výběr"
+        selectOptions={scopeOptions}
+        selectValue={scope}
+        onSelectChange={setScope}
         onRefresh={reload}
         showClearAll
         doneButtonClassName="bg-[#32CD32] text-white hover:bg-[#28b828]"
@@ -1671,7 +1678,7 @@ export default function MyTipsPage() {
             text={
               hasActiveFilter
                 ? (hasMore ? "Můžeš načíst další tipy nebo zrušit filtr." : "Zruš filtr a zobraz všechny své tipy.")
-                : "Tady se později objeví posty a alba, u kterých už máš tipování dokončené a můžeš se vrátit k výsledkům."
+                : "Po prvním tipu tu najdeš své tipy i jejich výsledky."
             }
             action={
               hasActiveFilter ? (
@@ -1712,8 +1719,8 @@ export default function MyTipsPage() {
 
             const albumBadgeText = isAlbum
               ? groupRevealed
-                ? `Album${g.albumTitle ? ` • ${g.albumTitle}` : ""}`
-                : "Album (anonymní)"
+                ? `Starší kolekce${g.albumTitle ? ` • ${g.albumTitle}` : ""}`
+                : "Anonymní kolekce"
               : null;
 
             const layoutRows = buildLayoutRows(g.photos, (photo) => !!isPortraitByImageId[Number((photo as any).imageId)]);
@@ -1752,7 +1759,7 @@ export default function MyTipsPage() {
                       {headerTitle ? <div className="mt-0.5 text-sm font-semibold text-slate-900">{headerTitle}</div> : null}
 
                       {!groupRevealed ? (
-                        <div className="mt-0.5 text-sm font-bold text-slate-900">
+                        <div className="mt-0.5 text-sm font-bold text-emerald-700">
                           {formatRevealRemaining(postRevealRemainingMs)}
                         </div>
                       ) : null}

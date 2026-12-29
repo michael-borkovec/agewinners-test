@@ -19,7 +19,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useRef, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import AwButton from "@/components/AwButton";
 import CloseButton from "@/components/CloseButton";
@@ -53,7 +53,7 @@ export function SectionHeaderFilter(props: {
 
   /** optional second group */
   extraTitle?: string;
-  extraContent?: (select: (keys: string[]) => void) => ReactNode;
+  extraContent?: (select: (keys: string[]) => void, selected: string[]) => ReactNode;
   extraOptions?: FilterOption[];
   extraValue?: string[];
   onExtraChange?: (next: string[]) => void;
@@ -405,7 +405,7 @@ function FilterModal(props: {
   onChange: (next: string[]) => void;
 
   extraTitle?: string;
-  extraContent?: (select: (keys: string[]) => void) => ReactNode;
+  extraContent?: (select: (keys: string[]) => void, selected: string[]) => ReactNode;
   extraOptions?: FilterOption[];
   extraValue?: string[];
   onExtraChange?: (next: string[]) => void;
@@ -462,26 +462,7 @@ function FilterModal(props: {
   });
   const [draftSelect, setDraftSelect] = useState<string>(selectValue);
 
-  useEffect(() => {
-    setDraftMain(value.length === 0 ? allMainKeys : value);
-  }, [value, allMainKeys]);
-
-  useEffect(() => {
-    setDraftExtra(extraEmptyMeansAll && extraValue.length === 0 ? allExtraKeys : extraValue);
-  }, [extraValue, allExtraKeys, extraEmptyMeansAll]);
-
-  useEffect(() => {
-    if (extra2Options.length === 0) {
-      setDraftExtra2([]);
-      return;
-    }
-    setDraftExtra2(extra2Value.length === 0 ? ["vsechny"] : extra2Value);
-  }, [extra2Value, extra2Options.length]);
-
-  useEffect(() => {
-    setDraftSelect(selectValue);
-  }, [selectValue]);
-
+  // The dialog mounts on each open. Keep edits local until Apply.
   function toggleInList(list: string[], key: string) {
     return list.includes(key) ? list.filter((x) => x !== key) : [...list, key];
   }
@@ -513,7 +494,15 @@ function FilterModal(props: {
     onClose();
   }
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
+
   function handleShowAll() {
+    if (selectOptions.length) setDraftSelect(selectOptions[0].key);
     setDraftMain(allMainKeys);
     setDraftExtra(allExtraKeys);
     setDraftExtra2(extra2Options.length > 0 ? ["vsechny"] : []);
@@ -521,8 +510,6 @@ function FilterModal(props: {
 
   function handleClearAll() {
     setDraftMain([]);
-    setDraftExtra([]);
-    setDraftExtra2([]);
   }
 
   function toggleMain(key: string) {
@@ -545,7 +532,7 @@ function FilterModal(props: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 md:items-center">
+    <dialog ref={dialog} onCancel={onClose} aria-label={title} className="aw-filter m-auto w-[calc(100%_-_1rem)] max-w-4xl rounded-2xl bg-white text-slate-900 backdrop:bg-black/40">
       <div className="max-h-[calc(100dvh-2rem)] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 shadow-xl md:p-5">
         <div className="rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
@@ -555,8 +542,8 @@ function FilterModal(props: {
         </div>
 
         {hint && <p className="mt-3 text-sm text-slate-700">{hint}</p>}
-        <div className="mt-4 grid grid-cols-1 items-start gap-4 md:grid-cols-[2fr_1fr]">
-          <div className="rounded-2xl bg-white p-4 shadow-sm">
+        <div className="mt-4 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+          <div className="border-t border-slate-200 py-3">
             <div className="mb-3 text-sm font-semibold text-slate-900">{mainTitle ?? "Kategorie"}</div>
 
             <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
@@ -569,37 +556,37 @@ function FilterModal(props: {
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2">
-              <AwButton type="button" onClick={handleShowAll} variant="secondary">
-                Zobrazit vše
+              <AwButton type="button" onClick={() => setDraftMain(allMainKeys)} variant="secondary">
+                Všechny kategorie
               </AwButton>
 
               {showClearAll ? (
                 <AwButton type="button" onClick={handleClearAll} variant="tertiary">
-                  Odznačit vše
+                  Odznačit kategorie
                 </AwButton>
               ) : null}
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div className={extraContent ? "space-y-4 order-first" : "space-y-4"}>
             {extraOptions.length > 0 ? (
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="border-t border-slate-200 py-3">
                 <div className="mb-3 text-sm font-semibold text-slate-900">{extraTitle ?? "Další filtr"}</div>
-                {extraContent?.(setDraftExtra)}
+                {extraContent?.(setDraftExtra, draftExtra)}
 
-                <div className="space-y-2">
+                <details open={extraContent ? undefined : true} className="space-y-2"><summary className={extraContent ? "cursor-pointer py-2 text-sm" : "hidden"}>Podrobné stavy</summary>
                   {extraOptions.map((o) => (
                     <label key={o.key} className="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-sm text-slate-700 hover:bg-emerald-50/70">
                       <input type="checkbox" checked={draftExtra.includes(o.key)} onChange={() => toggleExtra(o.key)} className="accent-[#32CD32]" />
                       <span>{o.label}</span>
                     </label>
                   ))}
-                </div>
+                </details>
               </div>
             ) : null}
 
             {extra2Options.length > 0 ? (
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="border-t border-slate-200 py-3">
                 <div className="mb-3 text-sm font-semibold text-slate-900">{extra2Title ?? "Další filtr"}</div>
 
                 <div className="space-y-2">
@@ -614,7 +601,7 @@ function FilterModal(props: {
             ) : null}
 
             {selectOptions.length > 0 ? (
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="border-t border-slate-200 py-3">
                 <div className="mb-3 text-sm font-semibold text-slate-900">{selectTitle ?? "Výběr"}</div>
                 <select
                   value={draftSelect}
@@ -630,25 +617,13 @@ function FilterModal(props: {
               </div>
             ) : null}
 
-            <div className="self-start">
-              <div className="flex flex-col gap-3">
-              <AwButton type="button" onClick={handleDone} variant="primary" className={doneButtonClassName}>
-                Hotovo
-              </AwButton>
-
-              <AwButton type="button" onClick={onClose} variant="tertiary">
-                Zavřít
-              </AwButton>
-              </div>
-            </div>
           </div>
         </div>
+        <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white py-2">
+          <AwButton type="button" onClick={handleShowAll} variant="tertiary">Zrušit filtry</AwButton>
+          <AwButton type="button" onClick={handleDone} variant="primary" className={doneButtonClassName}>Použít</AwButton>
+        </div>
       </div>
-    </div>
+    </dialog>
   );
 }
-
-
-
-
-

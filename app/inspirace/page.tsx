@@ -53,6 +53,7 @@ function ArticleViews({member,tab,select}: {
 export default function Inspiration() {
   const [query, setQuery] = useState<string | null>(null),
     [result, setResult] = useState<Result>(),
+    [topicsOpen, setTopicsOpen] = useState(false),
     [writing, setWriting] = useState(false),
     [error, setError] = useState(""),
     [rev, setRev] = useState(0);
@@ -146,7 +147,6 @@ export default function Inspiration() {
           <a href="/login">AgeWinners · Přihlásit se</a>
         )}
       </div>
-      <div id="storyConsent" className="empty:hidden" />
       {writing ? (
         <InspirationEditor
           draft={id ? result?.items[0] : undefined}
@@ -163,7 +163,8 @@ export default function Inspiration() {
               )}
               <ArticleViews member={member} tab={tab} select={value => change("tab",value)} />
               <div className="storySearch">
-                <select
+                <button type="button" className="flex min-h-11 items-center gap-2 font-semibold md:hidden" aria-expanded={topicsOpen} aria-controls="aw-topics" onClick={()=>setTopicsOpen(!topicsOpen)}><img alt="" width="20" src={params.get("topic") ? "/icons/action/filter-full.svg" : "/icons/action/filter-empty.svg"}/>{params.get("topic") || "Filtrovat podle tématu"}</button>
+                <select id="aw-topics" className={topicsOpen ? "" : "max-md:!hidden"}
                   aria-label="Téma"
                   value={params.get("topic") || ""}
                   onChange={(e) => change("topic", e.target.value)}

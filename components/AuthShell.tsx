@@ -916,7 +916,7 @@ export default function AuthShell({ children }: AuthShellProps) {
 
   const counts=useArticleCounts(pathname || "/", activeUserId);
   const showSidebarOnMobile =
-    pathname === "/messages" || pathname === "/network" || pathname === "/stats" || isProfileSidebarRoute(pathname);
+    pathname === "/messages" || isProfileSidebarRoute(pathname);
   const isAdminRoute = Boolean(pathname?.startsWith("/admin"));
 
   async function handleLogout() {

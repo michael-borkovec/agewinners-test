@@ -11,6 +11,7 @@
 
 "use client";
 
+import { usePlotWidth } from "./usePlotWidth";
 import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { getMyAwAgeTrajectory, getMyRealVsGuessedRows, type AwAgeTrajectoryRow, type AwAgeTrajectoryView } from "@/lib/api/stats";
@@ -134,6 +135,7 @@ export default function AwAgeTrajectoryChart(props: {
   const activeTags = useMemo(() => (tagKey ? tagKey.split("|").filter(Boolean) : []), [tagKey]);
   const usesDailySnapshots = isCloudflareBackend && view === "50d" && activeTags.length === 0 && !includeExperimental;
   const usesHistoricalWindows = isCloudflareBackend && view !== "50d";
+  const {width: W, ref: plotRef} = usePlotWidth();
   const [rows, setRows] = useState<AwAgeTrajectoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -238,8 +240,8 @@ export default function AwAgeTrajectoryChart(props: {
     return <div className="py-4 text-sm text-slate-600">Zatím nejsou data pro graf.</div>;
   }
 
-  const W = 860;
-  const H = 430;
+
+  const H = Math.min(430, Math.max(245, W * 0.62));
   const padLeft = 64;
   const padRight = 18;
   const padTop = 20;
@@ -266,7 +268,7 @@ export default function AwAgeTrajectoryChart(props: {
   const firstValidX = Math.min(...drawableRows.map((row) => dateXAxis ? row.point_time_ms : row.real_age_chart));
   const hasLeadingGap = firstValidX > minX;
 
-  const xTicks = dateXAxis ? buildDateTicks(chartRows) : buildTicks(minX, maxX, 6);
+  const xTicks = dateXAxis ? buildDateTicks(chartRows, W < 450 ? 3 : 6) : buildTicks(minX, maxX, W < 450 ? 3 : 6);
   const yTicks = buildTicks(minY, maxY, 6);
 
   const awSeries = chartRows.map((r) => ({
@@ -310,7 +312,8 @@ export default function AwAgeTrajectoryChart(props: {
 
   return (
     <>
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 h-auto w-full" role="img" aria-label="Tvůj AW věk v čase">
+      <p className="mt-3 text-sm font-semibold">Poslední vyhodnocený AW věk v grafu · {drawableRows.at(-1)?.aw_age_at_point?.toLocaleString("cs-CZ",{maximumFractionDigits:1}) ?? "—"}</p>
+      <svg ref={plotRef} viewBox={`0 0 ${W} ${H}`} className="mt-4 h-auto w-full" role="img" aria-label="Tvůj AW věk v čase">
         <SeasonalChartBackground x={padLeft} y={padTop} width={plotW} height={plotH} split />
         {yTicks.map((t) => (
           <line key={`grid-y-${t}`} x1={padLeft} y1={sy(t)} x2={padLeft + plotW} y2={sy(t)} stroke="var(--aw-chart-grid)" strokeWidth={1} />
@@ -340,7 +343,7 @@ export default function AwAgeTrajectoryChart(props: {
         {yTicks.map((t) => (
           <g key={`y-tick-${t}`}>
             <line x1={padLeft - 6} y1={sy(t)} x2={padLeft} y2={sy(t)} stroke="var(--aw-chart-axis)" />
-            <text x={padLeft - 10} y={sy(t) + 4} textAnchor="end" fontSize="11" fill="var(--aw-chart-label)">
+            <text x={padLeft - 10} y={sy(t) + 4} textAnchor="end" fontSize="12" fill="var(--aw-chart-label)">
               {t}
             </text>
           </g>
@@ -351,7 +354,7 @@ export default function AwAgeTrajectoryChart(props: {
           return (
             <g key={`x-tick-${t}`}>
               <line x1={x} y1={padTop + plotH} x2={x} y2={padTop + plotH + 6} stroke="var(--aw-chart-axis)" />
-              <text x={x} y={padTop + plotH + 20} textAnchor="middle" fontSize="11" fill="var(--aw-chart-label)">
+              <text x={x} y={padTop + plotH + 20} textAnchor="middle" fontSize="12" fill="var(--aw-chart-label)">
                 {dateXAxis ? formatDateTick(t, view) : fmt1(t)}
               </text>
             </g>
@@ -438,6 +441,7 @@ export default function AwAgeTrajectoryChart(props: {
           );
         })}
       </svg>
+      <details className="my-3 text-sm"><summary className="cursor-pointer py-3 font-semibold text-emerald-700">Zobrazit jako tabulku</summary><div className="max-h-64 overflow-auto"><table className="w-full text-left tabular-nums"><thead><tr><th>Datum</th><th>Skutečný věk</th><th>AW věk</th></tr></thead><tbody>{chartRows.map((r,i) => <tr key={i}><td>{new Date(r.point_date).toLocaleDateString("cs-CZ")}</td><td>{r.real_age_chart.toLocaleString("cs-CZ",{maximumFractionDigits:1})}</td><td>{hasValidAwPoint(r) ? r.aw_age_at_point?.toLocaleString("cs-CZ",{maximumFractionDigits:1}) : "—"}</td></tr>)}</tbody></table></div></details>
 
       <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-600">
         <div className="inline-flex items-center gap-2">

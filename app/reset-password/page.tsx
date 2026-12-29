@@ -35,8 +35,8 @@ export default function ResetPasswordPage() {
     event.preventDefault();
     setError(null);
 
-    if (password.length < 6) {
-      setError("Nové heslo musí mít alespoň 6 znaků.");
+    if (password.length < 8) {
+      setError("Nové heslo musí mít alespoň 8 znaků.");
       return;
     }
 
@@ -93,7 +93,7 @@ export default function ResetPasswordPage() {
                   className="w-full rounded-lg border border-white/20 bg-white/78 px-4 py-3 text-slate-950 outline-none transition placeholder:text-slate-500 focus:border-[#32CD32] focus:bg-white focus:ring-2 focus:ring-[#32CD32]/40"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="min. 6 znaků"
+                  placeholder="min. 8 znaků"
                   autoComplete="new-password"
                 />
               </div>
