@@ -1,5 +1,6 @@
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import ContextHelp from "@/components/help/ContextHelp";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
@@ -132,7 +133,7 @@ function safeNumber(value: unknown): number | null {
 
 function formatDate(value: string | null | undefined, fallback = "—") {
   if (!value) return fallback;
-  const d = new Date(value);
+  const d = eventDate(value);
   if (Number.isNaN(d.getTime())) return String(value);
   return d.toLocaleDateString("cs-CZ");
 }
@@ -150,8 +151,8 @@ function isCategoryFilter(value: string | null): value is CategoryFilter {
 }
 
 function compareIsoDesc(a: string | null | undefined, b: string | null | undefined) {
-  const ta = a ? new Date(a).getTime() : 0;
-  const tb = b ? new Date(b).getTime() : 0;
+  const ta = a ? eventDate(a).getTime() : 0;
+  const tb = b ? eventDate(b).getTime() : 0;
   return tb - ta;
 }
 

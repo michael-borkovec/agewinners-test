@@ -15,6 +15,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import ContextHelp from "@/components/help/ContextHelp";
 import Link from "next/link";
 import React from "react";
@@ -401,7 +402,7 @@ export default function PhotoStatsPage() {
       // timeline chronological (include id for click->highlight)
       const pts: TimelinePoint[] = [...raw]
         .slice()
-        .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+        .sort((a, b) => eventDate(a.created_at).getTime() - eventDate(b.created_at).getTime())
         .map((x) => ({ id: x.id, guessedAge: x.guessed_age, createdAt: x.created_at }));
 
       setGuesses(raw); // newest -> oldest

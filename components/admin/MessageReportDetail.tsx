@@ -11,6 +11,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import { useEffect, useState } from "react";
 import {
   adminGetMessageReport,
@@ -20,7 +21,7 @@ import {
 
 function formatDateTime(value: string | null | undefined) {
   if (!value) return "-";
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return String(value);
   return date.toLocaleString("cs-CZ");
 }

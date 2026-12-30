@@ -10,6 +10,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import ContextHelp from "@/components/help/ContextHelp";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import { useEffect, useState } from "react";
@@ -40,7 +41,7 @@ async function promptOptionalMessage(title: string) {
 }
 
 function formatDateTime(value: string) {
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleString("cs-CZ");
 }

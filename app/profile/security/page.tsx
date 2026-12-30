@@ -13,6 +13,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import PasswordInput from "@/components/PasswordInput";
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -26,7 +27,7 @@ import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 
 function formatDate(value: string | null | undefined) {
   if (!value) return "—";
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return "—";
   return date.toLocaleString("cs-CZ");
 }

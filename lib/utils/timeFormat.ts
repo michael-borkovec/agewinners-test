@@ -11,9 +11,17 @@
  * - app/network/page
  */
 
+// D1 CURRENT_TIMESTAMP is UTC. Preserve dates, local form values and explicit offsets.
+export function eventDate(value: string | number) {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value)) {
+    return new Date(value.replace(" ", "T") + "Z");
+  }
+  return new Date(value);
+}
+
 function parseDate(value: string | null | undefined): Date | null {
   if (!value) return null;
-  const date = new Date(value);
+  const date = eventDate(value);
   return Number.isNaN(date.getTime()) ? null : date;
 }
 

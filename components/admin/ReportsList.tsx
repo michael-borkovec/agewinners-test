@@ -7,6 +7,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import RefreshIconButton from "@/components/RefreshIconButton";
@@ -99,7 +100,7 @@ export default function ReportsList() {
                   </div>
                 </div>
 
-                <div className="shrink-0 text-xs text-slate-500">{new Date(r.created_at).toLocaleString()}</div>
+                <div className="shrink-0 text-xs text-slate-500">{eventDate(r.created_at).toLocaleString()}</div>
               </Link>
             ))}
           </div>

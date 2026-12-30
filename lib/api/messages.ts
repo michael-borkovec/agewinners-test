@@ -15,6 +15,7 @@
  * - lib/api/network.ts
  */
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import { isDemoBrowserSession } from "@/lib/demo-account";
 import { supabase } from "@/lib/supabaseClient";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
@@ -240,8 +241,8 @@ function compareThreads(a: MessageThreadListItem, b: MessageThreadListItem) {
   const bRank = b.unreadCount > 0 ? 0 : 1;
   if (aRank !== bRank) return aRank - bRank;
 
-  const aTime = a.lastMessageCreatedAt ? new Date(a.lastMessageCreatedAt).getTime() : 0;
-  const bTime = b.lastMessageCreatedAt ? new Date(b.lastMessageCreatedAt).getTime() : 0;
+  const aTime = a.lastMessageCreatedAt ? eventDate(a.lastMessageCreatedAt).getTime() : 0;
+  const bTime = b.lastMessageCreatedAt ? eventDate(b.lastMessageCreatedAt).getTime() : 0;
   if (aTime !== bTime) return bTime - aTime;
 
   return b.threadId - a.threadId;
@@ -565,7 +566,7 @@ async function listMyMessageThreadsDirect(): Promise<MessageThreadListItem[]> {
     const lastMessage = latestMessages.get(thread.id);
     const unreadCount = unreadMap.get(thread.id) ?? 0;
     const otherLastSeenAt = otherUserId ? (presenceMap.get(otherUserId) ?? null) : null;
-    const otherLastSeenMs = otherLastSeenAt ? new Date(otherLastSeenAt).getTime() : 0;
+    const otherLastSeenMs = otherLastSeenAt ? eventDate(otherLastSeenAt).getTime() : 0;
     const blockingState = otherUserId ? (blockingStateMap.get(otherUserId) ?? { isBlockedByMe: false, hasBlocking: false }) : { isBlockedByMe: false, hasBlocking: false };
 
     return {

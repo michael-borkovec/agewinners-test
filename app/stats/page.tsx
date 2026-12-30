@@ -8,6 +8,7 @@
  */
 
 "use client";
+import { eventDate } from "@/lib/utils/timeFormat";
 import SourceStats from "@/components/social/SourceStats";
 import {withSource} from "@/lib/social/sources";
 import {AgeProgress} from "@/components/AgeProgress";
@@ -276,13 +277,13 @@ function getStatsSectionId(value: string | null): StatsSectionId {
 }
 
 function formatDateCZ(iso: string) {
-  const d = new Date(iso);
+  const d = eventDate(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString("cs-CZ");
 }
 
 function formatDayOfMonthCZ(iso: string) {
-  const d = new Date(iso);
+  const d = eventDate(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return String(d.getDate());
 }
@@ -1410,7 +1411,7 @@ function TrafficSummaryCard({ label, value, loading }: { label: string; value: n
 }
 
 function formatVisitDateTime(value: string) {
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return value || "—";
   return date.toLocaleString("cs-CZ", {
     day: "2-digit",
@@ -3020,7 +3021,7 @@ function PowerScoreStatsSection({
 
 function formatReferralDate(value: string | null) {
   if (!value) return "—";
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return "—";
   return date.toLocaleDateString("cs-CZ");
 }
@@ -3410,13 +3411,13 @@ function TopAwInfluencePostsTable({
       const bNumber = typeof bValue === "number" && Number.isFinite(bValue) ? bValue : null;
 
       if (aNumber === null && bNumber === null) {
-        return new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime();
+        return eventDate(b.createdAt ?? 0).getTime() - eventDate(a.createdAt ?? 0).getTime();
       }
       if (aNumber === null) return 1;
       if (bNumber === null) return -1;
 
       const metricSort = sortDirection === "asc" ? aNumber - bNumber : bNumber - aNumber;
-      return metricSort || new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime();
+      return metricSort || eventDate(b.createdAt ?? 0).getTime() - eventDate(a.createdAt ?? 0).getTime();
     });
   }, [rows, sortKey, sortDirection]);
 

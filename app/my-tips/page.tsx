@@ -20,6 +20,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import ContextHelp from "@/components/help/ContextHelp";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
@@ -64,14 +65,14 @@ import { formatAbsoluteUiTimestamp, formatRelativeUiTimestamp } from "@/lib/util
 
 function formatCommentDateCZ(iso: string | null | undefined) {
   if (!iso) return "—";
-  const d = new Date(iso);
+  const d = eventDate(iso);
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleString("cs-CZ");
 }
 
 function formatTipTimestampLabel(value: string | null | undefined) {
   if (!value) return "Datum tipu: —";
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return `Datum tipu: ${value}`;
 
   const diffMs = Date.now() - date.getTime();
@@ -247,7 +248,7 @@ function getPostRevealMeta(params: {
 }): PostRevealMeta {
   const first=params.photos[0];
   if(first?.contentRevealed!==undefined){
-    return {latestGuessAtMs:Date.parse(first.createdAt??""),groupRevealed:first.contentRevealed,identityRevealed:!!first.identityRevealed,remainingMs:first.opens==null?Infinity:Math.max(0,first.opens-params.nowMs)};
+    return {latestGuessAtMs:eventDate(first.createdAt??"").getTime(),groupRevealed:first.contentRevealed,identityRevealed:!!first.identityRevealed,remainingMs:first.opens==null?Infinity:Math.max(0,first.opens-params.nowMs)};
   }
   if (params.isPrivilegedViewer) {
     return {
@@ -259,7 +260,7 @@ function getPostRevealMeta(params: {
   }
 
   const guessTimes = params.photos
-    .map((photo) => (photo.createdAt ? new Date(photo.createdAt).getTime() : Number.NaN))
+    .map((photo) => (photo.createdAt ? eventDate(photo.createdAt).getTime() : Number.NaN))
     .filter((value) => Number.isFinite(value));
 
   if (guessTimes.length === 0) {
@@ -1734,7 +1735,7 @@ export default function MyTipsPage() {
             const lastTipAt = revealSourcePhotos.reduce<string | null>((latest, photo) => {
               if (!photo.createdAt) return latest;
               if (!latest) return photo.createdAt;
-              return new Date(photo.createdAt).getTime() > new Date(latest).getTime() ? photo.createdAt : latest;
+              return eventDate(photo.createdAt).getTime() > eventDate(latest).getTime() ? photo.createdAt : latest;
             }, null);
             const lastTipText = formatRelativeUiTimestamp(lastTipAt);
             const postRevealRemainingMs = revealMeta.remainingMs;

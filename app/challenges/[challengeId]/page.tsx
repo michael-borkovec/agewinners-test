@@ -7,6 +7,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import ContextHelp from "@/components/help/ContextHelp";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -16,7 +17,7 @@ import { formatAwScore } from "@/lib/aw/score";
 
 function formatDate(value: string | null | undefined) {
   if (!value) return "—";
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString("cs-CZ");
 }

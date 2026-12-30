@@ -7,6 +7,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import { useEffect, useState } from "react";
 import { adminGetImageReport, adminResolveImageReport, type AdminReportDetail } from "@/lib/api/adminReports";
 
@@ -115,7 +116,7 @@ export default function ReportDetail({ reportId }: { reportId: string }) {
           <div className="pt-2 text-xs text-slate-600">
             Reporter: <span className="font-semibold text-slate-800">{row.reporter_display_name ?? row.reporter_user_id}</span>
             {" • "}
-            Vytvořeno: <span className="font-semibold text-slate-800">{new Date(row.created_at).toLocaleString()}</span>
+            Vytvořeno: <span className="font-semibold text-slate-800">{eventDate(row.created_at).toLocaleString()}</span>
           </div>
         </div>
 
@@ -152,7 +153,7 @@ export default function ReportDetail({ reportId }: { reportId: string }) {
         ) : (
           <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
             <div>
-              Vyřešeno: <span className="font-semibold">{row.resolved_at ? new Date(row.resolved_at).toLocaleString() : "—"}</span>
+              Vyřešeno: <span className="font-semibold">{row.resolved_at ? eventDate(row.resolved_at).toLocaleString() : "—"}</span>
             </div>
             {row.resolution_note ? (
               <div className="mt-1">

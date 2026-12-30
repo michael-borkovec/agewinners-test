@@ -15,6 +15,7 @@
  * - Image-level visibility is NOT used here anymore
  */
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import { supabase } from "@/lib/supabaseClient";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
 import { DEFAULT_POST_REVEAL_DELAY_DAYS, getPostRevealDelayDays } from "@/lib/api/appSettings";
@@ -121,7 +122,7 @@ function msFromDays(days: number) {
 function isPostContentRevealed(photos: MyTipPhotoRow[], revealDelayDays: number, privileged: boolean) {
   if (privileged) return true;
   const guessTimes = photos
-    .map((photo) => (photo.createdAt ? new Date(photo.createdAt).getTime() : Number.NaN))
+    .map((photo) => (photo.createdAt ? eventDate(photo.createdAt).getTime() : Number.NaN))
     .filter((value) => Number.isFinite(value));
   if (guessTimes.length === 0) return false;
   return Date.now() >= Math.max(...guessTimes) + msFromDays(revealDelayDays);

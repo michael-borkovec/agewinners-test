@@ -10,6 +10,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -35,7 +36,7 @@ import AdminSectionNav from "@/components/admin/AdminSectionNav";
 
 function formatDateTime(value: string | null | undefined) {
   if (!value) return "—";
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return String(value);
   return date.toLocaleString("cs-CZ");
 }

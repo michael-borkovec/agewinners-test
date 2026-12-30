@@ -24,6 +24,7 @@
  */
 
 "use client";
+import { eventDate } from "@/lib/utils/timeFormat";
 import PasswordInput from "@/components/PasswordInput";
 import {LevelSettings} from "@/components/LevelSettings";
 
@@ -129,19 +130,19 @@ function cx(...classes: Array<string | false | null | undefined>) {
 
 function formatDateTime(iso: string | null | undefined) {
   if (!iso) return "—";
-  const d = new Date(iso);
+  const d = eventDate(iso);
   return d.toLocaleString("cs-CZ");
 }
 
 function formatDate(iso: string | null | undefined) {
   if (!iso) return "—";
-  const d = new Date(iso);
+  const d = eventDate(iso);
   return d.toLocaleDateString("cs-CZ");
 }
 
 function formatShortDate(iso: string | null | undefined) {
   if (!iso) return "—";
-  const d = new Date(iso);
+  const d = eventDate(iso);
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleDateString("cs-CZ", {
     day: "2-digit",
@@ -634,7 +635,7 @@ function UsersPanel() {
     }
 
     function compareDate(a: string | null | undefined, b: string | null | undefined) {
-      return (a ? new Date(a).getTime() : 0) - (b ? new Date(b).getTime() : 0);
+      return (a ? eventDate(a).getTime() : 0) - (b ? eventDate(b).getTime() : 0);
     }
 
     list.sort((a, b) => {

@@ -15,6 +15,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import ContextHelp from "@/components/help/ContextHelp";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
@@ -57,14 +58,14 @@ function getErrorMessage(error: unknown, fallback: string) {
 
 function formatDateTime(value: string | null | undefined) {
   if (!value) return "-";
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return String(value);
   return date.toLocaleString("cs-CZ");
 }
 
 function formatReadReceipt(value: string | null | undefined) {
   if (!value) return "";
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return String(value);
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");

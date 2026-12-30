@@ -10,6 +10,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -93,7 +94,7 @@ function getRealAgeValue(image: UiPostImage): number | null {
 
 function formatTooltipDate(value?: string | null): string {
   if (!value) return "";
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleDateString("cs-CZ", {
     day: "2-digit",

@@ -8,6 +8,7 @@
  */
 
 "use client";
+import { eventDate } from "@/lib/utils/timeFormat";
 import {AgeBadge,type Community} from "@/components/AgeBadge";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -248,7 +249,7 @@ function joinList(a?: string[] | null, b?: string[] | null): string[] {
 
 function formatDateCZ(value: string | null | undefined) {
   if (!value) return "—";
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return String(value);
   return date.toLocaleDateString("cs-CZ");
 }

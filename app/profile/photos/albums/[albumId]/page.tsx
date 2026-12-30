@@ -12,6 +12,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import ContextHelp from "@/components/help/ContextHelp";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -58,7 +59,7 @@ function fmt1(v: number | null, fallback = "—") {
 
 function fmtDate(iso: string | null) {
   if (!iso) return "—";
-  const d = new Date(iso);
+  const d = eventDate(iso);
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleDateString("cs-CZ");
 }
@@ -261,8 +262,8 @@ export default function AlbumPhotosPage() {
           if (createdAt) {
             if (!cur.maxIso) cur.maxIso = createdAt;
             else {
-              const curT = new Date(cur.maxIso).getTime();
-              const newT = new Date(createdAt).getTime();
+              const curT = eventDate(cur.maxIso).getTime();
+              const newT = eventDate(createdAt).getTime();
               if (Number.isFinite(newT) && (!Number.isFinite(curT) || newT > curT)) cur.maxIso = createdAt;
             }
           }

@@ -6,6 +6,7 @@
  */
 
 "use client";
+import { eventDate } from "@/lib/utils/timeFormat";
 import {AgeBadge,type Community} from "@/components/AgeBadge";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -209,7 +210,7 @@ function average(values: number[]) {
 
 function formatDateCZ(value: string | null | undefined) {
   if (!value) return "—";
-  const date = new Date(value);
+  const date = eventDate(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString("cs-CZ");
 }

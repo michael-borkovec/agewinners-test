@@ -16,6 +16,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import ContextHelp from "@/components/help/ContextHelp";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -114,8 +115,8 @@ function compareNullableIso(a: string | null, b: string | null, dir: "asc" | "de
   if (!a) return 1;
   if (!b) return -1;
 
-  const ta = new Date(a).getTime();
-  const tb = new Date(b).getTime();
+  const ta = eventDate(a).getTime();
+  const tb = eventDate(b).getTime();
 
   if (!Number.isFinite(ta) && !Number.isFinite(tb)) return 0;
   if (!Number.isFinite(ta)) return 1;
@@ -318,8 +319,8 @@ export default function ProfilePhotosPage() {
           if (createdAt) {
             if (!cur.maxIso) cur.maxIso = createdAt;
             else {
-              const curT = new Date(cur.maxIso).getTime();
-              const newT = new Date(createdAt).getTime();
+              const curT = eventDate(cur.maxIso).getTime();
+              const newT = eventDate(createdAt).getTime();
               if (Number.isFinite(newT) && (!Number.isFinite(curT) || newT > curT)) cur.maxIso = createdAt;
             }
           }
@@ -527,7 +528,7 @@ export default function ProfilePhotosPage() {
           const post = postById.get(postId);
           const postCreatedAt = post?.created_at ? String(post.created_at) : null;
           if (postCreatedAt) {
-            if (!cur.latestPostAt || new Date(postCreatedAt).getTime() > new Date(cur.latestPostAt).getTime()) {
+            if (!cur.latestPostAt || eventDate(postCreatedAt).getTime() > eventDate(cur.latestPostAt).getTime()) {
               cur.latestPostAt = postCreatedAt;
             }
           }

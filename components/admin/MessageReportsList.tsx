@@ -11,6 +11,7 @@
 
 "use client";
 
+import { eventDate } from "@/lib/utils/timeFormat";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import RefreshIconButton from "@/components/RefreshIconButton";
@@ -100,7 +101,7 @@ export default function MessageReportsList() {
 
                 <div className="shrink-0 text-right text-xs text-slate-500">
                   <div>#{row.report_id}</div>
-                  <div>{new Date(row.created_at).toLocaleString("cs-CZ")}</div>
+                  <div>{eventDate(row.created_at).toLocaleString("cs-CZ")}</div>
                 </div>
               </Link>
             ))}
