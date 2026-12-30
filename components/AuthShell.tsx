@@ -906,9 +906,11 @@ export default function AuthShell({ children }: AuthShellProps) {
       close();
       headerRef.current?.querySelector<HTMLButtonElement>("[aria-controls='aw-mobile-nav']")?.focus({ preventScroll: true });
     }
+    window.addEventListener("aw:close-mobile-nav", close);
     desktop.addEventListener("change", close);
     document.addEventListener("keydown", onKey);
     return () => {
+      window.removeEventListener("aw:close-mobile-nav", close);
       desktop.removeEventListener("change", close);
       document.removeEventListener("keydown", onKey);
     };
@@ -1208,6 +1210,7 @@ export default function AuthShell({ children }: AuthShellProps) {
                   ))}
                   <ThemeToggle inline />
                 </div>
+                {!isAdminRoute && <div id="aw-mobile-recommendations" className="md:hidden" />}
               </nav>
             </div>
           </div>
