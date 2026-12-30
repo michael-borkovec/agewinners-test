@@ -1499,11 +1499,17 @@ export default function MyTipsPage() {
   useTipResultViews(isCloudflareBackend && !isDemoSession && !!userId && !loading && !err, displayedGroups, setGroups);
   const [related,setRelated]=useState<{post:number;id:string;title:string}[]>([]);
   const relatedIds=displayedGroups.map(g=>g.postId).join(",");
-  useEffect(()=>{
-    let current=true;
-    if(relatedIds) void readInspiration<typeof related>("?related="+relatedIds).then(rows=>{if(current)setRelated(rows)}).catch(()=>{if(current)setRelated([])});
-    return ()=>{current=false};
-  },[relatedIds]);
+  useEffect(() => {
+    setRelated([]);
+    if (isDemoSession || !relatedIds) return;
+    let current = true;
+    void readInspiration<typeof related>("?related=" + relatedIds)
+      .then(rows => {
+        if (current && Array.isArray(rows)) setRelated(rows);
+      })
+      .catch(() => { /* Optional links must not prevent viewing tip results. */ });
+    return () => { current = false; };
+  }, [relatedIds, isDemoSession, userId]);
 
   const hasActiveFilter = scope !== "vse" || filterCats.length > 0 ||
     (statusFilters.length > 0 && statusFilters.length < statusOptions.length) ||

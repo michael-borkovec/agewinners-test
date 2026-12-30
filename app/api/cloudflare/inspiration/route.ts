@@ -29,6 +29,8 @@ export async function GET(request: Request) {
     if (!me) return json({ tips: 0, network: 0 });
     return json(await headerCounts(db, me));
   }
+  // Demo and signed-out readers must never fall through to the paginated article response.
+  if (!me && (q.has("related") || q.has("posts"))) return json([]);
   if (q.has("related") && me) {
     const ids = (q.get("related") || "")
       .split(",")
