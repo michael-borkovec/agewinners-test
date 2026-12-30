@@ -464,6 +464,12 @@ select:is([aria-label="Statistika"],[aria-label="Část sítě"]):enabled:not([m
   .aw-profile .grid > * {min-width:0}
 }
 .aw-filter::backdrop {background:#0b193366}
+/* Keep scrolling inside the panel, including at high browser zoom. */
+dialog.aw-filter {max-height:calc(100dvh - 1rem);padding:0;border:0;overflow:hidden}
+@media (max-height:360px) {
+  header.aw-theme-header.sticky, .aw-section-heading.sticky,
+  .sm\:sticky:has(> .aw-section-heading), .aw-filter .sticky {position:static}
+}
 .aw-filter > div {scroll-padding-bottom:72px}
 .aw-filter label {padding-block:4px}
 .aw-filter summary {min-height:44px}
