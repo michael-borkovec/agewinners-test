@@ -33,6 +33,7 @@ export type HotMessageStats = {
   currentStreakDays: number;
   streakDoneToday: boolean;
   dailyTipTargetDone: boolean;
+  goals?: { effective: number; player: number; leader: number; min_photos: number };
   powerScore?: number | null;
   referralBonusActive?: boolean;
 };
@@ -137,7 +138,7 @@ export async function loadHotMessageStats(currentUserId: string): Promise<HotMes
       referralBonusActive?: unknown;
       photoGaps?: PhotoGapSummary | null;
     } | null;
-    const creditsPayload = await creditsResponse.json().catch(() => null) as { breakdown?: { p_score?: unknown } } | null;
+    const creditsPayload = await creditsResponse.json().catch(() => null) as { breakdown?: HotMessageStats["goals"] & { p_score?: number } } | null;
     if (!response.ok) throw new Error(payload?.error ?? "Nepodařilo se načíst souhrn aktivity.");
 
     const ownImages = payload?.ownImages ?? [];
@@ -159,7 +160,8 @@ export async function loadHotMessageStats(currentUserId: string): Promise<HotMes
       currentStreakDays: countCurrentStreak(payload?.recentGuessRows ?? []),
       streakDoneToday: tipsGivenToday >= STREAK_MIN_TIPS,
       dailyTipTargetDone: tipsGivenToday >= DAILY_TIP_TARGET,
-      powerScore: toNumber(creditsPayload?.breakdown?.p_score),
+      goals: creditsPayload?.breakdown,
+      powerScore: creditsPayload?.breakdown?.p_score ?? (typeof payload?.powerScore === "number" ? payload.powerScore : null),
       referralBonusActive: Boolean(payload?.referralBonusActive),
     };
   }

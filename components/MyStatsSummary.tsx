@@ -64,7 +64,7 @@ function formatAwDeltaYearsForUi(realAge: number | null | undefined, awAge: numb
   return `${deltaYears > 0 ? "+" : ""}${deltaYears.toFixed(1)} roku`;
 }
 
-export default function MyStatsSummary() {
+export default function MyStatsSummary({ onPhotos }: { onPhotos: (count: number | null) => void }) {
   const pathname = usePathname();
   const [stats, setStats] = useState<MyStats | null>(null);
   const [awCurrent, setAwCurrent] = useState<MyAwAgeCurrent | null>(null);
@@ -95,6 +95,7 @@ export default function MyStatsSummary() {
         setErr(null);
       }
 
+      onPhotos(awRes.errorMessage ? null : awRes.data?.photos ?? null);
       if (awRes.errorMessage) {
         setAwCurrent(null);
         setAwErr(awRes.errorMessage);
@@ -111,7 +112,7 @@ export default function MyStatsSummary() {
     return () => {
       cancelled = true;
     };
-  }, [pathname]);
+  }, [pathname, onPhotos]);
 
   const summaryAwAge = useMemo(() => {
     if (typeof stats?.awAgeUser === "number" && Number.isFinite(stats.awAgeUser)) {
@@ -178,7 +179,7 @@ export default function MyStatsSummary() {
                   <SummaryDetailLink
                     href="/stats?section=power-score"
                     label="Power skóre"
-                    value={powerScoreValue !== null ? powerScoreValue.toFixed(1) : "—"}
+                    value={powerScoreValue !== null ? powerScoreValue.toLocaleString("cs-CZ", { maximumFractionDigits: 1 }) : "—"}
                   />
                   <SummaryDetailLink
                     href="/stats?section=my-tips"

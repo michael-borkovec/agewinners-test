@@ -79,6 +79,24 @@ export function AgeProgress({ compact = false }: { compact?: boolean }) {
       });
     return () => c.abort();
   }, []);
+  useEffect(() => {
+    if (compact || !result) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const focus = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (window.location.hash === "#agewinner") document.getElementById("agewinner")?.scrollIntoView({block:"start"});
+      }, 250);
+    };
+    focus();
+    window.addEventListener("hashchange", focus);
+    window.addEventListener("aw:focus-winner", focus);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("hashchange", focus);
+      window.removeEventListener("aw:focus-winner", focus);
+    };
+  }, [compact,result]);
   if (!result) return <p role="status">{error}</p>;
   const { data: d, history } = result;
   const winner = !!d.route;
@@ -125,7 +143,7 @@ export function AgeProgress({ compact = false }: { compact?: boolean }) {
     }
   }
   return (
-    <section className="space-y-4 rounded-2xl bg-white p-5 text-sm text-slate-800">
+    <section id="agewinner" style={{scrollMarginTop:"calc(var(--aw-topbar-h, 0px) + 88px)"}} className="space-y-4 rounded-2xl bg-white p-5 text-sm text-slate-800">
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold">
@@ -204,7 +222,7 @@ export function AgeProgress({ compact = false }: { compact?: boolean }) {
       <ul className="grid gap-1 sm:grid-cols-2">
         {criteria.map(([label, n, min]) => (
           <li key={label}>
-            {n >= min ? "✓" : "○"} {label} · {number(n)} / {min}
+            {n >= min ? "✓" : "○"} {label} · {label === "Power Score" && n != null ? n.toLocaleString("cs-CZ", { maximumFractionDigits: 1 }) : number(n)} / {min}
           </li>
         ))}
       </ul>

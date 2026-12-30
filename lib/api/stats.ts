@@ -794,6 +794,7 @@ export async function getMyImageTagOptions(): Promise<ImageTagOption[]> {
 }
 
 export type MyAwAgeCurrent = {
+  photos?: number | null;
   real_age: number | null;
   aw_age: number | null;
   aw_delta_years: number | null;

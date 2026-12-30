@@ -198,13 +198,7 @@ export default function LeftSidebar({ loadingProfile, profile }: LeftSidebarProp
         {loadingProfile ? <UserCardSkeleton /> : <UserCard displayName={displayName} avatarUrl={avatarUrl} bio={bio} />}
       </div>
 
-      <div className="mt-4 hidden md:block">
-        <MyStatsSummary />
-      </div>
-
-      <div className="mt-4 hidden md:block">
-        <HotMessagePanel key={userId} />
-      </div>
+      <SidebarProgress key={userId} />
 
       {showMessagesSidebar ? (
         <div className="mt-6 rounded-2xl bg-white p-4">
@@ -414,4 +408,12 @@ function UserCardSkeleton() {
       <div className="mt-1 h-3 w-48 animate-pulse rounded bg-slate-100" />
     </div>
   );
+}
+
+function SidebarProgress() {
+  const [photos, setPhotos] = useState<number | null>(null);
+  return <>
+    <div className="mt-4 hidden md:block"><MyStatsSummary onPhotos={setPhotos} /></div>
+    <div className="mt-4 hidden md:block"><HotMessagePanel photos={photos} /></div>
+  </>;
 }

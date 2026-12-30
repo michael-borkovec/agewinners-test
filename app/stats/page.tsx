@@ -2942,7 +2942,7 @@ function PowerScoreStatsSection({
               <div className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Aktuálně</div>
               <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <div className="text-5xl font-black tracking-tight text-slate-950">{formatPowerValue(breakdown.powerScore)}</div>
+                  <div className="text-5xl font-black tracking-tight text-slate-950">{breakdown.powerScore?.toLocaleString("cs-CZ", { maximumFractionDigits: 1 }) ?? "—"}</div>
                   <div className="mt-2 text-sm text-slate-600">Power skóre roste s tvou aktivitou a přesností.</div>
                 </div>
                 <div className="py-1">

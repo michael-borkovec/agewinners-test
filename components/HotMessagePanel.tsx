@@ -35,9 +35,63 @@ function czechCount(count: number, one: string, few: string, many: string) {
   return { text: `${count} ${many}`, isSingular: false, isFew: false };
 }
 
+function powerHint(stats: HotMessageStats) {
+  const g = stats.goals,
+    score = stats.powerScore;
+  if (!g || score == null || ![0, 1, 2].includes(g.effective))
+    return "Podívej se, jak aktivita ovlivňuje tvoji úroveň.";
+  const keep =
+    g.effective === 2
+      ? score < g.leader
+      : g.effective === 1 && score < g.player;
+  const leader = g.effective === 2 || (g.effective === 1 && !keep);
+  const target = leader ? g.leader : g.player;
+  if (!Number.isFinite(target)) return "Podívej se na podmínky své úrovně.";
+  if (score >= target) return "Splňuješ bodovou hranici pro AgeLeader.";
+  const gap = target - score;
+  const amount =
+    gap < 0.1
+      ? "méně než 0,1"
+      : gap.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
+  return (
+    (keep ? "Pro udržení úrovně " : "Pro postup na ") +
+    (leader ? "AgeLeader" : "AgePlayer") +
+    " potřebuješ ještě " +
+    amount +
+    " " +
+    (amount === "1"
+      ? "bod"
+      : ["2", "3", "4"].includes(amount)
+        ? "body"
+        : amount.includes(",")
+          ? "bodu"
+          : "bodů") +
+    "."
+  );
+}
+
+function photoHint(stats: HotMessageStats, photos: number | null) {
+  const goal = stats.goals?.min_photos;
+  if (photos == null || !goal)
+    return "Prohlédni si obě cesty k titulu a zjisti, které podmínky už splňuješ.";
+  const left = goal - photos;
+  if (left <= 0)
+    return "Počet fotek splňuješ. Zkontroluj i ostatní podmínky titulu.";
+  return (
+    "Do minima pro titul " +
+    (left === 1
+      ? "chybí 1 fotka"
+      : left <= 4
+        ? "chybějí " + left + " fotky"
+        : "chybí " + left + " fotek") +
+    ". Počítají se jen fotky zahrnuté do AW skóre."
+  );
+}
+
 function buildRecommendations(
   stats: HotMessageStats,
   demo: boolean,
+  photos: number | null,
 ): Recommendation[] {
   const recommendations: Recommendation[] = [];
   if (stats.revealReadyCount > 0) {
@@ -95,11 +149,14 @@ function buildRecommendations(
   recommendations.push({
     id: "power",
     title: "Power Score",
-    body: "Zjisti, jak se tvoje aktivita promítá do úrovně v AW.",
+    body: powerHint(stats),
     detail:
       stats.powerScore == null
         ? undefined
-        : "Aktuální skóre: " + stats.powerScore.toLocaleString("cs-CZ"),
+        : "Aktuální skóre: " +
+          stats.powerScore.toLocaleString("cs-CZ", {
+            maximumFractionDigits: 1,
+          }),
     href: "/stats?section=power-score",
     ctaLabel: "Moje úroveň",
   });
@@ -117,8 +174,12 @@ function buildRecommendations(
     {
       id: "winner",
       title: "Titul AgeWinner",
-      body: "Prohlédni si obě cesty k titulu a zjisti, které podmínky už splňuješ.",
-      href: "/stats?section=power-score",
+      body: photoHint(stats, photos),
+      detail:
+        photos != null && stats.goals?.min_photos
+          ? "Započítané fotky: " + photos + " / " + stats.goals.min_photos
+          : undefined,
+      href: "/stats?section=power-score#agewinner",
       ctaLabel: "Zobrazit můj pokrok",
     },
     {
@@ -136,11 +197,13 @@ function buildRecommendations(
 function RecommendationDeck({
   stats,
   demo,
+  photos,
 }: {
+  photos: number | null;
   stats: HotMessageStats;
   demo: boolean;
 }) {
-  const items = buildRecommendations(stats, demo);
+  const items = buildRecommendations(stats, demo, photos);
   const [selected, setSelected] = useState<string | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
@@ -157,7 +220,9 @@ function RecommendationDeck({
       aria-label="Doporučení"
       aria-roledescription="karusel"
       className="awDaily aw-deck rounded-2xl bg-white px-4 pt-4 pb-2"
-      onPointerDownCapture={() => { swiped.current = false; }}
+      onPointerDownCapture={() => {
+        swiped.current = false;
+      }}
       onTouchStart={(e) => {
         swiped.current = false;
         const t = e.touches[0];
@@ -222,7 +287,11 @@ function RecommendationDeck({
         <Link
           prefetch={false}
           href={current.href}
-          onClick={() => window.dispatchEvent(new Event("aw:close-mobile-nav"))}
+          onClick={() => {
+            window.dispatchEvent(new Event("aw:close-mobile-nav"));
+            if (current.id === "winner")
+              window.dispatchEvent(new Event("aw:focus-winner"));
+          }}
           className="mt-auto flex min-h-11 items-center justify-between gap-2 rounded-xl bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
         >
           {current.ctaLabel}
@@ -260,7 +329,7 @@ function RecommendationDeck({
   );
 }
 
-export default function HotMessagePanel() {
+export default function HotMessagePanel({ photos }: { photos: number | null }) {
   const { userId, isDemoSession } = useAuth();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
@@ -329,6 +398,8 @@ export default function HotMessagePanel() {
   }, [userId]);
 
   if (!userId || !stats) return null;
-  const deck = <RecommendationDeck stats={stats} demo={isDemoSession} />;
+  const deck = (
+    <RecommendationDeck photos={photos} stats={stats} demo={isDemoSession} />
+  );
   return slot ? createPortal(deck, slot) : deck;
 }

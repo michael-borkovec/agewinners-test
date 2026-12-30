@@ -4,6 +4,7 @@
  */
 
 export type CurrentAwMetrics = {
+  photos: number | null;
   relative: number | null;
   realAge: number | null;
   awAge: number | null;
@@ -43,11 +44,12 @@ export async function getCurrentAwMetrics(db: D1Database, userId: string): Promi
         AND image.real_age_years BETWEEN 16 AND 116
     )
     SELECT
-      c.real_age,c.aw_age,c.relative,c.score aw_score_norm_pct,accuracy.avg_accuracy_pct
+      c.photos,c.real_age,c.aw_age,c.relative,c.score aw_score_norm_pct,accuracy.avg_accuracy_pct
     FROM current_owner c CROSS JOIN accuracy
   `).bind(userId).first<Record<string, unknown>>();
 
   return {
+    photos: finiteOrNull(row?.photos),
     relative: finiteOrNull(row?.relative),
     realAge: finiteOrNull(row?.real_age),
     awAge: finiteOrNull(row?.aw_age),

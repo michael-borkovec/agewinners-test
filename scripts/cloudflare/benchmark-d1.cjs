@@ -192,6 +192,12 @@ async function main() {
     const metrics = await load(
       "lib/cloudflare/aw-metrics.ts",
     ).getCurrentAwMetrics(adapter, "b");
+    // Compare the additional projection with the canonical owner count.
+    if (mode === "after") {
+      const expected = await db.prepare("SELECT COUNT(*) AS n FROM aw_photos WHERE user_id=?").bind("b").first();
+      assert.equal(metrics.photos, expected.n);
+      delete metrics.photos; // Historical baseline only includes the other fields.
+    }
     op = "warmup";
     await levels.syncLevels(adapter);
     op = "cron";
