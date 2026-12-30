@@ -567,36 +567,32 @@ export default function MessagesPage() {
 
   return (
     <div className="aw-messages w-full pb-4 sm:px-4">
-      <div className="rounded-2xl bg-white">
-        <div className="pb-4">
-          <div>
-            <SoftSectionIntro
-              compact
-              title="Zprávy"
-              iconPath={NAVIGATION_ICONS.messages}
-              sizeClassName="text-[1.95rem]"
-              actions={
-                <>
-                  <HelpIconButton
-                    helpText="Zprávy jsou soukromý prostor pro přímou komunikaci v AW."
-                    helpKey="messages"
-                    modalTitle="Nápověda - Zprávy"
-                    className="p-2"
-                    iconClassName="h-5 w-5"
-                  />
-                  <AwButton variant="primary" size="sm" onClick={() => setComposerOpen(true)}>
-                    Nová zpráva
-                  </AwButton>
-                </>
-              }
+      <SoftSectionIntro
+        compact
+        title="Zprávy"
+        iconPath={NAVIGATION_ICONS.messages}
+        sizeClassName="text-[1.95rem]"
+        actions={
+          <>
+            <HelpIconButton
+              helpText="Zprávy jsou soukromý prostor pro přímou komunikaci v AW."
+              helpKey="messages"
+              modalTitle="Nápověda - Zprávy"
+              className="p-2"
+              iconClassName="h-5 w-5"
             />
-              {messagesSystemNotice ? (
-                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                  {messagesSystemNotice}
-                </div>
-              ) : null}
-          </div>
+            <AwButton variant="primary" size="sm" onClick={() => setComposerOpen(true)}>
+              Nová zpráva
+            </AwButton>
+          </>
+        }
+      />
+      {messagesSystemNotice ? (
+        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          {messagesSystemNotice}
         </div>
+      ) : null}
+      <div className="mt-4 rounded-2xl bg-white">
 
         <section className={threadParam || openUserId ? "aw-thread-open flex min-h-[60dvh] flex-col" : "hidden md:flex md:min-h-[620px] md:flex-col"}>
           <button type="button" className="min-h-11 self-start px-4 font-semibold text-emerald-700 md:hidden" onClick={()=>{setSelectedThreadId(null); replaceQuery({thread:null,user:null});}}>← Všechny konverzace</button>

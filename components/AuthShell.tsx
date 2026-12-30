@@ -1197,18 +1197,16 @@ export default function AuthShell({ children }: AuthShellProps) {
                     <AppNavLink key={item.href} {...item} pathname={pathname || "/"} compact onClick={() => setMobileNavOpen(false)} />
                   ))}
                 </div>
-                <div className="mt-2 flex items-center justify-between border-t border-slate-200 py-1 text-sm font-semibold">
+                <div className="aw-nav-tools mt-2 flex items-center justify-between gap-1 border-t border-slate-200 py-1 text-[13px] font-semibold">
                   <Link href="/help" onClick={() => setMobileNavOpen(false)} className="inline-flex min-h-11 items-center gap-1">
-                    <img src="/icons/action/help.svg" alt="" className="size-5" /> Nápověda
+                    <img src="/icons/action/help.svg" alt="" className="size-5" /> <span>Nápověda</span>
                   </Link>
-                  <ThemeToggle inline />
-                </div>
-                <div className="flex justify-between border-t border-slate-200 text-[13px] text-slate-600">
                   {INFO_LINKS.filter(item => item.href !== "/help").map(item => (
-                    <Link key={item.href} href={item.href} className="inline-flex min-h-11 items-center" onClick={() => setMobileNavOpen(false)}>
+                    <Link key={item.href} href={item.href} className="inline-flex min-h-11 items-center text-center leading-tight" onClick={() => setMobileNavOpen(false)}>
                       {item.label}
                     </Link>
                   ))}
+                  <ThemeToggle inline />
                 </div>
               </nav>
             </div>

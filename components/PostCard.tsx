@@ -19,6 +19,7 @@
 
 "use client";
 
+import { PhotoOptions, PhotoOption } from "@/components/PhotoOptions";
 import ContextHelp from "@/components/help/ContextHelp";
 import { useIntroductoryGuessMode } from "@/components/auth/IntroductoryGuessMode";
 import Link from "next/link";
@@ -525,11 +526,12 @@ function PhotoTile(props: {
 
   return (
     <div id={props.containerId} className={`${widthClass} ${frameClass}`}>
-      <div className={props.bareImage || props.frameless ? "group/photo relative" : "group/photo relative"}>
+      <div>
         {!props.hideComment && props.renderCommentAboveImage && img?.comment ? (
           <ExpandablePhotoCaption text={String(img.comment)} className="mb-3 text-slate-700" />
         ) : null}
 
+        <div className="relative">
         {responsiveImage.src || thumb ? (
           <button
             type="button"
@@ -538,7 +540,7 @@ function PhotoTile(props: {
             title={zoomHint}
           >
             <div className={`${imageInnerClass} ${props.guideFeedGuess ? "max-h-[63svh]" : ""}`}>
-              <img
+              <img data-aw-preview=""
                 src={responsiveImage.src || thumb}
                 srcSet={responsiveImage.srcSet}
                 sizes={responsiveImage.srcSet ? imageSizes : undefined}
@@ -574,40 +576,29 @@ function PhotoTile(props: {
         ) : null}
 
         {props.showMenu !== false && imageId ? (
-          <div
-            className={`absolute right-3 top-3 transition-opacity sm:right-4 sm:top-4 ${
-              menuOpen ? "opacity-100" : "opacity-100 sm:pointer-events-none sm:opacity-0 sm:group-hover/photo:pointer-events-auto sm:group-hover/photo:opacity-100"
-            }`}
-          >
-            <div className="relative">
-              <MenuButton label="Možnosti fotky" onClick={() => props.onToggleMenu(imageId)} />
-
-              {menuOpen ? (
-                <MenuPanel>
-                  {isMine ? (
-                    <>
-                      <MenuAction onClick={() => props.onOpenEditImage(imageId)} disabled={busyKey === `image-edit-${imageId}`}>
-                        Upravit fotku
-                      </MenuAction>
-                      <MenuAction onClick={() => props.onDeleteImage(imageId)} danger disabled={busyKey === `image-delete-${imageId}`}>
-                        Smazat fotku
-                      </MenuAction>
-                    </>
-                  ) : (
-                    <>
-                      {props.onHideImage ? (
-                        <MenuAction onClick={() => props.onHideImage?.(imageId)}>
-                          {props.isHiddenByViewer ? "Zrušit skrytí fotky" : "Skrýt fotku"}
-                        </MenuAction>
-                      ) : null}
-                      <MenuAction onClick={() => props.onReportImage(imageId)}>Nahlásit fotku</MenuAction>
-                    </>
-                  )}
-                </MenuPanel>
-              ) : null}
-            </div>
-          </div>
+          <PhotoOptions open={menuOpen} contain={props.guideFeedGuess} onChange={(next) => props.onToggleMenu(next ? imageId : null)}>
+            {isMine ? (
+              <>
+                <PhotoOption onClick={() => props.onOpenEditImage(imageId)} disabled={busyKey === `image-edit-${imageId}`}>
+                  Upravit fotku
+                </PhotoOption>
+                <PhotoOption onClick={() => props.onDeleteImage(imageId)} danger disabled={busyKey === `image-delete-${imageId}`}>
+                  Smazat fotku
+                </PhotoOption>
+              </>
+            ) : (
+              <>
+                {props.onHideImage ? (
+                  <PhotoOption onClick={() => props.onHideImage?.(imageId)}>
+                    {props.isHiddenByViewer ? "Zrušit skrytí fotky" : "Skrýt fotku"}
+                  </PhotoOption>
+                ) : null}
+                <PhotoOption onClick={() => props.onReportImage(imageId)}>Nahlásit fotku</PhotoOption>
+              </>
+            )}
+          </PhotoOptions>
         ) : null}
+        </div>
       </div>
 
       <div className={props.bareImage ? "space-y-3 pt-3" : "space-y-3 px-3 pb-3 pt-3"}>

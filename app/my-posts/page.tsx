@@ -263,6 +263,13 @@ export default function MyPostsPage() {
   return (
     <div className="w-full">
       <SectionHeaderFilter
+        primaryAction={<button type="button" className="aw-add-post" aria-expanded={showEditor} aria-controls="post-editor"
+          aria-label={showEditor ? "Sbalit editor" : "Přidat post"} onClick={() => {
+            setEditingPost(!showEditor);
+            if (!showEditor) requestAnimationFrame(() => document.getElementById("post-editor")?.scrollIntoView({block:"start"}));
+          }}>
+          <span aria-hidden="true">{showEditor ? "−" : "+"}</span><span>{showEditor ? "Sbalit editor" : "Přidat post"}</span>
+        </button>}
         title={TEXT.myPosts}
         headerTooltip={TEXT.articleHint}
         iconPath={NAVIGATION_ICONS.posts}
@@ -283,10 +290,9 @@ export default function MyPostsPage() {
         refreshActiveDurationMs={5000}
       />
 
-      <div className="p-4">
-        <div className="mb-4">
-          <div className="flex justify-end"><AwButton variant={showEditor ? "tertiary" : "primary"} aria-expanded={showEditor} aria-controls="post-editor" onClick={() => setEditingPost(!showEditor)}>{showEditor ? "Sbalit editor" : "+ Přidat post"}</AwButton></div>
-          <div id="post-editor" hidden={!showEditor}><NewPostForm onCreated={async () => { setEditingPost(false); await reload(); }} /></div>
+      <div className="p-4 pt-0">
+        <div className={showEditor ? "mb-4" : ""}>
+          <div id="post-editor" hidden={!showEditor}><NewPostForm onCreated={async () => { setEditingPost(false); window.dispatchEvent(new Event("aw-hot-message-refresh")); await reload(); }} /></div>
         </div>
 
         {loading ? <p className="text-slate-600">{TEXT.loading}</p> : null}

@@ -18,6 +18,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/components/auth/AuthContext";
 import HotMessagePanel from "@/components/HotMessagePanel";
 import MyStatsSummary from "@/components/MyStatsSummary";
 import { listMyMessageThreads, type MessageThreadFolder, type MessageThreadListItem } from "@/lib/api/messages";
@@ -96,6 +97,7 @@ function getThreadDisplayNameClass(thread: MessageThreadListItem) {
 }
 
 export default function LeftSidebar({ loadingProfile, profile }: LeftSidebarProps) {
+  const { userId } = useAuth();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [messageThreads, setMessageThreads] = useState<MessageThreadListItem[]>([]);
@@ -191,7 +193,7 @@ export default function LeftSidebar({ loadingProfile, profile }: LeftSidebarProp
   );
 
   return (
-    <aside className={pathname==="/"?"awFeedSide hidden md:block":"w-full shrink-0 rounded-2xl bg-white px-3 py-2 md:px-4 md:py-5"}>
+    <aside className="awFeedSide w-full shrink-0">
       <div className="hidden md:block">
         {loadingProfile ? <UserCardSkeleton /> : <UserCard displayName={displayName} avatarUrl={avatarUrl} bio={bio} />}
       </div>
@@ -201,7 +203,7 @@ export default function LeftSidebar({ loadingProfile, profile }: LeftSidebarProp
       </div>
 
       <div className="mt-4 hidden md:block">
-        <HotMessagePanel daily={pathname==="/"} />
+        <HotMessagePanel key={userId} />
       </div>
 
       {showMessagesSidebar ? (

@@ -147,6 +147,20 @@ body:has(.aw-theme-toggle) .aw-theme-header { padding-right: 3.5rem; }
 .aw-theme-toggle .aw-theme-sun { display: none; }
 
 /* The mobile menu grows in the sticky header's normal flow, above the feed. */
+.aw-nav-content { container-type: inline-size; }
+@container (width < 420px) {
+  .aw-nav-tools > a:first-child, .aw-nav-tools .aw-theme-inline {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .aw-nav-tools > a:first-child span, .aw-nav-tools .aw-theme-inline span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 .aw-theme-inline {
   --aw-current-dark: 0;
   display: inline-flex;
@@ -345,7 +359,7 @@ body:has(.aw-theme-toggle) .aw-theme-header { padding-right: 3.5rem; }
 .awTipRow{display:grid;grid-template-columns:74px minmax(0,1fr) auto;align-items:center;gap:16px}
 .awTipRow input[type=text]{font-size:21px;width:100%;height:44px}
 .awTipRow input[type=range]{width:100%;height:44px;accent-color:#25b918;cursor:pointer}
-.awDaily a[href="#tipovani"]{background:linear-gradient(115deg,#259f0e,#13820d);border-radius:11px;color:white;font-weight:700;min-height:44px;padding:8px 18px}
+.awDaily a[href="/#tipovani"]{background:linear-gradient(115deg,#259f0e,#13820d);border-radius:11px;color:white;font-weight:700;min-height:44px;padding:8px 18px}
 [data-aw-theme=dark] .awFeedSide>div:nth-child(-n+2),[data-aw-theme=dark] .awFeedSide button:has(.awAgeSplit){background:#142133}
 [data-aw-theme=dark] .awAgeSplit,[data-aw-theme=dark] .awAgeSplit b{color:#92ef9b}
 .awFeedTile{container-type:inline-size}
@@ -409,13 +423,13 @@ html { scrollbar-gutter: stable; }
   --color-emerald-700:var(--aw-action);
   --color-slate-50:#f3f7f8;
 }
-html body :is(.aw-primary, .awDaily a[href="#tipovani"], .storyPrimary,
+html body :is(.aw-primary, .awDaily a[href="/#tipovani"], .storyPrimary,
   button[class~="bg-[#32cd32]" i]:not([role=checkbox],.rounded-full), a[class~="bg-[#32cd32]" i],
   button.bg-emerald-600, a.bg-emerald-600, button.bg-green-500, a.bg-green-500) {
   background:var(--aw-action) !important; color:white !important;
   min-height:44px; border-radius:11px; box-shadow:none;
 }
-html body :is(.aw-primary,.awDaily a[href="#tipovani"],.storyPrimary,button[class~="bg-[#32cd32]" i]:not([role=checkbox],.rounded-full),a[class~="bg-[#32cd32]" i]):hover {background:#005e3d !important}
+html body :is(.aw-primary,.awDaily a[href="/#tipovani"],.storyPrimary,button[class~="bg-[#32cd32]" i]:not([role=checkbox],.rounded-full),a[class~="bg-[#32cd32]" i]):hover {background:#005e3d !important}
 :where(button,a,summary,input,select,textarea):focus-visible {outline:2px solid #12985e;outline-offset:3px}
 .aw-section-heading, section[aria-label="Doporučený další krok"] {box-shadow:none;background-image:none}
 .aw-section-heading {background-color:var(--color-white)}
@@ -436,10 +450,10 @@ section[aria-label="Doporučený další krok"] {border-top:1px solid var(--colo
 
 @media(max-width:767px){
   body:has(.aw-thread-open) .aw-sidebar-scroll {display:none}
-  .awTipRow {grid-template-columns: auto minmax(0,1fr) 46px;gap:4px 12px}
-  .awTipRow::before {content:"Věk";font-weight:600}
+  .awTipRow {grid-template-columns: 46px minmax(0,1fr) 46px;gap:4px 12px}
+  .awTipRow button.awConfirm {grid-column:3;grid-row:1}
   .awTipRow input[type=range] {grid-row:2;grid-column:1/-1}
-  .awTipRow input[type=text] {max-width:110px}
+  .awTipRow input[type=text] {grid-column:2;grid-row:1;justify-self:center;max-width:110px;min-width:0}
 }
 
 @media(max-width:767px){
@@ -473,3 +487,29 @@ dialog.aw-filter {max-height:calc(100dvh - 1rem);padding:0;border:0;overflow:hid
 .aw-filter > div {scroll-padding-bottom:72px}
 .aw-filter label {padding-block:4px}
 .aw-filter summary {min-height:44px}
+
+/* Keep the section and its gutter above scrolling cards. */
+.aw-header-bar, .aw-section-heading:not(.aw-header-bar > *) {
+  position: sticky; top: var(--aw-topbar-h,0px); z-index: 40;
+}
+.aw-header-bar {background:var(--color-slate-50);padding-bottom:16px}
+.aw-section-heading:not(.aw-header-bar > *)::after {
+  content:""; position:absolute; inset:100% 0 auto; height:16px;
+  background:var(--color-slate-50); pointer-events:none;
+}
+.aw-add-post { display:inline-flex; align-items:center; gap:5px; background:#047857; color:white; padding:0 12px; min-height:44px; border-radius:12px; font-size:14px; font-weight:700; white-space:nowrap }
+.aw-add-post:hover {background:#065f46}
+#post-editor {scroll-margin-top:calc(var(--aw-topbar-h,0px) + 88px)}
+@media(max-width:639px){
+ .aw-add-post {padding:0;font-size:23px}
+ .aw-add-post span:last-child {display:none}
+ .aw-section-heading:has(.aw-add-post) .aw-section-name {white-space:nowrap}
+}
+@media(max-width:375px){
+ .aw-section-heading:has(.aw-add-post) > div:first-child img {display:none}
+ .aw-section-heading:has(.aw-add-post) .aw-section-buttons > button {min-width:40px;width:40px}
+}
+@media(max-height:360px){
+ .aw-header-bar,.aw-section-heading:not(.aw-header-bar > *) {position:static}
+ .aw-section-heading:not(.aw-header-bar > *)::after {display:none}
+}

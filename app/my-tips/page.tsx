@@ -20,6 +20,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { PhotoOptions, PhotoOption } from "@/components/PhotoOptions";
 import { eventDate } from "@/lib/utils/timeFormat";
 import ContextHelp from "@/components/help/ContextHelp";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
@@ -584,44 +585,6 @@ function CommentOutlineIcon({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
-function TipPhotoMenuButton(props: { onClick: () => void; label: string }) {
-  return (
-    <AwButton
-      type="button"
-      onClick={props.onClick}
-      aria-label={props.label}
-      variant="secondary"
-      size="sm"
-      className="h-9 w-9 min-h-9 rounded-full bg-white/95 px-0 py-0 text-slate-700 shadow-sm no-underline hover:bg-emerald-50"
-    >
-      <span className="text-lg leading-none">...</span>
-    </AwButton>
-  );
-}
-
-function TipPhotoMenuPanel(props: { children: ReactNode }) {
-  return (
-    <div className="absolute right-0 top-11 z-20 min-w-[180px] rounded-xl bg-white p-1 shadow-lg">
-      {props.children}
-    </div>
-  );
-}
-
-function TipPhotoMenuAction(props: { onClick: () => void | Promise<void>; disabled?: boolean; children: ReactNode }) {
-  return (
-    <AwButton
-      type="button"
-      onClick={() => void props.onClick()}
-      disabled={props.disabled}
-      variant="tertiary"
-      size="sm"
-      className="flex w-full justify-start rounded-lg px-3 py-2 text-left text-slate-700 no-underline hover:bg-emerald-50 hover:text-emerald-900"
-    >
-      {props.children}
-    </AwButton>
-  );
-}
-
 function TipPhotoCard({
   imageId,
   postId,
@@ -789,7 +752,7 @@ function TipPhotoCard({
         >
           <div className={`w-full overflow-hidden rounded-xl bg-transparent ${aspectClass}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <img data-aw-preview=""
               src={responsiveImage.src}
               srcSet={responsiveImage.srcSet}
               sizes={responsiveImage.srcSet ? imageSizes : undefined}
@@ -800,31 +763,19 @@ function TipPhotoCard({
           </div>
         </button>
 
-        <div
-          className={`absolute right-3 top-3 transition-opacity sm:right-4 sm:top-4 ${
-            menuOpen ? "opacity-100" : "opacity-100 sm:pointer-events-none sm:opacity-0 sm:group-hover/photo:pointer-events-auto sm:group-hover/photo:opacity-100"
-          }`}
-        >
-          <div className="relative">
-            <TipPhotoMenuButton label="Možnosti fotky" onClick={() => onToggleMenu(menuOpen ? null : imageId)} />
-
-            {menuOpen ? (
-              <TipPhotoMenuPanel>
-                <TipPhotoMenuAction onClick={() => onToggleHidden(imageId, isHiddenByViewer)} disabled={menuBusy}>
-                  {isHiddenByViewer ? "Zrušit skrytí fotky" : "Skrýt fotku"}
-                </TipPhotoMenuAction>
-                <TipPhotoMenuAction
-                  onClick={() => {
-                    onReportImage(imageId);
-                    onToggleMenu(null);
-                  }}
-                >
-                  Nahlásit fotku
-                </TipPhotoMenuAction>
-              </TipPhotoMenuPanel>
-            ) : null}
-          </div>
-        </div>
+        <PhotoOptions open={menuOpen} onChange={(next) => onToggleMenu(next ? imageId : null)}>
+          <PhotoOption onClick={() => onToggleHidden(imageId, isHiddenByViewer)} disabled={menuBusy}>
+            {isHiddenByViewer ? "Zrušit skrytí fotky" : "Skrýt fotku"}
+          </PhotoOption>
+          <PhotoOption
+            onClick={() => {
+              onReportImage(imageId);
+              onToggleMenu(null);
+            }}
+          >
+            Nahlásit fotku
+          </PhotoOption>
+          </PhotoOptions>
       </div>
 
       {!revealed && <p className="mt-2 text-center text-sm font-semibold text-emerald-800">Tvůj tip {fmtInt(photo.guessedAge)} · {formatRevealRemaining(remainingMs)}</p>}

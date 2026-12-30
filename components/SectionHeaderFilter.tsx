@@ -97,6 +97,7 @@ export function SectionHeaderFilter(props: {
   refreshActiveIconPath?: string;
   refreshActiveDurationMs?: number;
   refreshAnimationStorageKey?: string;
+  primaryAction?: ReactNode;
   statusText?: string;
   headerTooltip?: string;
 }) {
@@ -139,6 +140,7 @@ export function SectionHeaderFilter(props: {
     refreshActiveIconPath,
     refreshActiveDurationMs = 3000,
     refreshAnimationStorageKey,
+    primaryAction,
     statusText,
     headerTooltip,
   } = props;
@@ -285,9 +287,9 @@ export function SectionHeaderFilter(props: {
 
   return (
     <>
-      <div className="sm:sticky sm:z-40" style={{ top: "var(--aw-topbar-h, 0px)" }}>
+      <div className="aw-header-bar" style={{ top: "var(--aw-topbar-h, 0px)" }}>
         <div
-          className="aw-section-heading sm:mx-4 mb-4 flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-4 shadow-[0_12px_30px_rgba(50,205,50,0.10)]"
+          className="aw-section-heading sm:mx-4 flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#e8fbe8] via-white to-white p-4 shadow-[0_12px_30px_rgba(50,205,50,0.10)]"
         >
           <div className="min-w-0">
             <div className="flex items-center gap-3">
@@ -312,6 +314,7 @@ export function SectionHeaderFilter(props: {
             ) : null}
 
             <div className="aw-section-buttons sm:contents">
+              {primaryAction}
               {helpText ? (
                 <HelpIconButton
                   helpText={helpText}
@@ -362,7 +365,7 @@ export function SectionHeaderFilter(props: {
             </div>
           </div>
         </div>
-        {statusText && <p role="status" className="mb-4 mt-2 text-sm font-bold text-emerald-800 sm:hidden">{statusText}</p>}
+        {statusText && <p role="status" className="mt-2 text-sm font-bold text-emerald-800 sm:hidden">{statusText}</p>}
       </div>
 
       {open ? (
