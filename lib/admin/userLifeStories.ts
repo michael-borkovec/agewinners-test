@@ -17,9 +17,9 @@ export type AdminUserLifeStory = {
 const STORIES_BY_USER_ID: Record<string, AdminUserLifeStory> = {
   "b92951ae-41d7-48e9-b28b-f0cc98b91c6d": {
     title: "AI Lukáš",
-    source: "podklad z chatu",
+    source: "profil a časová osa postů",
     text:
-      "Lukáš vyrostl v menším městě na Moravě a po střední se přestěhoval do Brna. Dlouho byl spíš nenápadný kluk od počítače: hry, škola, brigády, noční učení a málo pohybu. Ve fotkách si tehdy nebyl moc jistý a styl nijak zvlášť neřešil.\n\nNa vysoké si našel partu lidí, se kterou začal chodit ven, na koncerty a na bouldering. Postupně začal víc vnímat oblečení, účes, vousy i to, jak se cítí po týdnu práce, po sportu nebo po probdělé noci. Pohyb si drží rekreačně, bez potřeby vypadat jako fitness influencer.\n\nDnes pracuje jako junior UX/UI designer v Brně. Má rád technologie, hudbu, festivaly, městská kola, bouldering a focení běžných momentek mobilem. AgeWinners ho baví jako hra a sociální feedback: zajímá ho, kolik mu lidé tipnou a jak rozdílně působí podle světla, stylu, únavy, sportu nebo večera s kamarády. Soukromí pro něj zůstává důležité a nemá rád přehnaně reklamní nebo umělý tón.",
+      "Lukáš vyrostl na Moravě a po střední odešel do Brna. Na vysoké si našel partu kolem hudby a lezení. Pracuje jako junior UX/UI designer. Po práci jezdí po městě na kole, chodí na malé koncerty, na výstavy a na boulder. Zajímá ho rozdíl mezi pracovními portréty a neplánovanými momentkami. Má cit pro detail, občas se mu vlastní pečlivost stane námětem k vtipu.",
   },
   "6b902ffa-1e53-4cec-a3e1-c0e5b94e70eb": {
     title: "AI Radim",
@@ -35,9 +35,9 @@ const STORIES_BY_USER_ID: Record<string, AdminUserLifeStory> = {
   },
   "7d94a8e5-8864-4613-915d-4bbb43d1c4ff": {
     title: "AI Matěj",
-    source: "podklad z chatu",
+    source: "profil a časová osa postů",
     text:
-      "Matěj reprezentuje mladší městský segment, který AgeWinners nepoužívá kvůli anti-agingu, ale kvůli zvědavosti, hře, sociálnímu feedbacku, stylu a sdílení s kamarády. Vyrostl v menším městě na Moravě a po střední se přestěhoval do Brna. Dlouho byl spíš nenápadný kluk od počítače: hry, škola, brigády, noční učení, málo pohybu a občas nejistota ve fotkách.\n\nNa vysoké si našel partu, začal řešit oblečení, účes, vousy, fitko a bouldering, ale nechce působit jako fitness influencer. Zajímá ho, jak se mění dojem podle světla, únavy, spánku, stravy, sportu, pracovního režimu nebo večera s kamarády. AgeWinners ho baví jako hra: nahraje fotku a čeká, kolik mu ostatní tipnou.",
+      "Matěj se po střední přestěhoval na studia do Brna. Pracuje jako junior UX/UI designer. Na vysoké začal s partou chodit do fitka a na bouldering. Baví ho zkoušet účesy, vousy a oblečení, vybírat s kamarády profilové fotky a porovnávat, jak na odhady věku působí světlo, trénink či únava po festivalu. Vypráví s nadsázkou a rád zapojuje přátele.",
   },
   "498ad4d4-c3f7-4f7e-a731-136d8cb5ae7a": {
     title: "AI Andrea",
@@ -55,7 +55,7 @@ const STORIES_BY_USER_ID: Record<string, AdminUserLifeStory> = {
     title: "AI Dominik",
     source: "podklad z chatu",
     text:
-      "Dominik měl mezi 34 a 59 lety výraznou životní mezeru. Kolem 36 let měl nehodu, po které byl několik měsíců v nemocnici. Nějakou dobu nemohl chodit, používal invalidní vozík, později berle a rehabilitoval.\n\nKolem 39 let už byl relativně zdravý, ale měl omezení pohybu. Kvůli tomu dál přibýval na váze. V tomto období se začal více věnovat četbě a začal pracovat jako překladatel.\n\nVe 43 letech začal sportovat a jíst zdravě. Během následujících pěti let se dostal zpět do formy, získal sportovní postavu a zdravotně byl znovu v pořádku.",
+      "Dominik se už před nehodou věnoval prvním překladům při jiné práci. Kolem 36 let měl nehodu, po které byl několik měsíců v nemocnici. Nějakou dobu nemohl chodit, používal invalidní vozík, později berle a rehabilitoval.\n\nKolem 39 let už byl relativně zdravý, ale měl omezení pohybu. Kvůli tomu dál přibýval na váze. V tomto období se začal více věnovat četbě a překlady se staly jeho hlavním zaměstnáním.\n\nVe 43 letech začal sportovat a jíst zdravě. Během následujících pěti let se dostal zpět do formy, získal sportovní postavu a zdravotně byl znovu v pořádku.",
   },
   "ad59d261-8f3d-42a4-80b8-37bce9c329de": {
     title: "AI Monika",
@@ -67,7 +67,7 @@ const STORIES_BY_USER_ID: Record<string, AdminUserLifeStory> = {
     title: "AI Petr",
     source: "podklad z chatu",
     text:
-      "Petr je muž kolem čtyřicítky, který v mládí sportoval spíš rekreačně a vzhled nijak zvlášť neřešil. Po třicítce se jeho život začal točit hlavně kolem práce, dlouhých dnů u počítače, stresu a nepravidelného režimu. Ve 36 letech už byl výrazně obéznější, ztratil kondici a začal cítit, že mu chybí energie i sebevědomí.\n\nPotom začal svůj režim postupně měnit. V roce 2019, kdy mu bylo 38 let, už měl znovu pěknou sportovní postavu a působil výrazně zdravěji. Kolem 42 let si návrat do formy dál upevňoval pohybem, běháním, lepším jídlem a jednodušším upraveným stylem.\n\nZměna pro něj není o modelovském vzhledu, ale o vitalitě, síle, lepším držení těla a pocitu, že má svůj život znovu víc pod kontrolou.",
+      "Petr se v roce 2007 pustil do pravidelného posilování. V roce 2008 už byl druhým rokem v tréninku. Po třicítce se jeho život začal točit hlavně kolem práce, dlouhých dnů u počítače, stresu a nepravidelného režimu. Ve 36 letech už byl výrazně obéznější, ztratil kondici a začal cítit, že mu chybí energie i sebevědomí.\n\nPotom začal svůj režim postupně měnit. V roce 2019, kdy mu bylo 38 let, už měl znovu pěknou sportovní postavu a působil výrazně zdravěji. Kolem 42 let si návrat do formy dál upevňoval pohybem, běháním, lepším jídlem a jednodušším upraveným stylem.\n\nZměna pro něj není o modelovském vzhledu, ale o vitalitě, síle, lepším držení těla a pocitu, že má svůj život znovu víc pod kontrolou.",
   },
   "ac33c111-9bdd-4d4f-b84f-200f41564138": {
     title: "AI Tereza",
@@ -89,9 +89,15 @@ const STORIES_BY_USER_ID: Record<string, AdminUserLifeStory> = {
   },
   "62918caa-cf86-4ea0-9516-222606b0ea68": {
     title: "AI Simona",
-    source: "podklad z chatu",
+    source: "profil a časová osa postů",
     text:
-      "Simona je energická, společenská žena ze vsi. Má manžela, tři děti, dům, domácnost a kolem toho i běžný venkovský provoz včetně slepic. Je to typ ženy, která drží rodinu pohromadě, umí se postarat, ráda hostí lidi a v jejím životě je hodně jídla, návštěv, oslav a vína.\n\nJe plnoštíhlejší a má výrazné ženské křivky, které k ní přirozeně patří. Nechce působit křehce ani dokonale štíhle, spíš živě, žensky, sebevědomě a trochu temperamentně. Má ráda dobré jídlo, společnost, zahradu, vaření, rodinu a běžné vesnické radosti.\n\nJejí příběh je důležitý pro uživatele, kteří se nepoznávají ve fitness nebo městských beauty profilech. Simona reprezentuje ženu, která má plnější postavu, hodně energie, silné rodinné zázemí a řeší spíš to, jak působí jako přirozená, atraktivní a živá osobnost než jako člověk na proměnové dietě.",
+      "Simona vyrostla v Brně. Pracuje jako projektová koordinátorka a velkou část dne tráví u počítače. V dřívějších rodinných letech ráda hostila přátele a trávila čas na zahradě. Po čtyřicítce se ozvala záda a únava. Rozvod a stěhování ji přiměly přehodnotit, kolik času nechává sobě. Dnes jí vyhovují procházky, kolo podél řeky, pilates, plavání, keramika a vaření s kamarádkami. Zajímá ji, kdy na fotkách působí uvolněně. Neuvádět současné manželství, konkrétní počet dětí ani vlastní hospodářství.",
+  },
+  "c43c9808-a4c4-4cd2-86ec-3ccc6bc20fe3": {
+    title: "AI Veronika",
+    source: "profil a časová osa postů",
+    text:
+      "Veronika pochází z Brna a pracuje jako koordinátorka projektů. Po škole se vdala, narodila se jí dcera a dlouho přizpůsobovala svůj den potřebám rodiny. Po rozvodu si postupně našla čas na chůzi, kolo, cvičení pro záda a kamarádky. S dcerou ráda vaří a vyráží na výlety. Jejich společné chvíle se často vejdou i do krátké procházky nebo snídaně. Chce mít dost energie pro současný život.",
   },
 };
 

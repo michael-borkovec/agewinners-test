@@ -3,6 +3,7 @@
  * It exposes only staff-authorized report queues, report details and resolutions.
  */
 
+import { getAdminUserLifeStory } from "@/lib/admin/userLifeStories";
 import {fields,validRules} from "@/lib/aw/level-rules";
 import { env } from "cloudflare:workers";
 import { PHOTO_TAG_OPTIONS } from "@/lib/api/posts";
@@ -110,7 +111,7 @@ async function dashboardUsers(url: URL) {
       FROM auth_users a LEFT JOIN user_profiles p ON p.user_id=a.id ORDER BY COALESCE(p.registration_number,999999999),a.created_at LIMIT ? OFFSET ?`).bind(pageLimit, page * pageLimit).all<Row>(),
     env.DB.prepare("SELECT COUNT(*) count FROM auth_users").first<{ count: number }>(),
   ]);
-  return Response.json({ users: rows.results.map((row) => ({ ...row, super_user: Number(row.super_user) === 1, account_status: row.account_status === "suspended" ? "suspended" : "active", last_sign_in_at: null, life_story: null })), total_count: Number(total?.count ?? 0), page, limit: pageLimit });
+  return Response.json({ users: rows.results.map((row) => ({ ...row, super_user: Number(row.super_user) === 1, account_status: row.account_status === "suspended" ? "suspended" : "active", last_sign_in_at: null, life_story: getAdminUserLifeStory(String(row.user_id)) })), total_count: Number(total?.count ?? 0), page, limit: pageLimit });
 }
 
 async function dashboardImages(url: URL) {
