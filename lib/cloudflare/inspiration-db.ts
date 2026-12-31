@@ -165,6 +165,7 @@ export async function present(
     saved,
     likes,
     linked,
+    draftPost: own && detail && scope === "draft" ? row.linked : undefined,
     comments,
     reminder,
     author: identified ? row.display_name : alias,

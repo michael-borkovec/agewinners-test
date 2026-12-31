@@ -163,8 +163,13 @@ function isAuthEntryRoute(pathname: string) {
   return pathname === "/login" || pathname === "/login2" || pathname === "/register";
 }
 
+function isPublicInfoPage(pathname: string) {
+  return pathname === "/about" || pathname === "/help";
+}
+
 function isPublicStandaloneRoute(pathname: string) {
   return (
+    isPublicInfoPage(pathname) ||
     isAuthEntryRoute(pathname) ||
     pathname === "/inspirace" || pathname === DEMO_PATH ||
     pathname === "/auth/callback" ||
@@ -995,7 +1000,7 @@ export default function AuthShell({ children }: AuthShellProps) {
     );
   }
 
-  if (pathname !== "/inspirace" && isPublicStandaloneRoute(pathname || "/")) {
+  if (pathname !== "/inspirace" && !isPublicInfoPage(pathname || "/") && isPublicStandaloneRoute(pathname || "/")) {
     return (
       <AwDialogProvider>
         <AuthProvider session={session}>{children}</AuthProvider>
@@ -1020,7 +1025,7 @@ export default function AuthShell({ children }: AuthShellProps) {
         <div className="min-h-screen bg-slate-50" style={{
           "--aw-topbar-h": `${topbarH}px`,
         } as React.CSSProperties}>
-        <header ref={headerRef as any} className="aw-theme-header sticky top-0 z-[100] bg-white/90 backdrop-blur">
+        <header ref={headerRef as any} className="aw-theme-header sticky top-0 z-[45] bg-white/90 backdrop-blur">
           {isDemoSession && demoPersona && (
             <div className="border-b border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
               <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">

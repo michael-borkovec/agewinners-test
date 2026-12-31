@@ -12,6 +12,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 "use client";
+import PhotoPreview from "./PhotoPreview";
 
 import ContextHelp from "@/components/help/ContextHelp";
 import { PHOTO_CAPTION_MAX_LENGTH } from "@/lib/image/photo-caption";
@@ -456,6 +457,7 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
   const [storyOpen, setStoryOpen] = useState(false);
   const [storyText, setStoryText] = useState("");
   const [storyImageFiles, setStoryImageFiles] = useState<File[]>([]);
+  const [storyImageError, setStoryImageError] = useState("");
   const [uploadProgressPct, setUploadProgressPct] = useState(0);
   const [uploadProgressLabel, setUploadProgressLabel] = useState("");
   const [photoProcessingConsentChecked, setPhotoProcessingConsentChecked] = useState(false);
@@ -596,13 +598,17 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
 
   function onPickStoryFiles(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []).filter((file) => file.type.startsWith("image/"));
-    if (files.length > 0) {
-      setStoryImageFiles((prev) => [...prev, ...files].slice(0, 6));
-    }
     e.target.value = "";
+    if (files.length + storyImageFiles.length > 6) {
+      setStoryImageError("Nové obrázky se nepřidaly. Do příběhu se vejde nejvýše 6 obrázků.");
+      return;
+    }
+    setStoryImageError("");
+    setStoryImageFiles((prev) => [...prev, ...files]);
   }
 
   function removeStoryImage(index: number) {
+    setStoryImageError("");
     setStoryImageFiles((prev) => prev.filter((_, itemIndex) => itemIndex !== index));
   }
 
@@ -762,7 +768,7 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
 
     if (!userId) return setError("Nejsi přihlášený.");
     if (!title.trim()) return setError("Doplň prosím název příspěvku.");
-    if (photos.length === 0) return setError("Vyber alespon jednu fotku.");
+    if (photos.length === 0) return setError("Vyber alespoň jednu fotku.");
     if (!photoProcessingConsentChecked) {
       return setError("Pro vytvoření postu je potřeba potvrdit souhlas se zpracováním fotografie.");
     }
@@ -865,6 +871,7 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
       setStoryOpen(false);
       setStoryText("");
       setStoryImageFiles([]);
+      setStoryImageError("");
       setFormError(null);
 
       if (userId) {
@@ -966,7 +973,7 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
             className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Napr. Muj pokrok"
+            placeholder="Např. Můj pokrok"
             disabled={busy}
           />
         </div>
@@ -1043,19 +1050,17 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
                   <span className="text-xs text-slate-500">Až 6 obrázků, odděleně od tipovaných fotek.</span>
                 </div>
 
+                {storyImageError && <p role="alert" className="mt-2 text-sm text-red-700">{storyImageError}</p>}
                 {storyImageFiles.length > 0 ? (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {storyImageFiles.map((file, index) => (
-                      <button
+                      <PhotoPreview
                         key={`${file.name}-${file.size}-${index}`}
-                        type="button"
-                        onClick={() => removeStoryImage(index)}
-                        disabled={busy}
-                        className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-rose-50 hover:text-rose-700"
-                        title="Kliknutím obrázek odebereš."
-                      >
-                        {file.name}
-                      </button>
+                        source={file}
+                        name={file.name}
+                        remove={() => removeStoryImage(index)}
+                        busy={busy}
+                      />
                     ))}
                   </div>
                 ) : null}
@@ -1159,7 +1164,7 @@ export function NewPostForm({ onCreated }: { onCreated?: () => void }) {
                       onChange={(e) => setAlbumTitleDraft(e.target.value)}
                       disabled={busy}
                       className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500"
-                      placeholder="Napr. Moje promena"
+                      placeholder="Např. Moje proměna"
                     />
                   </label>
 

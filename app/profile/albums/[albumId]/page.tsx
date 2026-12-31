@@ -7,6 +7,7 @@
 "use client";
 
 import ContextHelp from "@/components/help/ContextHelp";
+import ProfileDetailsEditor from "@/components/ProfileDetailsEditor";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -237,7 +238,7 @@ export default function AlbumDetailPage() {
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <h1 className="text-2xl font-semibold text-gray-900">
-            {isEdit ? "Editace alba" : album?.title ?? "Album"}
+            {isEdit ? "Editace kolekce" : album?.title ?? "Album"}
           </h1>
           <ContextHelp topic="album-detail" />
         </div>
@@ -252,6 +253,9 @@ export default function AlbumDetailPage() {
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900">{error}</div>
       ) : !album ? null : (
         <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+          {isEdit && album.id === albumId && (
+            <ProfileDetailsEditor key={album.id} kind="album" id={album.id} title={album.title} description={album.description} />
+          )}
           <div className="flex max-h-[520px] items-center justify-center bg-gray-50">
             {coverUrl ? (
               <img src={coverUrl} alt="Cover" className="h-full w-full object-contain" referrerPolicy="no-referrer" />

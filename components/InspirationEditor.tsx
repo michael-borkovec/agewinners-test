@@ -1,6 +1,7 @@
 /** Article authoring, hidden passages and metadata-free JPEG uploads. */
 "use client";
 import ContextHelp from "@/components/help/ContextHelp";
+import PhotoPreview from "./PhotoPreview";
 import { useEffect, useRef, useState } from "react";
 import {
   call,
@@ -29,14 +30,22 @@ export default function InspirationEditor({
   close: () => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const [maskError, setMaskError] = useState("");
   const [body, setBody] = useState(draft?.body || ""),
     [mode, setMode] = useState(draft?.mode || "read"),
     [scope, setScope] = useState<keyof typeof scopes>("members"),
-    [pics, setPics] = useState<File[]>([]),
+    [cover, setCover] = useState<File | number | null>(draft?.cover ? 0 : null),
+    [pics, setPics] = useState(() =>
+      Array.from({ length: draft?.count ?? 0 }, (_, i) => ({
+        id: String(i),
+        source: (i + 1) as File | number,
+        taken: draft?.taken[i] ?? "",
+      })),
+    ),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [posts, setPosts] = useState<{ id: number; title: string }[]>([]),
-    [linked, setLinked] = useState(0);
+    [linked, setLinked] = useState(draft?.draftPost ?? 0);
   useEffect(() => {
     void call<typeof posts>("?posts")
       .then((rows) => {
@@ -53,12 +62,22 @@ export default function InspirationEditor({
       .catch(() => setPosts([]));
   }, []);
   const quiz = mode !== "read",
-    count = quiz ? pics.length || draft?.count || 0 : 0;
+    count = quiz ? pics.length : 0;
+  const preview = (source: File | number) =>
+    typeof source === "number"
+      ? endpoint + "?id=" + draft?.id + "&photo=" + source
+      : source;
   function hide() {
     const el = ref.current!;
     const selected = body.slice(el.selectionStart, el.selectionEnd);
-    if (!selected || /[\[\]|]/.test(selected)) {
-      setError("Označ v textu slova, která chceš skrýt.");
+    setMaskError("");
+    const before = body.slice(0, el.selectionStart);
+    if (before.lastIndexOf("[[") > before.lastIndexOf("]]")) {
+      setMaskError("Tato část už je skrytá. Označ text mimo dvojité závorky.");
+      return;
+    }
+    if (!selected.trim() || /[\[\]|]/.test(selected)) {
+      setMaskError("Označ v textu slova bez hranatých závorek a svislých čar.");
       return;
     }
     const replacement = prompt(
@@ -66,6 +85,10 @@ export default function InspirationEditor({
       "",
     );
     if (replacement === null) return;
+    if (/[\[\]|]/.test(replacement)) {
+      setMaskError("V náhradním textu nepoužívej hranaté závorky ani svislou čáru.");
+      return;
+    }
     setBody(
       body.slice(0, el.selectionStart) +
         "[[" +
@@ -86,8 +109,10 @@ export default function InspirationEditor({
         setBusy(true);
         setError("");
         try {
-          const cover = form.get("cover") as File;
-          const old = async (slot: number) => {
+          if (quiz && !count)
+            throw Error("Přidej alespoň jednu fotku k tipování.");
+          const resolvePhoto = async (slot: File | number) => {
+            if (typeof slot !== "number") return slot;
             const r = await fetch(
               endpoint + "?id=" + draft?.id + "&photo=" + slot,
             );
@@ -97,8 +122,8 @@ export default function InspirationEditor({
           const photos = [];
           for (let i = 0; i < count; i++)
             photos.push({
-              taken: form.get("date" + i),
-              data: await jpeg(pics[i] || (await old(i + 1))),
+              taken: pics[i].taken,
+              data: await jpeg(await resolvePhoto(pics[i].source)),
             });
           const result = await call<{ id: string }>("", {
             action: "create",
@@ -114,9 +139,9 @@ export default function InspirationEditor({
             timing: save ? "later" : form.get("timing") || "later",
             photos,
             cover:
-              cover.size || draft?.cover
-                ? { data: await jpeg(cover.size ? cover : await old(0)) }
-                : null,
+              cover === null
+                ? null
+                : { data: await jpeg(await resolvePhoto(cover)) },
           });
           location.assign("/inspirace?id=" + result.id);
         } catch (err) {
@@ -203,9 +228,16 @@ export default function InspirationEditor({
         fotku. Skryj vodítka nebo nech čtenáře nejprve tipovat.
       </details>
       {mode === "mask" && (
-        <button type="button" onClick={hide}>
-          🔒 Skrýt označená slova do odhalení
-        </button>
+        <div className="space-y-2">
+          <p>
+            V textu níže označ slova myší nebo dlouhým stiskem na mobilu. Pak
+            stiskni tlačítko a zadej náhradu, nebo nech pole prázdné pro zámek.
+          </p>
+          <button type="button" className="storyPrimary" onClick={hide}>
+            🔒 Skrýt označená slova do odhalení
+          </button>
+          {maskError && <p role="alert">{maskError}</p>}
+        </div>
       )}
       <textarea
         ref={ref}
@@ -215,7 +247,10 @@ export default function InspirationEditor({
         rows={10}
         value={body}
         maxLength={40000}
-        onChange={(e) => setBody(e.target.value)}
+        onChange={(e) => {
+          setMaskError("");
+          setBody(e.target.value);
+        }}
       />
       {mode === "mask" && (
         <details>
@@ -223,18 +258,38 @@ export default function InspirationEditor({
           <p className="whitespace-pre-line">{masked(body)}</p>
         </details>
       )}
-      <label>
-        Úvodní fotka · viditelná i před tipem
-        <input
-          type="file"
-          name="cover"
-          accept="image/jpeg,image/png,image/webp"
-        />
-      </label>
+      <fieldset className="min-w-0 space-y-3">
+        <legend className="mb-2">Úvodní fotka · viditelná i před tipem</legend>
+        <label className="storyPrimary cursor-pointer focus-within:ring-2 ring-blue-500">
+          {cover === null ? "Vybrat úvodní fotku" : "Změnit úvodní fotku"}
+          <input
+            type="file"
+            className="sr-only"
+            disabled={busy}
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) setCover(file);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {cover !== null && (
+          <PhotoPreview
+            source={preview(cover)}
+            busy={busy}
+            name={typeof cover === "number" ? "Úvodní fotka" : cover.name}
+            remove={() => setCover(null)}
+          />
+        )}
+      </fieldset>
       <label>
         Související běžný post · až po standardním odhalení
         <select value={linked} onChange={(e) => setLinked(+e.target.value)}>
           <option value="0">Bez odkazu</option>
+          {linked > 0 && !posts.some((p) => Number(p.id) === linked) && (
+            <option value={linked}>Post č. {linked}</option>
+          )}
           {posts.map((p) => (
             <option key={p.id} value={p.id}>
               {p.title || "Post č. " + p.id}
@@ -252,31 +307,74 @@ export default function InspirationEditor({
               <option value="">Ukázat moje jméno od začátku</option>
             </select>
           </label>
-          <label>
-            Samostatné fotky k tipování · 1 až 6
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              required={!draft?.count}
-              onChange={(e) => setPics(Array.from(e.target.files || []))}
-            />
-          </label>
+          <p>Samostatné fotky k tipování · {count} z 6</p>
+          {count < 6 && (
+            <label className="storyPrimary cursor-pointer focus-within:ring-2 ring-blue-500">
+              Přidat fotky k tipování
+              <input
+                type="file"
+                className="sr-only"
+                disabled={busy}
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                onChange={(e) => {
+                  const files = Array.from(e.target.files || []);
+                  e.target.value = "";
+                  if (files.length + count > 6) {
+                    setError(
+                      "Vyber nejvýše " + (6 - count) + " dalších fotek.",
+                    );
+                    return;
+                  }
+                  setError("");
+                  setPics([
+                    ...pics,
+                    ...files.map((source) => ({
+                      id: crypto.randomUUID(),
+                      source,
+                      taken: "",
+                    })),
+                  ]);
+                }}
+              />
+            </label>
+          )}
           <p>
             Vyber vlastní fotky, které nepoužíváš v běžném feedu. Tipy se
             započítají podle pravidel AW. Věk dopočítáme z data pořízení.
           </p>
-          {Array.from({ length: count }, (_, i) => (
-            <label key={i}>
-              {pics[i]?.name || "Fotka " + (i + 1)}
-              <input
-                name={"date" + i}
-                type="date"
-                defaultValue={draft?.taken[i]}
-                required
-              />
-            </label>
-          ))}
+          <div className="flex flex-wrap gap-4">
+            {pics.map(({ id, source, taken }, i) => (
+              <div key={id} className="w-full max-w-64 space-y-2">
+                <PhotoPreview
+                  source={preview(source)}
+                  busy={busy}
+                  name={
+                    typeof source === "number"
+                      ? "Fotka " + (i + 1)
+                      : source.name
+                  }
+                  remove={() => setPics(pics.filter((p) => p.id !== id))}
+                />
+                <label className="block">
+                  Datum pořízení fotky č. {i + 1}
+                  <input
+                    name={"date" + i}
+                    type="date"
+                    value={taken}
+                    onChange={(e) =>
+                      setPics(
+                        pics.map((p) =>
+                          p.id === id ? { ...p, taken: e.target.value } : p,
+                        ),
+                      )
+                    }
+                    required
+                  />
+                </label>
+              </div>
+            ))}
+          </div>
           {scope === "public" && !linked ? (
             <label>
               Odhalení

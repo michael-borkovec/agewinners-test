@@ -78,6 +78,7 @@ export type Article = {
   saved: number;
   likes: number;
   linked: number | null;
+  draftPost?: number | null;
   comments: { name: string; body: string }[];
   reminder: number;
 };
@@ -99,7 +100,9 @@ export async function call<T>(params: string, data?: unknown): Promise<T> {
         }
       : {}),
   });
-  const result = (await response.json()) as T & { error?: string };
+  const result = (await response.json().catch(() => {
+    throw Error("Odpověď serveru se nepodařilo načíst. Zkus to prosím znovu.");
+  })) as T & { error?: string };
   if (!response.ok) throw Error(result.error || "Akci se nepodařilo dokončit.");
   return result;
 }

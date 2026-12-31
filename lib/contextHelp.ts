@@ -89,7 +89,12 @@ export const contextHelp = [
     title: "Nová inspirace",
     intro: "Napiš název a úvod a vyber jedno až tři témata.",
     cards: [
-      { title: "Způsob čtení", text: "Zkontroluj, komu je článek určený a co se má skrýt do odtipování. Pokud má čtenář hádat věk, neprozraď ho už v úvodu." },
+      { title: "1. Vyber čtenáře a formu", text: "V poli Kdo může číst nastav okruh čtenářů. Celý článek je bez tipování. Skrývač schová jen vybrané pasáže. Pokud chceš skrýt celý příběh, vyber Upoutávka → tipování → článek." },
+      { title: "2. Připrav úvod", text: "Nadpis, upoutávku a úvodní fotku uvidí čtenáři už před tipem. Zkontroluj, zda věk neprozradí třeba letopočet na dortu. Úvodní fotku můžeš změnit nebo odebrat pod náhledem." },
+      { title: "3. Použij Skrývač", text: "V článku označ třeba „15 let“ a stiskni Skrýt označená slova do odhalení. Potvrď prázdné pole pro zámek nebo napiš „několik let“. Postup můžeš zopakovat pro další části textu." },
+      { title: "4. Ověř skrytá místa", text: "Zápis [[15 let|několik let]] ukáže před odhalením jen „několik let“. Rozbal Náhled před odhalením pod textem. Pro zrušení skrytí přepiš celý zápis včetně závorek na „15 let“." },
+      { title: "5. Přidej fotky k tipování", text: "Pro oba režimy s tipováním vyber 1 až 6 vlastních fotek mimo běžný feed. U každé vyplň datum pořízení, ze kterého AW vypočítá věk. Chybný snímek odeber pod náhledem a přidej jiný." },
+      { title: "6. Zkontroluj podpis a odhalení", text: "Vyber, zda čtenáři uvidí tvoje jméno už před odhalením. U veřejného článku bez propojeného postu můžeš zvolit odhalení hned po všech tipech. Související běžný post se zobrazí až po standardní lhůtě AW." },
       { title: "Koncept a zveřejnění", text: "Přes Uložit koncept můžeš práci přerušit. Až bude text i výběr fotek hotový, zvol Publikovat." },
     ],
   },

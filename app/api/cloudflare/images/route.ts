@@ -44,6 +44,10 @@ async function imagePayload(imageId: number, image: Record<string, unknown>) {
   ]);
   return {
     ...image,
+    // D1 returns 0/1. Editors expect a boolean, just like the create response.
+    include_in_global_aw: image.include_in_global_aw == null
+      ? null
+      : Boolean(image.include_in_global_aw),
     tags: tags.results.map((row) => row.tag),
     aw_directions: directions.results.map((row) => row.direction_key),
   };

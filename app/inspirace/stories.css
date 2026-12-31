@@ -7,7 +7,8 @@
   box-shadow: 0 6px 24px #06362409;
   overflow-wrap: anywhere;
 }
-.story :is(input:not([type="checkbox"], [type="range"]), textarea, select) {
+form.storyCard > label { display: block; }
+.story :is(input:not([type="checkbox"], [type="range"], [type="file"]), textarea, select) {
   display: block;
   width: 100%;
   margin-top: 5px;

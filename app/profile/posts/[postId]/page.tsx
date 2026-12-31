@@ -7,6 +7,7 @@
 "use client";
 
 import ContextHelp from "@/components/help/ContextHelp";
+import ProfileDetailsEditor from "@/components/ProfileDetailsEditor";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -171,6 +172,9 @@ const { data: rels, error: rErr } = await supabase
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900">{error}</div>
       ) : !post ? null : (
         <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+          {isEdit && post.id === postId && (
+            <ProfileDetailsEditor key={post.id} kind="post" id={post.id} title={post.title} description={post.text} />
+          )}
           <div className="flex max-h-[520px] items-center justify-center bg-gray-50">
             {coverUrl ? (
               <img src={coverUrl} alt="Cover" className="h-full w-full object-contain" referrerPolicy="no-referrer" />

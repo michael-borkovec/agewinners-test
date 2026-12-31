@@ -303,7 +303,7 @@ function AlbumEditModal({
               onChange={(e) => setTitle(e.target.value)}
               disabled={busy}
               className="rounded-xl px-3 py-2 text-sm outline-none focus:border-emerald-500"
-              placeholder="Např. Moje promena"
+              placeholder="Např. Moje proměna"
             />
           </label>
 
@@ -1132,7 +1132,7 @@ export default function MyAlbumsPage() {
               <div className="rounded-2xl bg-white p-5">
                 <div className="text-base font-semibold text-slate-900">Zatím nemáš žádné změny</div>
                 <div className="mt-2 text-sm text-slate-600">
-                  Vytvoř první změnu a postůpně do ní přidávej posty, které spolu tvoří jeden příběh proměny.
+                  Vytvoř první změnu a postupně do ní přidávej posty, které spolu tvoří jeden příběh proměny.
                 </div>
               </div>
             ) : null}

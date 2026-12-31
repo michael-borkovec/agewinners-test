@@ -19,7 +19,8 @@ import { eventDate } from "@/lib/utils/timeFormat";
 import ContextHelp from "@/components/help/ContextHelp";
 import Link from "next/link";
 import React from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import ProfilePhotoEditor from "@/components/ProfilePhotoEditor";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/components/auth/AuthContext";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
@@ -252,6 +253,7 @@ function GuessTimelineChartInline({
 export default function PhotoStatsPage() {
   const params = useParams<{ imageId: string }>();
   const imageId = Number(params?.imageId);
+  const editing = useSearchParams().get("edit") === "1";
 
   const { userId } = useAuth();
   const [loading, setLoading] = React.useState(true);
@@ -464,6 +466,7 @@ export default function PhotoStatsPage() {
         <div className="h-64 animate-pulse rounded-2xl bg-slate-100" />
       ) : !image ? null : (
         <>
+          {editing && image.id === imageId && <ProfilePhotoEditor key={imageId} imageId={imageId} />}
           {/* Image preview */}
           <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
             <div className="flex max-h-[560px] items-center justify-center bg-gray-50">

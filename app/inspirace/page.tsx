@@ -73,6 +73,9 @@ export default function Inspiration() {
         if (!active) return;
         const id = new URLSearchParams(query).get("id");
 
+        if (rev === 0 && id && new URLSearchParams(query).has("edit") &&
+            r.items[0]?.own && r.items[0]?.scope === "draft")
+          setWriting(true);
         if (id && new URLSearchParams(query).has("share"))
           sessionStorage.setItem("aw.shared", id);
         if (
@@ -93,6 +96,7 @@ export default function Inspiration() {
     };
   }, [query, rev]);
   useEffect(() => {
+    if (writing) return;
     const update = () => {
       if (!document.hidden) setRev((n) => n + 1);
     };
@@ -102,7 +106,7 @@ export default function Inspiration() {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", update);
     };
-  }, []);
+  }, [writing]);
   const params = new URLSearchParams(query || ""),
     id = params.get("id"),
     tab = params.get("tab") || "all",
@@ -223,7 +227,10 @@ export default function Inspiration() {
               detail={!!id}
               member={result.member}
               refresh={() => setRev((n) => n + 1)}
-              edit={() => setWriting(true)}
+              edit={() => {
+                if (id) setWriting(true);
+                else location.assign("/inspirace?id=" + encodeURIComponent(a.id) + "&edit=1");
+              }}
             />
           ))}
           {page > 0 && (

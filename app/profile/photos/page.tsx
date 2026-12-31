@@ -20,6 +20,7 @@ import { eventDate } from "@/lib/utils/timeFormat";
 import ContextHelp from "@/components/help/ContextHelp";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/components/auth/AuthContext";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
@@ -80,6 +81,7 @@ type MyPostRow = {
 };
 
 type MyGuessRow = {
+  article_tip?: number;
   id: number; // age_guesses.id (or synthetic)
   image_id: number;
   guessed_age: number | null;
@@ -154,7 +156,10 @@ function GridSkeleton() {
 export default function ProfilePhotosPage() {
   const { userId } = useAuth();
 
-  const [mode, setMode] = useState<PhotosMode>("my_photos");
+  const router = useRouter();
+  const selected = useSearchParams().get("mode");
+  const mode: PhotosMode = selected === "my_albums" || selected === "my_posts" || selected === "my_guesses"
+    ? selected : "my_photos";
   const [sort, setSort] = useState<SortOption>("last_posted_desc");
 
   const [loading, setLoading] = useState(false);
@@ -895,8 +900,8 @@ export default function ProfilePhotosPage() {
           <label className="text-xs font-semibold text-gray-700">Zobrazit</label>
           <select
             value={mode}
-            onChange={(e) => setMode(e.target.value as PhotosMode)}
-            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+            onChange={(e) => router.replace("/profile/photos?mode=" + e.target.value, { scroll: false })}
+            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 "
           >
             <option value="my_photos">Moje fotky</option>
             <option value="my_albums">Starší kolekce</option>
@@ -1039,7 +1044,7 @@ export default function ProfilePhotosPage() {
                       </div>
 
                       <div className="pt-2 text-xs flex items-center gap-2 flex-wrap">
-  <Link href={`/profile/albums/${a.id}`} className="text-emerald-700 hover:underline">
+  <Link href={`/profile/photos/albums/${a.id}`} className="text-emerald-700 hover:underline">
     Otevřít kolekci
   </Link>
   <span className="text-gray-300">|</span>
@@ -1090,7 +1095,7 @@ export default function ProfilePhotosPage() {
                     </div>
 
                     <div className="pt-2 text-xs flex items-center gap-2 flex-wrap">
-  <Link href={`/profile/posts/${p.id}`} className="text-emerald-700 hover:underline">
+  <Link href={`/profile/photos/posts/${p.id}`} className="text-emerald-700 hover:underline">
     Otevřít post
   </Link>
   <span className="text-gray-300">|</span>
@@ -1119,7 +1124,9 @@ export default function ProfilePhotosPage() {
               {sortedGuesses.map((g) => (
                 <div key={g.id} className="overflow-hidden rounded-2xl bg-white shadow-sm">
                   <div className="flex h-48 items-center justify-center bg-gray-50">
-                    {g.image_public_url ? (
+                    {g.article_tip ? (
+                      <Link href="/inspirace?tab=tips" className="font-semibold text-emerald-700 hover:underline">Tip z Inspirace →</Link>
+                    ) : g.image_public_url ? (
                       <img
                         src={g.image_public_url}
                         alt="Tipnutá fotka"
@@ -1141,19 +1148,13 @@ export default function ProfilePhotosPage() {
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-700">
-                      <span>
-                        <span className="font-semibold">Pořízení:</span> {fmtDate(g.image_taken_at)}
-                      </span>
-                    </div>
-
-                    <div className="pt-2 text-xs">
-                      <div className="pt-2 text-xs">
-  <Link href={`/profile/photos/${g.image_id}`} className="text-emerald-700 hover:underline">
-    Vývoj fotky
-  </Link>
-</div>
-                    </div>
+                    {g.image_taken_at && <div className="text-xs text-gray-700">Pořízení: {fmtDate(g.image_taken_at)}</div>}
+                    <Link
+                      href={g.article_tip ? "/inspirace?tab=tips" : `/my-tips?focusImage=${g.image_id}`}
+                      className="inline-block text-xs font-semibold text-emerald-700 hover:underline"
+                    >
+                      {g.article_tip ? "Tipy z článků" : "Otevřít v Moje tipy"}
+                    </Link>
                   </div>
                 </div>
               ))}

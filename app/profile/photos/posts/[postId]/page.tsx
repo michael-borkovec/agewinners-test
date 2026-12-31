@@ -16,7 +16,6 @@ import ContextHelp from "@/components/help/ContextHelp";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { awAlert } from "@/components/AwDialog";
 import { useAuth } from "@/components/auth/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
 import { isCloudflareBackend } from "@/lib/cloudflare/client-auth";
@@ -235,7 +234,7 @@ export default function ProfilePostPhotosPage() {
           </div>
         </div>
 
-        <Link href="/profile/photos" className="text-sm font-semibold text-emerald-700 hover:underline">
+        <Link href="/profile/photos?mode=my_posts" className="text-sm font-semibold text-emerald-700 hover:underline">
           ← Zpět na moje posty
         </Link>
       </div>
@@ -303,13 +302,8 @@ export default function ProfilePostPhotosPage() {
                 </div>
 
                 <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={() => void awAlert("Vývoj / editace fotky doplníme v další iteraci.")}
-                    className="text-xs font-semibold text-emerald-700 hover:underline"
-                  >
-                    Vývoj / editovat…
-                  </button>
+                  <Link href={`/profile/photos/${p.id}`} className="text-xs font-semibold text-emerald-700 hover:underline">Vývoj fotky</Link>
+                  <Link href={`/profile/photos/${p.id}?edit=1`} className="ml-3 text-xs font-semibold text-emerald-700 hover:underline">Editovat fotku</Link>
                 </div>
               </div>
             </div>

@@ -248,7 +248,9 @@ export default function InspirationReader({
                 ) : (
                   part.text
                 ),
-              ) ?? a.body}
+              ) ?? (a.scope === "draft"
+                ? a.body.replace(/\[\[([^|\]]+)(?:\|[^\]]*)?\]\]/g, "$1")
+                : a.body)}
             </div>
           )}
           {a.linked && (

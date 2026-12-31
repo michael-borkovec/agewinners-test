@@ -36,8 +36,12 @@ export async function GET(request: Request) {
     }
 
     if (action === "guesses") {
-      const rows = await env.DB.prepare(`SELECT g.id,g.image_id,g.guessed_age,g.created_at,i.taken_at image_taken_at FROM age_guesses g JOIN images i ON i.id=g.image_id WHERE g.guesser_user_id=? ORDER BY g.created_at DESC,g.id DESC LIMIT 500`).bind(userId).all<Record<string, unknown>>();
-      return Response.json({ rows: rows.results.map((row) => ({ ...row, image_public_url: `/api/cloudflare/media/${Number(row.image_id)}` })) });
+      // The tip list is not a disclosure check. Leave capture dates and results to the authorized detail.
+      const rows = await env.DB.prepare(`SELECT g.id,g.image_id,g.guessed_age,g.created_at,CASE WHEN i.storage_path LIKE 'inspiration/%' THEN 1 ELSE 0 END article_tip FROM age_guesses g JOIN images i ON i.id=g.image_id WHERE g.guesser_user_id=? ORDER BY g.created_at DESC,g.id DESC LIMIT 500`).bind(userId).all<Record<string, unknown>>();
+      return Response.json({ rows: rows.results.map((row) => ({
+        ...row,
+        image_public_url: row.article_tip ? null : `/api/cloudflare/media/${Number(row.image_id)}`,
+      })) });
     }
 
     // This view is deliberately limited to the signed-in owner's paths.  It is

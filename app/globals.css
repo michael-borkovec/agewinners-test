@@ -1,4 +1,9 @@
-@import "tailwindcss";
+/* Scan live AW sources only. Local build archives also contain old copies of the UI. */
+@import "tailwindcss" source(none);
+@source "./";
+@source "../components";
+@source "../hooks";
+@source "../lib";
 
 :root {
   --background: #f8fafc;
@@ -127,7 +132,8 @@ select:focus-visible:not([multiple]) { outline: 2px solid var(--aw-choice-border
   position: fixed;
   right: max(0.5rem, env(safe-area-inset-right));
   top: max(0.5rem, env(safe-area-inset-top));
-  z-index: 110;
+  /* Above the main header (45), below modal overlays (50+). */
+  z-index: 46;
   display: grid;
   place-items: center;
   width: 44px;
