@@ -1,6 +1,6 @@
 /** D1 access policy shared by article reads, photos and interactions. */
 import { env } from "cloudflare:workers";
-import { getCloudflareSession } from "./runtime-auth";
+import { getCloudflareSession, getCloudflareDemoSession, getCloudflareDemoPersona } from "./runtime-auth";
 import { isCloudflareAccountActive } from "./profile-repository";
 import { day, disclosure, masked, type Article } from "../inspiration";
 export const db = env.DB;
@@ -17,6 +17,7 @@ export async function delay() {
   return Math.max(1, Number(days ?? 10));
 }
 export type Row = Omit<Article, "topics" | "guesses" | "comments"> & {
+  ai_author: number;
   owner: string;
   submitted: number | null;
   topics: string;
@@ -25,7 +26,7 @@ export type Row = Omit<Article, "topics" | "guesses" | "comments"> & {
 };
 export const contact =
   "EXISTS(SELECT 1 FROM connections WHERE status='accepted' AND ((user_id_a=a.owner AND user_id_b=?1) OR (user_id_b=a.owner AND user_id_a=?1)))";
-export const select = `SELECT a.*,p.display_name,g.submitted,g.reveal,g.guesses,g.reminder,x.saved,x.liked,
+export const select = `SELECT a.*,p.is_ai_test_user ai_author,p.display_name,g.submitted,g.reveal,g.guesses,g.reminder,x.saved,x.liked,
  (SELECT count(*) FROM inspiration_activity WHERE article=a.id AND liked=1) likes,
  EXISTS(SELECT 1 FROM inspiration_media WHERE article=a.id AND slot=0) cover,
  (SELECT count(*) FROM inspiration_media WHERE article=a.id AND slot>0) count
@@ -38,6 +39,18 @@ export function find(me: string, id: string) {
     .prepare(select + " AND a.id=?2")
     .bind(me, id)
     .first<Row>();
+}
+/** No access through a selected persona's own answers, posts or member privileges. */
+export async function demoStoryAccess(request: Request, row: Row) {
+  if (row.ai_author !== 1 || row.scope !== "public" || !row.count ||
+    (row.mode !== "gate" && row.mode !== "mask")) return false;
+  if (!await getCloudflareDemoSession(request)) return false;
+  const persona = await getCloudflareDemoPersona(request);
+  if (!persona) return false;
+  const blocked = await db.prepare(
+    "SELECT 1 FROM blocked_users WHERE (blocker_user_id=?1 AND blocked_user_id=?2) OR (blocker_user_id=?2 AND blocked_user_id=?1) LIMIT 1"
+  ).bind(persona.id, row.owner).first();
+  return !blocked;
 }
 export async function present(
   row: Row,

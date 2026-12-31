@@ -50,6 +50,7 @@ export function disclosure(
   return { open, identified };
 }
 export type Article = {
+  demoQuiz?: boolean;
   minutes: number;
   locks: number;
   fragments?: { text: string; locked: boolean }[];

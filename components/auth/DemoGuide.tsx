@@ -40,10 +40,10 @@ const choices: Record<number, string[][]> = {
   ],
   10: [
     ["Volné čtení", "Celý příběh si přečteš rovnou."],
-    ["Nejdřív tipuj", "Nejdřív otipuj fotky. Čas odhalení najdeš u článku."],
+    ["Nejdřív tipuj", "Otipuj všechny fotky. V demu se příběh AI autora otevře hned po potvrzení."],
     [
       "Skrývač",
-      "Část příběhu je vidět. Po odhalení se doplní schované pasáže.",
+      "V demu se skryté pasáže příběhu AI autora doplní hned po potvrzení všech tipů.",
     ],
   ],
   14: [

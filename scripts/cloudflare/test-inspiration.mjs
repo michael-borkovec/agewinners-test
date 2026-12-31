@@ -36,7 +36,7 @@ assert.equal(
 );
 console.log("Migrations, AW scoring, separation, uniqueness and cleanup OK");
 import ts from "typescript";
-let me = "";
+let me = "", demo = false;
 const adapter = {
   prepare(sql) {
     let values = [];
@@ -72,6 +72,8 @@ const adapter = {
 const modules = {
   "cloudflare:workers": { env: { DB: adapter } },
   "./runtime-auth": {
+    getCloudflareDemoSession: () => demo ? {user:{id:"demo"}} : null,
+    getCloudflareDemoPersona: () => demo ? {id:"b"} : null,
     getCloudflareSession: () => (me ? { user: { id: me } } : null),
   },
   "./profile-repository": { isCloudflareAccountActive: () => true },
@@ -151,6 +153,38 @@ for (const timing of ["now", "later"]) {
     (await send({ action: "guess", id, guesses: [39, 45] })).status,
     401,
   );
+  const preview = (guesses) => POST(new Request("https://example.org/?preview=1", {
+    method:"POST", headers:{origin:"https://example.org","content-type":"application/json"},
+    body:JSON.stringify({id,guesses})
+  }));
+  const photo = () => GET(new Request("https://example.org/?id="+id+"&photo=1"));
+  demo = true;
+  assert.equal((await preview([39,45])).status,404);
+  assert.equal((await photo()).status,404);
+  db.exec("UPDATE user_profiles SET is_ai_test_user=1 WHERE user_id='a'");
+  demo = false;
+  assert.equal((await preview([39,45])).status,404);
+  assert.equal((await photo()).status,404);
+  demo = true;
+  db.prepare("UPDATE inspiration SET scope='members' WHERE id=?").run(id);
+  assert.equal((await preview([39,45])).status,404);
+  assert.equal((await photo()).status,404);
+  db.prepare("UPDATE inspiration SET scope='public' WHERE id=?").run(id);
+  const before = get("SELECT total_changes() n").n;
+  assert.equal((await item()).demoQuiz,true);
+  assert.equal((await item()).open,false);
+  assert.equal((await photo()).status,200);
+  assert.equal((await preview([39])).status,400);
+  assert.equal((await preview([39,117])).status,400);
+  const unlocked = await (await preview([39,45])).json();
+  assert.equal(unlocked.body,"Bylo mi 42 let");
+  assert.deepEqual(unlocked.ages,[42,43]);
+  assert.equal(unlocked.profile,null);
+  assert.equal((await item()).open,false);
+  assert.equal(get("SELECT total_changes() n").n,before);
+  db.exec("UPDATE user_profiles SET is_ai_test_user=0 WHERE user_id='a'");
+  demo = false;
+  console.log("Demo AI-only, complete answers and no writes OK:",timing);
   me = "b";
   assert.equal(
     (await send({ action: "guess", id, guesses: [39] })).status,

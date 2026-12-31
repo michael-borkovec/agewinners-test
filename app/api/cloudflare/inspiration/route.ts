@@ -4,6 +4,7 @@ import {
   db,
   delay,
   viewer,
+  demoStoryAccess,
   select,
   contact,
   find,
@@ -65,9 +66,10 @@ export async function GET(request: Request) {
   if (id) {
     const row = await find(me, id);
     if (!row) return missing();
+    const demoQuiz = !me && await demoStoryAccess(request, row);
     if (q.has("photo")) {
       const slot = Number(q.get("photo"));
-      if (!Number.isInteger(slot) || slot < 0 || (!me && slot > 0))
+      if (!Number.isInteger(slot) || slot < 0 || (!me && !demoQuiz && slot > 0))
         return missing();
       const bytes = await db
         .prepare(
@@ -86,7 +88,7 @@ export async function GET(request: Request) {
         : missing();
     }
     return json({
-      items: [await present(row, me, true)],
+      items: [{...await present(row, me, true), demoQuiz}],
       member: !!me,
       more: false,
       days: await delay(),
@@ -162,6 +164,10 @@ export async function GET(request: Request) {
     days: await delay(),
   });
 }
+function validAnswers(guesses: unknown, count: number) {
+  return Array.isArray(guesses) && guesses.length === count &&
+    guesses.every(v => Number.isInteger(v) && v >= 16 && v <= 116);
+}
 export async function POST(request: Request) {
   if (
     request.headers.get("origin") !== new URL(request.url).origin ||
@@ -169,6 +175,18 @@ export async function POST(request: Request) {
   )
     return fail("Nepovolený požadavek.", 403);
   const me = await viewer(request);
+  if (new URL(request.url).searchParams.get("preview") === "1") {
+    if (me || Number(request.headers.get("content-length")) > 4096) return fail();
+    // Separate read-only preview. Never pass demo submissions to the write path.
+    const preview = await request.json().catch(() => null) as {id?: string; guesses?: unknown} | null;
+    if (typeof preview?.id !== "string" || !Array.isArray(preview.guesses)) return fail();
+    const row = await find("", preview.id);
+    if (!row || !await demoStoryAccess(request, row)) return missing();
+    if (!validAnswers(preview.guesses, row.count)) return fail("Otipuj všechny fotografie.");
+    const now = Date.now();
+    const story = await present({...row, guesses: JSON.stringify(preview.guesses), submitted: now, reveal: now}, "", true);
+    return json({...story, reveal: null, demoQuiz: true});
+  }
   if (!me) return fail("Přihlas se prosím.", 401);
   if (Number(request.headers.get("content-length")) > 6500000) return fail();
   const b = (await request.json().catch(() => null)) as null | {
@@ -367,11 +385,7 @@ export async function POST(request: Request) {
     !row.submitted
   ) {
     if (
-      !Array.isArray(b.guesses) ||
-      b.guesses.length !== row.count ||
-      !b.guesses.every(
-        (v: number) => Number.isInteger(v) && v >= 16 && v <= 116,
-      )
+      !validAnswers(b.guesses, row.count)
     )
       return fail("Otipuj všechny fotografie.");
     const reveal = now + (row.timing === "now" ? 0 : day * (await delay()));

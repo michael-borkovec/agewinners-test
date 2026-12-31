@@ -1,5 +1,6 @@
 /** Public and member Inspiration feed with topic and reading filters. */
 "use client";
+import { useAuth } from "@/components/auth/AuthContext";
 import ContextHelp from "@/components/help/ContextHelp";
 import { useEffect, useState } from "react";
 import { call, topics, type Result } from "@/lib/inspiration";
@@ -57,6 +58,7 @@ export default function Inspiration() {
     [writing, setWriting] = useState(false),
     [error, setError] = useState(""),
     [rev, setRev] = useState(0);
+  const {isDemoSession} = useAuth();
   const [member, setMember] = useState(false);
   useEffect(() => {
     const safe = new URLSearchParams(location.search);
@@ -143,7 +145,7 @@ export default function Inspiration() {
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 16 17 3a1.4 1.4 0 0 1 2 0l2 2a1.4 1.4 0 0 1 0 2L8 20l-5 1Z M14 6l4 4" /></svg> Napsat
           </button>
         )}
-        {result && !result.member && (
+        {result && !result.member && !isDemoSession && (
           <a href="/login">AgeWinners · Přihlásit se</a>
         )}
       </div>

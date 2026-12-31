@@ -60,6 +60,7 @@ if (mode === "record") {
   run("scripts/cloudflare/check-auth-schema.mjs");
   run("scripts/cloudflare/test-contracts.mjs");
   run("scripts/cloudflare/test-inspiration.mjs");
+  run("scripts/cloudflare/test-chunk-recovery.mjs");
   run("scripts/cloudflare/verify-cloudflare-bundle.mjs");
   if (readFileSync(stamp, "utf8") !== fingerprint())
     throw Error("Changed sources or build. Run npm run build:vinext again.");

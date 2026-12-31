@@ -1,8 +1,9 @@
-﻿// app/layout.tsx
+// app/layout.tsx
 // Purpose: Root layout of the app. Wraps all pages in AuthShell and defines global HTML/body styling.
 
 import type { Metadata } from "next";
 import "./globals.css";
+import { chunkRecovery } from "@/lib/chunk-recovery";
 
 import AuthShell from "@/components/AuthShell";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="cs" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: chunkRecovery }} />
         <link rel="icon" type="image/svg+xml" sizes="any" href="/aw-tab-v4.svg" />
         <link rel="apple-touch-icon" href="/aw-touch-v4.png" />
         <script dangerouslySetInnerHTML={{ __html: `try{const theme=localStorage.getItem('aw-theme');if(theme==='light'||theme==='dark')document.documentElement.dataset.awTheme=theme}catch{}` }} />
