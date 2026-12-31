@@ -29,6 +29,7 @@
 import {useArticleCounts} from "@/hooks/useArticleCounts";
 import { NAVIGATION_ICONS } from "@/lib/navigation-icons";
 import Link from "next/link";
+import DemoIntro from "@/components/auth/DemoIntro";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useEffect, useState, useCallback, useRef } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -1024,10 +1025,11 @@ export default function AuthShell({ children }: AuthShellProps) {
             <div className="border-b border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
               <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
                 <span><strong>DEMO</strong> · Prohlížíš jako {demoPersona.name} · Pouze pro čtení</span>
-                <div className="flex items-center gap-3">
-                  <details className="relative">
+                <div className="relative flex flex-wrap items-center gap-2 text-xs sm:gap-3 sm:text-sm">
+                  <DemoIntro compact />
+                  <details name="demo-info">
                     <summary className="cursor-pointer font-semibold">O DEMU</summary>
-                    <p className="absolute right-0 top-full z-10 mt-2 w-60 rounded-xl border bg-white p-3 shadow-lg">Vidíš AgeWinners z pohledu vybraného AI účtu. Tvoje prohlížení ani zkušební tipy se k účtu neukládají.</p>
+                    <p className="absolute left-0 sm:left-auto sm:right-0 top-full z-10 mt-2 w-60 rounded-xl border bg-white p-3 shadow-lg">Vidíš AgeWinners z pohledu vybraného AI účtu. Tvoje prohlížení ani zkušební tipy se k účtu neukládají.</p>
                   </details>
                   <Link className="font-semibold underline underline-offset-4" href={DEMO_PATH}>Změnit AI účet</Link>
                 </div>
