@@ -8,6 +8,7 @@
  *   - lib/api/auth.ts
  */
 
+import PublicAuth from "@/components/auth/PublicAuth";
 import PasswordInput from "@/components/PasswordInput";
 import ContextHelp from "@/components/help/ContextHelp";
 import {useReferralLanding,clearReferralLanding} from "@/hooks/useReferralLanding";
@@ -133,17 +134,11 @@ export default function RegisterPage() {
 
   if (registered) {
     return (
-      <main
-        className="relative min-h-screen overflow-hidden bg-cover bg-center bg-no-repeat text-white"
-        style={{ backgroundImage: "url('/main_background.jpg')" }}
-      >
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,0.65)_0%,rgba(0,0,0,0.4)_50%,rgba(0,0,0,0.15)_100%)]" />
-
-        <section className="relative mx-auto flex min-h-screen w-full max-w-7xl items-center justify-center px-5 py-10 sm:px-8 lg:px-12 xl:px-16">
-          <div className="w-full max-w-[520px] rounded-lg border border-white/12 bg-black/45 p-6 shadow-2xl shadow-black/45 backdrop-blur-md sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#98f398]">AgeWinners</p>
+      <PublicAuth>
+      <section className="aw-entry-single">
+          <div className="aw-entry-card">
             <div className="flex min-w-0 items-center gap-2">
-              <h1 className="mt-3 text-3xl font-extrabold leading-tight text-white sm:text-4xl">Zkontroluj e-mail</h1>
+              <h1 className="text-2xl font-bold">Zkontroluj e-mail</h1>
               <ContextHelp topic="register" />
             </div>
             <p className="mt-4 text-base leading-7 text-white/86">
@@ -157,30 +152,24 @@ export default function RegisterPage() {
             </Link>
           </div>
         </section>
-      </main>
+      </PublicAuth>
     );
   }
 
   return (
-    <main
-      className="relative min-h-screen overflow-hidden bg-cover bg-center bg-no-repeat text-white"
-      style={{ backgroundImage: "url('/main_background.jpg')" }}
-    >
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,0.65)_0%,rgba(0,0,0,0.4)_50%,rgba(0,0,0,0.15)_100%)]" />
-
-      <section className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col justify-center gap-10 px-5 py-10 sm:px-8 lg:grid lg:grid-cols-[3fr_2fr] lg:items-center lg:gap-12 lg:px-12 xl:px-16">
-        <div className="max-w-[500px] space-y-5 pt-10 lg:pt-0">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#98f398]">AgeWinners</p>
-          <h1 className="text-5xl font-extrabold leading-tight tracking-normal text-white drop-shadow-[0_3px_16px_rgba(0,0,0,0.55)] sm:text-6xl">
+    <PublicAuth>
+      <section className="aw-entry-grid">
+        <div className="hidden space-y-4 lg:block">
+          <h1 className="text-3xl font-bold leading-tight lg:text-5xl">
             Začni svým AW věkem
           </h1>
-          <p className="max-w-[500px] text-xl font-medium leading-8 text-white/90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:text-2xl">
+          <p className="text-lg leading-7 text-white/90">
             Nahraješ fotku, ostatní tipnou tvůj věk a ty zjistíš, jak působíš podle komunity.
           </p>
         </div>
 
         <div className="flex w-full justify-center lg:justify-end">
-          <div className="w-full max-w-[430px] rounded-lg border border-white/12 bg-black/45 p-6 shadow-2xl shadow-black/45 backdrop-blur-md sm:p-7">
+          <div className="aw-entry-card">
             <div className="flex min-w-0 items-center gap-2">
               <h2 className="text-2xl font-bold text-white">Vytvořit profil</h2>
               <ContextHelp topic="register" />
@@ -200,7 +189,7 @@ export default function RegisterPage() {
               </div>
             ) : null}
 
-            <form className="mt-6 space-y-5" onSubmit={handleRegister}>
+            <form className="mt-4 space-y-4" onSubmit={handleRegister}>
               <label className="block text-sm font-medium text-white/90">
                 E-mail
                 <input
@@ -244,12 +233,12 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-lg bg-[#32CD32] py-3 text-base font-bold text-white shadow-lg shadow-black/25 transition hover:-translate-y-0.5 hover:bg-[#28b828] focus:outline-none focus:ring-2 focus:ring-[#98f398] focus:ring-offset-2 focus:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+                className="aw-entry-primary"
               >
                 {loading ? "Zakládám účet..." : "Zaregistrovat se"}
               </button>
 
-              <p className="rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-xs leading-5 text-white/85">
+              <p className="text-sm leading-5 text-white/85">
                 Registrací souhlasíš se zpracováním údajů potřebných pro provoz profilu a výpočet AW statistik. Viditelnost obsahu si nastavíš v následujícím kroku a později ji můžeš kdykoliv změnit. Podrobnosti najdeš v sekci{" "}
                 <Link href="/privacy-terms" className="font-semibold text-[#98f398] underline underline-offset-2 hover:text-white">
                   Soukromí a podmínky
@@ -267,6 +256,6 @@ export default function RegisterPage() {
           </div>
         </div>
       </section>
-    </main>
+    </PublicAuth>
   );
 }

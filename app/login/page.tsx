@@ -9,6 +9,7 @@
  * - Presents the AgeWinners photo collage alongside the sign-in form.
  */
 
+import PublicAuth from "@/components/auth/PublicAuth";
 import PasswordInput from "@/components/PasswordInput";
 import ContextHelp from "@/components/help/ContextHelp";
 import { useState } from "react";
@@ -116,36 +117,16 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="aw-auth-surface min-h-screen text-white">
-      <section className="mx-auto grid min-h-screen w-full max-w-7xl content-center gap-8 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-x-12 lg:px-12">
-        <div className="max-w-[500px] space-y-6">
-          <div className="space-y-4">
-            <h1 className="max-w-[11ch] text-5xl font-extrabold leading-tight tracking-normal text-white drop-shadow-[0_3px_16px_rgba(0,0,0,0.55)] sm:text-6xl lg:text-7xl">
-              Na kolik let tipnou tebe?
-            </h1>
-
-            <p className="max-w-[500px] text-xl font-medium leading-8 text-white/90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:text-2xl">
-              Přidej fotku, nech ostatní hádat tvůj věk
-              <br />
-              a sleduj, jak se tvůj AW věk mění v čase.
-            </p>
-
-          </div>
-
-          <Link href="/register" className="inline-flex min-h-11 items-center font-semibold text-[#b4f6b4] underline underline-offset-4 hover:text-white">
-            Vytvořit profil
-          </Link>
-          <FirstGuessPreview />
-        </div>
-
-        <div className="flex w-full justify-center lg:row-span-2 lg:items-center lg:justify-end">
-          <div className="w-full max-w-[430px] rounded-lg border border-white/12 bg-black/45 p-6 shadow-2xl shadow-black/45 backdrop-blur-md sm:p-7">
+    <PublicAuth>
+      <section className="aw-entry-grid">
+        <div className="row-start-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+          <div className="aw-entry-card">
             <div className="flex min-w-0 items-center gap-2">
-              <h2 className="text-2xl font-bold text-white">Už máte účet?</h2>
+              <h2 className="text-2xl font-bold text-white">Přihlášení</h2>
               <ContextHelp topic="login" />
             </div>
 
-            <form className="mt-6 space-y-5" onSubmit={handleLogin} noValidate>
+            <form className="mt-4 space-y-4" onSubmit={handleLogin} noValidate>
               <label className="block text-sm font-medium text-white/90">
                 E-mail
                 <input
@@ -170,10 +151,6 @@ export default function LoginPage() {
                 />
               </div>
 
-              <div className="border-t border-white/20 pt-4">
-                <AuthProviderButtons email={email} />
-              </div>
-
               {error || oauthError ? (
                 <div className="space-y-3 rounded-lg bg-red-500/15 px-3 py-2 text-sm font-medium text-red-100">
                   <p className="whitespace-pre-line">{error ?? oauthError}</p>
@@ -191,7 +168,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-lg bg-[#32CD32] py-3 text-base font-bold text-white shadow-lg shadow-black/25 transition hover:-translate-y-0.5 hover:bg-[#28b828] focus:outline-none focus:ring-2 focus:ring-[#98f398] focus:ring-offset-2 focus:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+                className="aw-entry-primary"
               >
                 {loading ? "Přihlašuji..." : "Přihlásit se"}
               </button>
@@ -205,17 +182,37 @@ export default function LoginPage() {
 
               <p className="text-center text-sm text-white/82">
                 <Link href="/forgot-password" className="font-semibold text-white/90 underline underline-offset-4 hover:text-[#98f398]">
-                  Klikni zde pro obnovení hesla
+                  Obnovit heslo
                 </Link>
               </p>
               <p className="text-center text-sm text-white/82">
                 <Link href={DEMO_PATH} className="font-semibold text-white/90 underline underline-offset-4 hover:text-[#98f398]">
-                  Vstoupit do DEMO
+                  Vyzkoušet demo
                 </Link>
               </p>
+              <div className="border-t border-white/20 pt-4">
+                <AuthProviderButtons email={email} />
+              </div>
             </form>
           </div>
         </div>
+        <div className="space-y-5">
+          <div className="space-y-4">
+            <h1 className="text-3xl font-bold leading-tight lg:text-5xl">
+              Na kolik let tipnou tebe?
+            </h1>
+
+            <p className="text-lg leading-7 text-white/90">
+              Přidej fotku, nech ostatní hádat tvůj věk
+
+              a sleduj, jak se tvůj AW věk mění v čase.
+            </p>
+
+          </div>
+
+          <FirstGuessPreview />
+        </div>
+
         {/* Static WebP is served directly by Next.js and Cloudflare. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -226,6 +223,6 @@ export default function LoginPage() {
           className="h-auto w-full rounded-xl"
         />
       </section>
-    </main>
+    </PublicAuth>
   );
 }

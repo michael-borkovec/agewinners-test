@@ -1,4 +1,6 @@
 /** List and select non-staff AI personas for the authenticated DEMO visitor. */
+import scenes from "@/lib/cloudflare/demo-guide/scenes.json";
+import portraits from "@/lib/cloudflare/demo-guide/portraits.json";
 import { env } from "cloudflare:workers";
 import { getCloudflareDemoPersona, getCloudflareDemoSession } from "@/lib/cloudflare/runtime-auth";
 import { serveCloudflarePhoto } from "@/lib/cloudflare/media-repository";
@@ -13,6 +15,7 @@ export async function GET(request: Request) {
   if (!session) return new Response(null,{status:401});
   const headers = {"Cache-Control":"private, no-store"};
   const params = new URL(request.url).searchParams;
+  if (params.has("guide")) return Response.json({scenes, portraits}, {headers});
   const avatarId = params.get("avatar");
   if (avatarId !== null) {
     const profile = await env.DB.prepare(`SELECT avatar_storage_path, avatar_url FROM user_profiles
@@ -41,6 +44,6 @@ export async function GET(request: Request) {
   const list = await env.DB.prepare(`SELECT user_id AS id,display_name AS name,
     (COALESCE(avatar_storage_path,'') <> '' OR avatar_url GLOB '/api/cloudflare/media/[0-9]*?size=thumb') AS hasAvatar FROM user_profiles
     WHERE ${eligiblePersona} ORDER BY display_name,user_id`).all();
-  return Response.json({profiles:list.results},{headers});
+  return Response.json({profiles:list.results, guideSession:String(session.session.createdAt)},{headers});
 }
 

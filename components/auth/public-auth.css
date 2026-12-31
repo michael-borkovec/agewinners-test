@@ -1,0 +1,65 @@
+/* Shared layout, form controls and theme contrast for PublicAuth. */
+.aw-entry-grid,
+.aw-entry-single {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  max-width: 30rem;
+  margin: 1.5rem auto 0;
+}
+@media (min-width: 1024px) {
+  .aw-entry-grid {
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) 28rem;
+    column-gap: 5rem;
+    align-items: center;
+    margin-top: 3rem;
+  }
+  .aw-entry-single {
+    margin-top: 3rem;
+  }
+}
+.aw-entry-card {
+  width: 100%;
+  min-width: 0;
+  border-radius: 1.125rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: #fff;
+  box-shadow: 0 10px 32px #1438290d;
+  color: #17263a;
+}
+:root:not([data-aw-theme="light"]) .aw-entry-card {
+  background: #1b2c28;
+  color: white;
+}
+.aw-entry .aw-entry-card input {
+  min-height: 46px;
+  font-size: 1rem;
+  border: 1px solid #849d95;
+  border-radius: 0.625rem;
+}
+.aw-entry .aw-entry-card input:focus {
+  outline: 2px solid #23aa74;
+  outline-offset: 1px;
+}
+.aw-entry .aw-entry-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  width: 100%;
+  border-radius: 0.75rem;
+  background: #047857;
+  color: white;
+  font-weight: 700;
+}
+.aw-entry .aw-entry-primary:hover {
+  background: #065f46;
+}
+.aw-entry-primary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+:root[data-aw-theme="dark"] .aw-entry-card button[aria-controls] {
+  color: #bde4d5;
+}

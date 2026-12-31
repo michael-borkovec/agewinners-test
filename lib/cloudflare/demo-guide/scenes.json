@@ -1,0 +1,146 @@
+[
+  [
+    "feed",
+    "První tip",
+    "a",
+    "Kamarádka tvrdí, že jsem se za ty roky vůbec nezměnila.",
+    "Na kolik mě tipuješ?",
+    "Jsem Hana. Vybrala jsem dvě fotky, mezi kterými je pěkných pár let. Zkus nejdřív tuhle. Posuň jezdec na věk, který mi hádáš na fotce.",
+    "Potvrdit tip ✓"
+  ],
+  [
+    "feed",
+    "Druhá fotka",
+    "b",
+    "A tady? Tuhle jsem našla v počítači ve složce „Práce“.",
+    "Ještě jeden odhad",
+    "Ve Feedu může mít jeden post několik fotek. Na každé hádáš, kolik mi bylo právě tehdy. Klidně se vrať a porovnej je.",
+    "Potvrdit tip ✓"
+  ],
+  [
+    "tips",
+    "Moje tipy",
+    "c",
+    "Tak co, řeknu ti to hned?",
+    "Dva tipy, jeden odpočet",
+    "Tady výsledek ukážu hned. U běžného postu začne odpočet po poslední potřebné fotce. V části Moje tipy najdeš zbývající čas i fotky, které je ještě potřeba otipovat.",
+    "Odhalit obě fotky"
+  ],
+  [
+    "tips",
+    "Odhalení",
+    "a",
+    "Mezi těmi fotkami je devatenáct let!",
+    "Jak ti to vyšlo?",
+    "Na portrétu mi bylo 51, v kavárně 32. U každé fotky můžeš porovnat svůj tip se skutečným věkem i s tím, jak mě viděli ostatní.",
+    "Porovnat výsledky"
+  ],
+  [
+    "stats",
+    "Výsledky",
+    "d",
+    "Ve dvaatřiceti mi přidali dva roky. Teď mi čtyři ubrali.",
+    "Která fotka se počítá?",
+    "Ukázkové odhady byly 34 a 47 let. Oba snímky vyprávějí můj příběh. Který je ale dost čerstvý pro dnešní AW skóre?",
+    "Jak přidat fotku"
+  ],
+  [
+    "posts",
+    "Moje posty",
+    "e",
+    "Mám tu jednu z výletu. Kdy to jen bylo?",
+    "Začni jedním postem",
+    "V části Moje posty zvol Přidat post. Dej mu název, přidej fotku a zkontroluj datum pořízení. Když ho nevíš jistě, podívej se do detailu snímku v telefonu.",
+    "Vybrat publikum"
+  ],
+  [
+    "posts",
+    "Soukromí",
+    "f",
+    "Tuhle bych zatím ukázala jen známým.",
+    "Kdo fotku uvidí?",
+    "Před zveřejněním zkontroluj viditelnost. Kterou možnost bys vybral pro fotku, kterou chci ukázat jen lidem ve své síti?",
+    "Otevřít Můj vývoj"
+  ],
+  [
+    "stats",
+    "AW věk",
+    "g",
+    "Co když nahraju fotku starou čtyři roky?",
+    "Od fotky k dnešku",
+    "Představ si, že je mi dnes 51. Na fotce mi bylo 47 a lidé mi tipovali 45. Pokud by to byla jediná započítaná fotka, jaký by byl můj AW věk dnes?",
+    "Prohlédnout grafy"
+  ],
+  [
+    "stats",
+    "Můj vývoj",
+    "h",
+    "Po cvičení, v práci, na výletě… pokaždé vypadám trochu jinak.",
+    "Co říkají grafy?",
+    "V Mém vývoji přepínej mezi pohledy. AW věk vychází z vážených výsledků započítaných fotek. Jediný snímek může ovlivnit světlo, výraz i úhel.",
+    "Jak se zlepšit"
+  ],
+  [
+    "stats",
+    "Moje přesnost",
+    "i",
+    "Od té doby, co sama tipuju, si víc všímám světla.",
+    "Jak přesně tipuješ ty?",
+    "V části Moje přesnost sleduj vývoj spolu s počtem tipů. Dva odhady jsou začátek. Po více tipech lépe poznáš, jestli věk častěji přidáváš, nebo ubíráš.",
+    "Číst příběh"
+  ],
+  [
+    "inspirace",
+    "Inspirace",
+    "j",
+    "Když jsem se vracela ke sportu, měla jsem víc otázek než kondice.",
+    "Co se za fotkou skrývá?",
+    "V Inspiraci najdeš příběhy členů. Podle označení poznáš, co se dá přečíst hned. Zkus si jednotlivé typy otevřít.",
+    "Poznat autory"
+  ],
+  [
+    "network",
+    "Moje síť",
+    "k",
+    "Našla jsem někoho, kdo se taky po letech vrátil ke sportu.",
+    "Od článku ke spojení",
+    "Pokud je profil autora dostupný, můžeš si ho prohlédnout a požádat o spojení. V části Moje síť najdeš žádosti i kontakty. Články svých kontaktů hledej v Inspiraci pod Moje síť.",
+    "Co mi přinese aktivita?"
+  ],
+  [
+    "stats",
+    "Power Score",
+    "l",
+    "Jak můžu pomoct někomu, kdo teprve začíná?",
+    "Každý tip někomu pomáhá",
+    "Power Score zohledňuje přesnost a pravidelnost tipování, vlastní fotky i aktivní pozvané členy. Vyzkoušej si, jak body ovlivní čekání u nového postu.",
+    "Poznat titul"
+  ],
+  [
+    "stats",
+    "AgeWinner",
+    "m",
+    "Jsem AgeLeader. Mám tím pádem i titul?",
+    "Dvě různé věci",
+    "AgeLeader je úroveň za aktivitu. Pro titul AgeWinner záleží také na výsledcích. Vedle společných podmínek je třeba splnit cestu výborného výsledku nebo výjimečného pokroku v AW skóre.",
+    "Kde začít?"
+  ],
+  [
+    "feed",
+    "Malá zkouška",
+    "n",
+    "Mám poslední otázku. Zvládneš ji?",
+    "Proč ještě neběží čas?",
+    "Včera jsi u jednoho postu potvrdil dva tipy ze tří. Dnes u něj pořád nevidíš odpočet. Co uděláš?",
+    "Dokončit"
+  ],
+  [
+    "feed",
+    "Další krok",
+    "o",
+    "Tak co, kterou svou fotku zkusíš jako první?",
+    "Teď je řada na tobě",
+    "Vyber si AI profil a prohlédni si jeho výsledky v režimu jen pro čtení. S vlastním profilem můžeš ukládat tipy i přidávat fotky.",
+    "Vybrat AI profil →"
+  ]
+]

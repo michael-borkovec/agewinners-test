@@ -1,0 +1,191 @@
+/* Photo comic for signed-in demo visitors. */
+.aw-tour {
+  max-width: 870px;
+  margin: 12px auto;
+}
+.aw-tour .tour-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.aw-tour button {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 6px;
+}
+.aw-tour button:hover,
+.aw-tour [aria-pressed="true"],
+.aw-tour [aria-current="step"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.aw-tour button:disabled {
+  opacity: 0.4;
+}
+.aw-tour article.aw-entry-card {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  padding: 0;
+  overflow: hidden;
+}
+.aw-tour figure {
+  position: relative;
+  background: #bde6d7;
+  min-height: 480px;
+}
+.aw-tour figure img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+}
+.aw-tour b {
+  position: absolute;
+  bottom: 6%;
+  left: 6%;
+  max-width: 85%;
+  background: #fff;
+  color: #15243a;
+  padding: 16px;
+  line-height: 1.32;
+  border: 2px solid;
+  border-radius: 0 22px 22px 22px;
+  transform: rotate(-2deg);
+  box-shadow: 3px 4px #172638;
+}
+.aw-tour section {
+  display: flex;
+  flex-direction: column;
+  padding: 30px;
+  min-width: 0;
+}
+.aw-tour h1 {
+  font-size: clamp(23px, 3vw, 32px);
+  font-weight: 750;
+  line-height: 1.14;
+  margin: 18px 0 0;
+  outline: none;
+}
+.aw-tour p {
+  margin: 12px 0;
+}
+.aw-tour progress,
+.aw-tour input {
+  width: 100%;
+  accent-color: #078658;
+  display: block;
+}
+.aw-tour progress {
+  height: 8px;
+  margin-top: 12px;
+}
+.aw-tour aside {
+  font-size: 14px;
+  padding: 12px;
+  background: #17ae7114;
+  border-radius: 12px;
+}
+.aw-tour aside:empty {
+  display: none;
+}
+.aw-tour aside button {
+  border-bottom: 1px solid #80baac;
+  margin-right: 8px;
+}
+.aw-tour .tour-actions {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.aw-tour .aw-entry-primary {
+  width: auto;
+  padding-inline: 16px;
+}
+.aw-tour dialog {
+  margin: auto;
+  border-radius: 18px;
+  width: min(92%, 440px);
+  max-height: 85svh;
+  padding: 16px;
+  color: #15243a;
+  background: #fff;
+}
+.aw-tour dialog::backdrop {
+  background: #09262099;
+}
+.aw-tour dialog button {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+:root[data-aw-theme="dark"] .aw-tour dialog {
+  background: #1b2c28;
+  color: white;
+}
+@media (max-width: 740px) {
+  .aw-tour {
+    max-width: 460px;
+    margin-top: 4px;
+  }
+  .aw-tour article.aw-entry-card {
+    display: block;
+  }
+  .aw-tour figure {
+    min-height: 0;
+    height: clamp(190px, 29svh, 310px);
+  }
+  .aw-tour figure img {
+    width: 62%;
+    object-position: center 22%;
+  }
+  .aw-tour b {
+    left: auto;
+    right: 4%;
+    bottom: auto;
+    top: 10%;
+    width: 45%;
+    font-size: clamp(13px, 3.8vw, 16px);
+    padding: 10px;
+    transform: rotate(2deg);
+    border-radius: 18px 18px 18px 0;
+  }
+  .aw-tour section {
+    padding: 16px;
+  }
+  .aw-tour h1 {
+    margin-top: 12px;
+  }
+  .aw-tour .tour-actions {
+    padding-top: 12px;
+  }
+}
+:root[data-aw-theme="dark"] .aw-tour section .tour-row > img {
+  background: #e4f8eb;
+  border-radius: 6px;
+  padding: 3px;
+}
+@media (max-width: 480px) {
+  .aw-entry:has(.aw-tour) header > button {
+    font-size: 0;
+    padding: 10px;
+    gap: 0;
+    min-width: 44px;
+    justify-content: center;
+  }
+  .aw-tour section {
+    padding: 12px;
+  }
+  .aw-tour section p {
+    font-size: 15px;
+    margin: 8px 0;
+  }
+  .aw-tour aside {
+    padding: 8px 10px;
+  }
+  .aw-tour figure {
+    height: clamp(185px, 26svh, 275px);
+  }
+}
